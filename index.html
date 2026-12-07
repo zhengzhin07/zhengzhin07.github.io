@@ -2,61 +2,384 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="nosnippet">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f9ff">
+  <meta name="robots" content="nosnippet">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="ZhengzhinDev">
-  <meta property="og:title" content="ZhengzhinDev">
+  <meta property="og:locale" content="vi_VN">
   <meta property="og:url" content="https://zhengzhin07.github.io/">
-  <title>ZhengzhinDev</title>
+  <meta property="og:site_name" content="ZhengzhinDev">
+  <meta property="og:title" content="ZhengzhinDev — Kho IPA cho iPhone và iPad">
+  <meta property="og:description" content="Thư viện ứng dụng IPA, công cụ và hình nền của Zhengzhin.">
+  <meta name="twitter:card" content="summary">
+  <meta name="apple-mobile-web-app-title" content="ZhengzhinDev">
+  <title>ZhengzhinDev — Kho IPA cho iPhone và iPad</title>
   <link rel="canonical" href="https://zhengzhin07.github.io/">
-  <link rel="icon" href="/assets/brand-avatar.webp" type="image/webp" sizes="96x96">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": "https://zhengzhin07.github.io/#website",
       "name": "ZhengzhinDev",
       "url": "https://zhengzhin07.github.io/",
-      "inLanguage": "vi-VN"
+      "inLanguage": "vi-VN",
+      "creator": {
+        "@type": "Person",
+        "@id": "https://zhengzhin07.github.io/about.html#person",
+        "name": "Zhengzhin"
+      }
     }
   </script>
-  <style>
-    :root {
-      color-scheme: light;
-      font-family: system-ui, sans-serif;
-      background: #f6f9ff;
-      color: #16213a;
-    }
-
-    body {
-      display: grid;
-      min-height: 100vh;
-      min-height: 100svh;
-      margin: 0;
-      place-items: center;
-    }
-
-    main {
-      box-sizing: border-box;
-      width: min(34rem, calc(100% - 2rem));
-      padding: clamp(1.5rem, 6vw, 3rem);
-      border: 1px solid #dde5f3;
-      border-radius: 1.5rem;
-      background: white;
-      text-align: center;
-    }
-
-    img { border-radius: 1.25rem; }
-    h1 { margin: .75rem 0 .5rem; font-size: clamp(1.8rem, 7vw, 3rem); }
-    p { margin: 0; color: #42516a; line-height: 1.6; }
-  </style>
+  <link rel="icon" href="assets/brand-avatar.webp" type="image/webp" sizes="96x96">
+  <link rel="stylesheet" href="assets/site.css?v=library-offline">
+  <script defer src="assets/catalog.js?v=ipa-20261206"></script>
+  <script defer src="assets/guides.js"></script>
+  <script defer src="assets/site.js?v=library-offline"></script>
+  <script defer src="assets/assistant.js"></script>
 </head>
 <body>
-  <main>
-    <img src="/assets/brand-avatar.webp" alt="" width="96" height="96">
-    <h1>ZhengzhinDev</h1>
-    <p>Dự án về ứng dụng iOS và công cụ dành cho iPhone và iPad.</p>
+  <a class="skip-link" href="#open-library">Đến kho ứng dụng</a>
+  <aside class="notice-bar" id="urgent" aria-label="Thông báo nhanh" hidden>
+    <p class="shell notice-inner" id="urgent-text"></p>
+  </aside>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="brand" href="#home" aria-label="ZhengzhinDev, trang chủ"><img class="brand-avatar" src="assets/brand-avatar.webp" alt="" width="32" height="32"><span>ZhengzhinDev</span></a>
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#open-library">Thư viện</a>
+        <a href="#tien-ich">Tiện ích iOS</a>
+
+        <a href="#terms">Điều khoản sử dụng</a>
+        <a href="about.html">Giới thiệu</a>
+      </nav>
+      <div class="header-tools">
+        <div class="music-widget">
+          <button id="music-choose" class="header-button" type="button" aria-label="Mở trình phát nhạc" aria-controls="music-menu" aria-expanded="false"><span class="music-indicator" aria-hidden="true">♫</span><span class="music-label">Nhạc nền</span></button>
+          <section id="music-menu" class="popover" aria-labelledby="music-heading" hidden>
+            <div class="popover-heading"><h2 id="music-heading">Nhạc nền</h2><button id="music-close" class="icon-button" type="button" aria-label="Đóng trình phát nhạc">×</button></div>
+            <label class="field-label" for="music-track">Bài hát</label>
+            <select id="music-track">
+              <option value="laviem">LAVIEM — Jerk Drill Remix</option>
+              <option value="drill">Sao Mình Chưa Nắm Tay — Drill Remix</option>
+              <option value="second">Như Một Người Dưng — Jerk Drill Mix</option>
+              <option value="local" hidden>Nhạc từ thiết bị</option>
+            </select>
+            <div class="music-controls">
+              <button id="music-toggle" class="button button-primary" type="button" aria-pressed="false">Phát nhạc</button>
+              <button id="music-local" class="button button-outline" type="button">Mở tệp</button>
+              <input id="music-file" type="file" accept="audio/*" hidden>
+            </div>
+            <label class="volume-field" for="music-volume">Âm lượng <input id="music-volume" type="range" min="0" max="100" value="55"></label>
+            <p id="music-status" class="small" role="status">Đang chờ mở nhạc…</p>
+          </section>
+        </div>
+        <button id="menu-toggle" class="header-button menu-toggle" type="button" aria-label="Mở menu" aria-controls="menu-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+      </div>
+      <nav id="menu-panel" class="popover menu-panel" aria-label="Điều hướng trên điện thoại" hidden>
+        <a href="#open-library">Thư viện <span aria-hidden="true"><svg aria-hidden="true"><use href="#i-up-right"/></svg></span></a>
+        <a href="#tien-ich">Tiện ích iOS <span aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>
+
+        <a href="#terms">Điều khoản sử dụng <span aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>
+        <a href="#hub">Thông báo <span aria-hidden="true"><svg aria-hidden="true"><use href="#i-up-right"/></svg></span></a>
+        <a href="about.html">Giới thiệu <span aria-hidden="true"><svg aria-hidden="true"><use href="#i-up-right"/></svg></span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="home">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-copy">
+        <h1 id="hero-title">Kho ứng dụng IPA <span>cho iPhone và iPad</span></h1>
+        <p class="hero-description">Tìm ứng dụng, trò chơi, công cụ và hình nền cho iOS tại <a class="text-link" href="about.html">Zhengzhin</a>. Tra UDID và truy cập công cụ ký IPA từ cùng một trang.</p>
+        <div class="library-entry" id="open-library">
+          <div class="button-row" id="library-actions" hidden>
+            <a class="button button-primary" href="#library" aria-controls="library">Mở thư viện <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <details class="library-fallback">
+            <summary class="button button-primary">Mở thư viện <svg aria-hidden="true"><use href="#i-arrow"/></svg></summary>
+            <ul class="offline-library" aria-label="Thư viện tải xuống">
+              <!-- offline-library:start -->
+              <li>
+                <h3>Messenger</h3>
+                <p class="small">589.0.0</p>
+                <p>Đây là bản Messenger đã được mod thêm nhiều chức năng không có trên app.</p>
+                <a href="https://www.mediafire.com/file/f1m3ugshzku7ngx/Messenger_589.0.0_1796479458.ipa/file" aria-label="Tải xuống Messenger" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>YouTube Music</h3>
+                <p class="small">IPA</p>
+                <p>Ứng dụng nghe nhạc đã được crack, không quảng cáo…</p>
+                <a href="https://drive.google.com/file/d/1HDB-tCmx_pf-L4zEb5BhGqTIPAUYsd9Q/view?usp=drivesdk" aria-label="Tải xuống YouTube Music" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>3105 Beta 2.3</h3>
+                <p class="small">2.3 beta 1 · Yangjiii</p>
+                <p>Phiên bản 3105 beta 2.3</p>
+                <a href="https://www.mediafire.com/file/j9ir3s1rvse3ky9/3105-2.3-beta1-build17-20261126-unsigned.ipa/file" aria-label="Tải xuống 3105 Beta 2.3" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Gester</h3>
+                <p class="small">2.4.1</p>
+                <p>Mở khóa các tính năng không có sẵn trên các mẫu iPhone đời cũ. Chỉ hỗ trợ iOS 27 trở lên.</p>
+                <a href="https://www.mediafire.com/file/h7kd5b3punfwdrl/Gester_2.4.1_1794305645.ipa/file" aria-label="Tải xuống Gester" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>GTA V</h3>
+                <p class="small">14.1</p>
+                <p>Đây là GTA V dành riêng cho thiết bị iOS.</p>
+                <a href="https://www.mediafire.com/file/ojsj97co34vndwu/GTAV-v14.1.ipa/file" aria-label="Tải IPA GTA V" target="_blank" rel="noopener noreferrer">Tải IPA</a>
+                <a href="https://vik1ngf1le.online/f/BEJclLxqiM" aria-label="Tải data game GTA V" target="_blank" rel="noopener noreferrer">Tải data game</a>
+              </li>
+              <li>
+                <h3>3102</h3>
+                <p class="small">IPA · IOS VN</p>
+                <p>Đây là ứng dụng giúp bạn lập trình ngay trên điện thoại.</p>
+                <a href="https://www.mediafire.com/file/acq579emwcwv8g5/3012-Unsigned.ipa/file" aria-label="Tải xuống 3102" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Whitegram</h3>
+                <p class="small">IPA · IOS VN</p>
+                <p>Đây là mod Telegram chức năng rất nhiều nên bạn hãy tự trải nghiệm nhé.</p>
+                <a href="https://mega.nz/file/oUwmkYxb#1LJ92Z_DKi5ko6npLYWk4LBPBWRGEHXoFHiW2LU75Wg" aria-label="Tải IPA Whitegram" target="_blank" rel="noopener noreferrer">Tải IPA</a>
+                <a href="https://mega.nz/file/1AAzVDbb#_Rmmph2yC1bU4G2oSEdryUgENyW98W3GPjxwyvB0bHQ" aria-label="Tải tiếng Việt Whitegram" target="_blank" rel="noopener noreferrer">Tải tiếng Việt</a>
+              </li>
+              <li>
+                <h3>Photobook</h3>
+                <p class="small">IPA · Huy Nguyen</p>
+                <p>Tải về để có trải nghiệm tốt hơn.</p>
+                <a href="https://mega.nz/file/sUIliQpb#kOMHQwWlUA1QfJCT96W5yRdkRrzhK7ZFSutH2ZBvbog" aria-label="Tải xuống Photobook" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Instagram Plus</h3>
+                <p class="small">Pro · IOS VN</p>
+                <p>Bổ sung các chức năng Pro, nổi bật là xem story, chống thu hồi tin nhắn và nhiều tính năng khác.</p>
+                <a href="https://mega.nz/file/lR41iSRS#jCbxHYZ12kQ-00dW_7Xc4V9RLe43owBQowj8O25cQHI" aria-label="Tải xuống Instagram Plus" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Facebook Plus</h3>
+                <p class="small">Plus · IOS VN</p>
+                <p>Bổ sung chức năng Plus, nổi bật là xem story ẩn danh cùng nhiều tính năng khác.</p>
+                <a href="https://mega.nz/file/oBpwRJqb#8xEhvsZDAWr-4Pd5wF_e8VmEDruaqdJJ4LmeHshpXko" aria-label="Tải xuống Facebook Plus" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>3105</h3>
+                <p class="small">2.0 · Yangjiii</p>
+                <p>Đa chức năng: chỉnh sửa tệp, tùy chỉnh giao diện, mod skin game và các tiện ích chỉnh sửa trò chơi.</p>
+                <a href="https://mega.nz/file/BBZl1K4B#eejFyhi54MzFaOZeDMel-tdpudB1VuIyCVm8BaZz-CE" aria-label="Tải xuống 3105" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>AirCard iOS</h3>
+                <p class="small">1.3.1 · IOS VN</p>
+                <p>Thay hình nền động, tùy chỉnh theme và mật mã trên màn hình khóa; tùy chỉnh hình ảnh thẻ trong Apple Pay.</p>
+                <a href="https://mega.nz/file/BJoT1B5J#pKIU2SCp2xKJiMt286eLP5McVDK07m5R4x9rHT_S-dk" aria-label="Tải xuống AirCard iOS" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>TikTok (gtok)</h3>
+                <p class="small">2.6</p>
+                <p>TikTok VIP ProMax với nhiều tiện ích; nổi bật là xem hồ sơ và story ở chế độ ẩn danh.</p>
+                <a href="https://mega.nz/file/AYAVBQzZ#k6VOOyTKnqqgb59GIT_H1crS11yU6hv3R-9GRSA3jeg" aria-label="Tải xuống TikTok (gtok)" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>LCSign</h3>
+                <p class="small">IPA · IOS VN</p>
+                <p>Ký các ứng dụng iOS từ bên thứ ba không được phân phối qua App Store.</p>
+                <a href="https://mega.nz/file/5NYkkZTS#hD_GrMV454dwvniLylTNLAv2mOCNSVeOfhoPHhHebCk" aria-label="Tải xuống LCSign" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Locket Full Khung</h3>
+                <p class="small">Full Khung · Caption · Zhengzhin</p>
+                <p>Quay video 60 giây, hỗ trợ hiển thị full khung và khung viền đẹp mắt.</p>
+                <a href="https://mega.nz/file/FNQQQDDI#bEZfRFCFBRH4zkVmbCQK7F8yAE_CQaTh2C8xyMoYXO8" aria-label="Tải xuống Locket Full Khung" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Spotify Evee</h3>
+                <p class="small">IPA · IOS VN</p>
+                <p>Phiên bản được giới thiệu với các tính năng Premium và nhiều tiện ích bổ sung so với ứng dụng gốc.</p>
+                <a href="https://mega.nz/file/8M4S0DbC#IC2tdMFpbi6-OM1irL4vGDvRxpDU7-2IcYDG1cdHimA" aria-label="Tải xuống Spotify Evee" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>YouTube</h3>
+                <p class="small">21.39.4 · IOS VN</p>
+                <p>Phiên bản được giới thiệu với các tính năng tương tự YouTube Premium.</p>
+                <a href="https://mega.nz/file/sMYBRQza#pR3I5iktzsqwb8CLkPqE3RNkw-pvj90G3T2b_MXULNw" aria-label="Tải xuống YouTube" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>RemoteConfig</h3>
+                <p class="small">3105 · Yangjiii</p>
+                <p>Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.</p>
+                <a href="tools/RemoteConfig.3105" aria-label="Tải xuống RemoteConfig" download>Tải xuống</a>
+              </li>
+              <li>
+                <h3>Hypic Pro</h3>
+                <p class="small">3105 · Yangjiii</p>
+                <p>Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.</p>
+                <a href="tools/Hypic Pro.3105" aria-label="Tải xuống Hypic Pro" download>Tải xuống</a>
+              </li>
+              <li>
+                <h3>CapCut Pro</h3>
+                <p class="small">3105 · Yangjiii</p>
+                <p>Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.</p>
+                <a href="tools/CapcutPro.3105" aria-label="Tải xuống CapCut Pro" download>Tải xuống</a>
+              </li>
+              <li>
+                <h3>Lin Chuxue</h3>
+                <p class="small">Tendies · Denrindz</p>
+                <p>Bộ hình nền tùy chỉnh màn hình khóa và màn hình chính. Ảnh xem trước được ghép theo đúng bộ.</p>
+                <a href="https://www.mediafire.com/file/f28j6ci5fgso7ig/Lin_Chuxue.tendies/file" aria-label="Tải xuống Lin Chuxue" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Soy Milk 2</h3>
+                <p class="small">Tendies · Denrindz</p>
+                <p>Bộ hình nền tùy chỉnh màn hình khóa và màn hình chính. Ảnh xem trước được ghép theo đúng bộ.</p>
+                <a href="https://www.mediafire.com/file/tkgryxyi015vxdi/soy_milk_2.tendies/file" aria-label="Tải xuống Soy Milk 2" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Black NotGyro</h3>
+                <p class="small">Tendies · Denrindz</p>
+                <p>Bộ hình nền tùy chỉnh màn hình khóa và màn hình chính. Ảnh xem trước được ghép theo đúng bộ.</p>
+                <a href="https://www.mediafire.com/file/6xdwb157lwb7gag/Black_NotGyro.tendies/file" aria-label="Tải xuống Black NotGyro" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <li>
+                <h3>Blue Sky Couple with Roses</h3>
+                <p class="small">Tendies · Denrindz</p>
+                <p>Bộ hình nền tùy chỉnh màn hình khóa và màn hình chính. Ảnh xem trước được ghép theo đúng bộ.</p>
+                <a href="https://www.mediafire.com/file/26xxl2y75qoq4lj/Blue-Sky-Couple-with-Roses.tendies/file" aria-label="Tải xuống Blue Sky Couple with Roses" target="_blank" rel="noopener noreferrer">Tải xuống</a>
+              </li>
+              <!-- offline-library:end -->
+            </ul>
+          </details>
+        </div>
+        <dl class="library-stats" aria-label="Thống kê thư viện" hidden>
+          <div><dt>Tệp trong kho</dt><dd id="catalog-total"></dd></div>
+          <div><dt>Ứng dụng IPA</dt><dd id="catalog-ipa-total"></dd></div>
+          <div><dt>Danh mục</dt><dd id="catalog-category-total"></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="shell overview" id="tien-ich" aria-label="Tiện ích iOS">
+      <a class="quick-link" href="#open-library">
+        <span class="quick-icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span><strong>Kho tệp iOS</strong><small>Duyệt ứng dụng và xem tệp tải về</small></span><span class="external-mark" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
+      </a>
+      <a id="lay-udid" class="quick-link" href="https://udid.codevn.net" target="_blank" rel="noopener noreferrer">
+        <span class="quick-icon" aria-hidden="true"><svg><use href="#i-crosshair"/></svg></span><span><strong>Lấy UDID</strong><small>Xem mã thiết bị iPhone hoặc iPad</small></span><span class="external-mark" aria-hidden="true"><svg><use href="#i-up-right"/></svg></span>
+      </a>
+      <a id="ki-ipa" class="quick-link" href="https://sign.chungchip12.com" target="_blank" rel="noopener noreferrer">
+        <span class="quick-icon" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span><strong>Ký IPA</strong><small>Mở công cụ ký ứng dụng iOS</small></span><span class="external-mark" aria-hidden="true"><svg><use href="#i-up-right"/></svg></span>
+      </a>
+    </section>
+
+    <section class="catalog-section" id="library" aria-labelledby="library-title" tabindex="-1" hidden>
+      <div class="shell">
+        <div class="section-heading catalog-heading">
+          <div><h2 id="library-title">Thư viện tải xuống</h2><p>Duyệt theo danh mục, xem phiên bản và tải tệp bạn cần.</p></div>
+        </div>
+        <div class="library-controls">
+          <div class="search-control">
+            <svg aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="search-input" aria-label="Tìm trong thư viện" placeholder="Tìm trong thư viện…" autocomplete="off">
+            <button id="clear-search" class="icon-button" type="button" aria-label="Xóa tìm kiếm" hidden>×</button>
+            <kbd aria-hidden="true">⌘ / Ctrl K</kbd>
+          </div>
+          <label class="sort-control"><span class="small">Sắp xếp</span><select id="sort-order" aria-label="Sắp xếp"><option value="new">Mới nhất</option><option value="old">Cũ nhất</option><option value="name">Tên A–Z</option></select></label>
+        </div>
+        <div class="catalog-layout">
+          <div class="catalog-sidebar">
+            <h3 class="filter-title">Danh mục</h3>
+            <div class="category-tabs" role="group" aria-label="Danh mục">
+              <button class="category" type="button" data-category="all" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"/></svg> Tất cả<span class="category-count" aria-hidden="true"></span></button>
+              <button class="category" type="button" data-category="ipa" aria-pressed="false"><svg aria-hidden="true"><use href="#i-app"/></svg> Ứng dụng IPA<span class="category-count" aria-hidden="true"></span></button>
+              <button class="category" type="button" data-category="game" aria-pressed="false"><svg aria-hidden="true"><use href="#i-game"/></svg> Trò chơi<span class="category-count" aria-hidden="true"></span></button>
+              <button class="category" type="button" data-category="tool" aria-pressed="false"><svg aria-hidden="true"><use href="#i-tool"/></svg> Công cụ<span class="category-count" aria-hidden="true"></span></button>
+              <button class="category" type="button" data-category="wallpaper" aria-pressed="false"><svg aria-hidden="true"><use href="#i-file"/></svg> Hình nền<span class="category-count" aria-hidden="true"></span></button>
+            </div>
+            <button id="favorites-toggle" class="button button-outline" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-heart"/></svg> Đã lưu <span id="saved-count">0</span></button>
+          </div>
+          <div class="catalog-results">
+            <div class="collection-caption"><span id="result-count" role="status"></span><button id="reset-filters" class="text-link small" type="button" hidden>Xóa bộ lọc</button></div>
+            <div class="catalog-list">
+              <div id="catalog-labels" class="catalog-labels" aria-hidden="true" hidden><span>Tệp và phiên bản</span><span>Mô tả</span><span>Cập nhật</span><span>Thao tác</span></div>
+              <div id="app-grid" class="app-grid"></div>
+            </div>
+            <div id="empty-state" class="empty-state" hidden><h3 id="empty-title"></h3><p id="empty-copy"></p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell recent guides-section library-recent" aria-labelledby="recent-title" hidden>
+      <div class="section-heading"><h2 id="recent-title">Mới trong kho</h2><a class="text-link small" href="#library">Xem tất cả <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div id="recent-list" class="recent-list"></div>
+    </section>
+
+    <section class="shell guides-section" id="videos" aria-labelledby="videos-title" hidden>
+      <div class="section-heading"><h2 id="videos-title">Video hướng dẫn</h2></div>
+      <div id="video-list" class="guide-grid"></div>
+    </section>
+
+    <section class="hub" id="hub" aria-labelledby="hub-title">
+      <div class="shell hub-grid">
+        <div class="announcements">
+          <h2 id="hub-title">Thông báo</h2>
+          <div id="announcement-list"></div>
+        </div>
+        <div class="community">
+          <h2>Cộng đồng Zhengzhin</h2>
+          <p>Theo dõi cập nhật hoặc gửi tên ứng dụng và phiên bản iOS đang dùng khi cần trợ giúp.</p>
+          <div id="social-list" class="social-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell terms-section" id="terms" aria-labelledby="terms-title" tabindex="-1">
+      <details class="terms-card">
+        <summary class="terms-summary"><h2 id="terms-title">Điều khoản sử dụng IPA miễn phí</h2></summary>
+        <div class="terms-content">
+          <p class="terms-intro">Các điều khoản áp dụng cho Zhengzhin. Liên kết tải có thể mở dịch vụ lưu trữ bên ngoài.</p>
+          <ol class="terms-list">
+            <li>
+              <h3>Miễn phí sử dụng</h3>
+              <p>Tệp IPA được cung cấp miễn phí. Bạn không phải trả phí để tải xuống, cài đặt hoặc sử dụng tệp IPA do chúng tôi cung cấp.</p>
+            </li>
+            <li>
+              <h3>Không quảng cáo, không vượt link</h3>
+              <p>Bạn có thể tải tệp IPA trực tiếp. Trang tải xuống không hiển thị quảng cáo và không yêu cầu bạn vượt link, xem quảng cáo hoặc hoàn thành nhiệm vụ để lấy liên kết tải.</p>
+            </li>
+            <li>
+              <h3>Tự nguyện sử dụng</h3>
+              <p>Bạn tự quyết định việc tải xuống, cài đặt và sử dụng tệp IPA. Bạn có trách nhiệm kiểm tra khả năng tương thích với thiết bị và sao lưu dữ liệu quan trọng trước khi cài đặt.</p>
+            </li>
+            <li>
+              <h3>Giới hạn trách nhiệm</h3>
+              <p>Tệp IPA được cung cấp theo hiện trạng. Chúng tôi không bảo đảm tệp IPA tương thích với mọi thiết bị hoặc hoạt động liên tục, không có lỗi. Trong phạm vi pháp luật cho phép, chúng tôi không chịu trách nhiệm đối với thiệt hại phát sinh từ việc tải xuống, cài đặt, sử dụng hoặc không thể sử dụng tệp IPA, bao gồm mất dữ liệu, lỗi thiết bị hoặc gián đoạn sử dụng.</p>
+            </li>
+          </ol>
+          <p class="terms-agreement">Khi tải xuống hoặc sử dụng tệp IPA, bạn xác nhận đã đọc và đồng ý với các điều khoản trên.</p>
+        </div>
+      </details>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-content footer-directory">
+      <div>
+        <a class="brand" href="#home" aria-label="ZhengzhinDev, về đầu trang"><span class="wordmark" aria-hidden="true">Z</span><span>ZhengzhinDev</span></a>
+        <p class="small">© 2026 ZhengzhinDev</p>
+      </div>
+      <nav class="footer-links" aria-label="Thư viện và tiện ích">
+        <a href="#open-library">Thư viện</a><a href="#tien-ich">Tiện ích iOS</a>
+      </nav>
+      <nav class="footer-links" aria-label="Thông tin và hỗ trợ">
+        <a href="#terms">Điều khoản sử dụng</a><a href="#hub">Thông báo</a><a href="about.html">Về Zhengzhin</a>
+      </nav>
+    </div>
+  </footer>
+  <audio id="background-music" preload="none" playsinline></audio>
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-top"><span id="dialog-label" class="eyebrow"></span><button id="close-dialog" class="icon-button" type="button" aria-label="Đóng">×</button></div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true"><symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol><symbol id="i-down-right" viewBox="0 0 24 24"><path d="m6 6 12 12M7 18h11V7"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6M5 21h14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6c-2.4-2.4-6.2-1.7-8.8 1.2-2.6-2.9-6.4-3.6-8.8-1.2C-1 9 6 15 12 20c6-5 13-11 8.8-15.4Z"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol><symbol id="i-app" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 17 4-10 4 10M7 14h10"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="m14 6 4 4M9 11 3 17l4 4 6-6M15 3l6 6-4 4-6-6Z"/></symbol><symbol id="i-game" viewBox="0 0 24 24"><path d="M7 7h10c2 0 3 2 3.5 4l1 6c.5 3-2 4-4 2l-3-3h-5l-3 3c-2 2-4.5 1-4-2l1-6C4 9 5 7 7 7ZM7 10v5M4.5 12.5h5M16 11h.1M18 14h.1"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9ZM13 2v7h7M8 14h8M8 18h5"/></symbol><symbol id="i-telegram" viewBox="0 0 24 24"><path d="m3 10 18-7-4 18-6-5-4 3 1-6 9-7-11 6Z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></symbol><symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 5h16M7 12h10M10 19h4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M9 12h11M4 17h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3Z"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol><symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol><symbol id="i-apple" viewBox="0 0 24 24"><path d="M14 5c1-1 2-2 2-4-2 0-4 2-4 4M17 6c-2 0-3 1-5 1S9 6 7 6C1 6 2 15 5 19s5 2 7 2 4 2 7-2c1-2 2-3 2-4-4-2-4-6-1-8-1-1-2-1-3-1Z"/></symbol></svg>
 </body>
 </html>
