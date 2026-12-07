@@ -80,9 +80,11 @@ def shell(title, description, route, prefix, content):
   <link rel="icon" href="{prefix}assets/brand-avatar.webp" type="image/webp">
   <script src="{prefix}assets/preferences.js?v=opening-20261207"></script>
   <link rel="stylesheet" href="{prefix}assets/site.css?v=smooth-20261207">
-  <link rel="stylesheet" href="{prefix}assets/studio.css?v=smooth-20261207">
+  <link rel="stylesheet" href="{prefix}assets/motion.css?v=reveal-20261207">
+  <link rel="stylesheet" href="{prefix}assets/studio.css?v=scroll-20261207">
   <link rel="stylesheet" href="{prefix}assets/catalog-pages.css?v=tools-20261207">
-  <link rel="stylesheet" href="{prefix}assets/presentation.css?v=smooth-20261207">
+  <link rel="stylesheet" href="{prefix}assets/presentation.css?v=scroll-20261207">
+  <script defer src="{prefix}assets/motion.js?v=reveal-20261207"></script>
 </head>
 <body>
   <header class="site-header"><div class="shell public-catalog-header">
@@ -109,7 +111,7 @@ def entry_link(app):
 def directory_card(app):
     thumb = app.get("icon") or "assets/favicon.svg"
     meta = " · ".join(value for value in (app.get("typeLabel"), app.get("version")) if value)
-    return f'''<li><a class="public-catalog-card" href="{escape(entry_link(app))}">
+    return f'''<li data-motion-reveal><a class="public-catalog-card" href="{escape(entry_link(app))}">
       <img src="{escape(thumb)}" width="42" height="42" alt="" loading="lazy">
       <span><strong>{escape(app["name"])}</strong><small>{escape(meta)}</small></span><span aria-hidden="true">→</span>
     </a></li>'''
@@ -141,8 +143,8 @@ def app_detail(app):
     <article class="surface-panel public-catalog-panel">
       <header><img class="public-app-icon" src="../{escape(thumb)}" width="68" height="68" alt=""><h1>{escape(name)}</h1></header>
       <p>{escape(app.get("description", ""))}</p>{preview}
-      <dl class="public-catalog-facts">{fields}</dl>
-      <div class="public-downloads">{links}<a href="../?app={escape(app["id"])}#library">Mở trong thư viện</a></div>{related}
+      <dl class="public-catalog-facts" data-motion-reveal>{fields}</dl>
+      <div class="public-downloads" data-motion-reveal>{links}<a href="../?app={escape(app["id"])}#library">Mở trong thư viện</a></div>{related}
     </article>'''
 
 

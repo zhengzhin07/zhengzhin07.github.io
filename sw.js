@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-07-smooth`;
+const cacheName = `${cachePrefix}2026-12-07-reveal`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([

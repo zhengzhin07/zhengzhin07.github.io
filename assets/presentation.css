@@ -14,7 +14,6 @@
 .site-nav a { padding: 5px 2px; }
 .header-tools .header-button { background: color-mix(in srgb, var(--surface) 84%, var(--accent-light)); border-radius: 13px; }
 .header-tools .header-button:is(:hover, [aria-expanded="true"]) { background: var(--accent-light); border-color: var(--accent-line); }
-.site-header .read-progress { height: 2px; background: linear-gradient(90deg, #396aee, #6edcff 62%, #ad9fff); }
 
 .music-widget { flex: none; }
 .header-tools .music-trigger {

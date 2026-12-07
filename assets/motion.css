@@ -36,6 +36,13 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .hero-sky { transform: translate3d(var(--sky-x, 0px), var(--sky-y, 0px), 0); transition: transform .2s ease-out; }
+  @supports (animation-timeline: scroll(root block)) and (animation-range: 0px 467px) {
+    .hero-sky {
+      animation: sky-parallax 1ms linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px 467px;
+    }
+  }
   .sky-aurora { animation: sky-drift 12s ease-in-out infinite alternate; }
   .sky-stars { animation: sky-glimmer 6s ease-in-out infinite alternate; }
   .sky-streak {
@@ -55,31 +62,26 @@
   .sky-streak:nth-of-type(5) { --streak-x: 33%; --streak-y: 53%; --streak-delay: 4.1s; }
   .is-sky-offscreen > span { animation-play-state: paused; }
 
-  .is-revealing:not(.overview), .is-revealing .section-heading, .is-revealing .quick-link {
-    animation: section-rise .62s var(--reveal-delay, 0s) cubic-bezier(.2, .78, .28, 1) backwards;
-  }
-  .is-revealing .quick-link:nth-child(1) { --reveal-delay: .05s; }
-  .is-revealing .quick-link:nth-child(2) { --reveal-delay: .12s; }
-  .is-revealing .quick-link:nth-child(3) { --reveal-delay: .19s; }
-  .is-revealing .quick-link:nth-child(4) { --reveal-delay: .26s; }
-  .is-revealing :focus-visible { animation: none; }
-  .is-card-entering:not(:focus-within) {
-    animation: card-arrive .48s var(--card-delay, 0ms) cubic-bezier(.2, .78, .28, 1) backwards;
-  }
-
   .about-cover::after {
     background: linear-gradient(115deg, transparent 30%, #afdbff8c 49%, transparent 67%);
     animation: cover-light 8s ease-in-out infinite;
   }
 }
 
-@keyframes section-rise {
-  from { opacity: .46; transform: translateY(16px); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .is-scroll-pending:not(:focus-within) { opacity: 0; }
+  :root:not([data-motion="off"]) .is-scroll-revealing:not(:focus-within) {
+    animation: scroll-reveal .9s var(--scroll-reveal-delay, 0ms) cubic-bezier(.3, .18, .3, 1) backwards;
+  }
+}
+
+@keyframes scroll-reveal {
+  from { opacity: 0; transform: translateY(30px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes card-arrive {
-  from { opacity: .57; translate: 0 13px; }
-  to { opacity: 1; translate: 0; }
+@keyframes sky-parallax {
+  from { translate: 0 0; }
+  to { translate: 0 -42px; }
 }
 @keyframes sky-drift {
   from { transform: translate3d(-3%, -4%, 0) scale(1.02); }

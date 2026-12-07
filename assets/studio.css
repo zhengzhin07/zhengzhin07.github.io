@@ -182,11 +182,6 @@ body:is(.has-mobile-dock, :has(.subpage-dock)) { padding-bottom: calc(75px + env
 .install-offer-inner .button { min-height: 36px; padding-inline: 8px; background: var(--surface); font-size: .76rem; }
 .install-offer-inner .icon-button { background: transparent; border-color: transparent; }
 .dock-settings { padding-top: 4px; border-top: 1px solid var(--line); }
-.read-progress { display: none; }
-@supports (animation-timeline: scroll()) {
-  .read-progress { display: block; position: absolute; inset: auto 0 -1px; height: 2px; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #2575f4, #68cbff); animation: read-progress 1s linear both; animation-timeline: scroll(root block); pointer-events: none; }
-  @keyframes read-progress { to { transform: scaleX(1); } }
-}
 
 @media (max-width: 720px) {
   .hero-copy { grid-template-columns: minmax(0, 1fr); }
@@ -207,11 +202,12 @@ body:is(.has-mobile-dock, :has(.subpage-dock)) { padding-bottom: calc(75px + env
 @media (max-width: 359px) { .app-grid.is-tiled { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: no-preference) {
   .hero-glass img { animation: glass-drift 16s ease-in-out infinite alternate; }
+  .is-sky-offscreen ~ .hero-cover .hero-glass img { animation-play-state: paused; }
   .mobile-dock.has-indicator::before { transition: transform .28s cubic-bezier(.18, .8, .25, 1.18), width .24s ease; }
   .mobile-dock [data-gesture-target] svg { transform: translateY(-2px) scale(1.12); }
   .mobile-dock svg, .version-filter summary { transition: transform .2s ease, background-color .2s ease; }
 }
 @keyframes glass-drift { from { transform: scale(1); } to { transform: scale(1.02) translate(-.3%, .3%); } }
-[data-motion="off"] :is(.hero-glass img, .read-progress) { animation: none; }
+[data-motion="off"] .hero-glass img { animation: none; }
 [data-motion="off"] .mobile-dock.has-indicator::before { transition: none; }
 [data-motion="off"] .mobile-dock [data-gesture-target] svg { transform: none; }

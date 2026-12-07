@@ -44,7 +44,7 @@ if (library && detail && 'MutationObserver' in window) {
   function revealView() {
     const detailPage = detail.closest('.app-detail-page');
     if (!detailPage.hidden) {
-      reveal(detail.querySelectorAll('.detail-hero, .detail-columns'));
+      reveal(detail.querySelectorAll('.detail-hero'));
     } else if (!library.hidden) {
       reveal(library.querySelectorAll('.catalog-heading'));
     }

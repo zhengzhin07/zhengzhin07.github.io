@@ -35,19 +35,19 @@
   <link rel="apple-touch-icon" href="icons/zhengzhin-192.png">
   <script src="assets/preferences.js?v=opening-20261207"></script>
   <link rel="stylesheet" href="assets/site.css?v=smooth-20261207">
-  <link rel="stylesheet" href="assets/motion.css?v=iris-20261207">
-  <link rel="stylesheet" href="assets/explore.css?v=smooth-20261207">
-  <link rel="stylesheet" href="assets/studio.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/motion.css?v=reveal-20261207">
+  <link rel="stylesheet" href="assets/explore.css?v=scroll-20261207">
+  <link rel="stylesheet" href="assets/studio.css?v=scroll-20261207">
   <link rel="stylesheet" href="assets/store.css?v=smooth-20261207">
-  <link rel="stylesheet" href="assets/presentation.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/presentation.css?v=scroll-20261207">
   <link rel="stylesheet" href="assets/opening.css?v=smooth-20261207">
   <script defer src="assets/catalog.js?v=tools-20261207"></script>
   <script defer src="assets/site.js?v=smooth-20261207"></script>
   <script defer src="assets/assistant.js?v=studio-20261207"></script>
-  <script defer src="assets/motion.js?v=opening-20261207"></script>
+  <script defer src="assets/motion.js?v=reveal-20261207"></script>
   <script defer src="assets/explore.js?v=smooth-20261207"></script>
   <script defer src="assets/workspace.js?v=opening-20261207"></script>
-  <script type="module" src="assets/animation/transitions.js?v=logo-20261207"></script>
+  <script type="module" src="assets/animation/transitions.js?v=scroll-20261207"></script>
 </head>
 <body>
   <div class="arrival" aria-hidden="true" hidden>
@@ -229,7 +229,6 @@
     <p class="shell notice-inner" id="urgent-text"></p>
   </aside>
   <header class="site-header">
-    <span class="read-progress" aria-hidden="true"></span>
     <div class="shell masthead">
       <a class="brand" href="#home" aria-label="ZhengzhinDev, trang chủ"><img class="brand-avatar" src="assets/brand-avatar.webp" alt="" width="32" height="32"><span>ZhengzhinDev</span></a>
       <nav class="site-nav" aria-label="Điều hướng chính">
@@ -467,7 +466,7 @@
         </div>
         </div>
         <div class="hero-media">
-          <section class="hero-links surface-panel" aria-labelledby="hero-links-title">
+          <section class="hero-links surface-panel" aria-labelledby="hero-links-title" data-motion-reveal>
             <div class="section-heading"><h2 id="hero-links-title">Liên kết nhanh</h2><a class="text-link small" href="about.html">Giới thiệu <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
             <div class="hero-link-grid">
               <a href="https://www.facebook.com/share/1TBq6g8ZdV/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">
@@ -503,7 +502,7 @@
     <section class="catalog-section" id="library" aria-labelledby="library-title" tabindex="-1" hidden>
       <div class="shell">
         <section class="store-collections" id="store-collections" aria-labelledby="collections-title" hidden>
-          <div class="section-heading"><h2 id="collections-title">Khám phá thư viện</h2></div>
+          <div class="section-heading" data-motion-reveal><h2 id="collections-title">Khám phá thư viện</h2></div>
           <div class="collection-track" id="collection-track" role="group" aria-label="Bộ sưu tập trong kho"></div>
         </section>
         <div class="library-panel surface-panel">
@@ -559,14 +558,14 @@
       </div>
     </section>
 
-    <section class="shell overview" id="tien-ich" aria-labelledby="utilities-title" data-motion-reveal>
-      <div class="section-heading"><h2 id="utilities-title">Tiện ích iOS</h2></div>
+    <section class="shell overview" id="tien-ich" aria-labelledby="utilities-title">
+      <div class="section-heading" data-motion-reveal><h2 id="utilities-title">Tiện ích iOS</h2></div>
       <div class="overview-layout">
       <div class="overview-grid">
-      <a class="quick-link quick-link-library" href="#open-library">
+      <a class="quick-link quick-link-library" href="#open-library" data-motion-reveal>
         <span class="quick-icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span><strong>Kho tệp iOS</strong><small>Duyệt ứng dụng và xem tệp tải về</small></span><span class="external-mark" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
       </a>
-      <a class="quick-link quick-link-wallpapers" href="#open-library" data-library-category="wallpaper" hidden>
+      <a class="quick-link quick-link-wallpapers" href="#open-library" data-library-category="wallpaper" data-motion-reveal hidden>
         <span class="quick-icon" aria-hidden="true"><svg><use href="#i-file"/></svg></span><span><strong>Hình nền</strong><small>Xem bộ hình nền Tendies</small></span><span class="external-mark" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
       </a>
       </div>

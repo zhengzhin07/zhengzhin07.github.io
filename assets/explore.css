@@ -127,7 +127,7 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: no-preference) {
   .directory-item { transition: background-color .2s ease; }
 }
-[data-motion="off"] :is(.hero-sky, .sky-aurora, .sky-stars, .sky-streak, .music-beat i, .is-card-entering, .is-revealing, .is-revealing *, .popover, dialog, .quick-link, .mobile-dock *, .button) {
+[data-motion="off"] :is(.hero-sky, .sky-aurora, .sky-stars, .sky-streak, .music-beat i, .popover, dialog, .quick-link, .mobile-dock *, .button) {
   animation: none !important;
   transition: none !important;
 }
