@@ -48,6 +48,7 @@ window.IPA_APPS = [
   },
   {
     "id": "3105-v23-beta1",
+    "publicPage": true,
     "releaseFamily": "3105",
     "name": "3105 Beta 2.3",
     "category": "IPA Apps",
@@ -62,6 +63,7 @@ window.IPA_APPS = [
   },
   {
     "id": "gester-241",
+    "publicPage": true,
     "name": "Gester",
     "category": "IPA Apps",
     "version": "2.4.1",
@@ -100,6 +102,7 @@ window.IPA_APPS = [
   },
   {
     "id": "whitegram-ipa",
+    "publicPage": true,
     "name": "Whitegram",
     "category": "IPA Apps",
     "version": "IPA",
@@ -152,6 +155,7 @@ window.IPA_APPS = [
   },
   {
     "id": "3105-v2-mediafire",
+    "publicPage": true,
     "releaseFamily": "3105",
     "name": "3105",
     "category": "IPA Apps",
@@ -282,6 +286,7 @@ window.IPA_APPS = [
   },
   {
     "id": "wallpaper-lin-chuxue",
+    "publicPage": true,
     "name": "Lin Chuxue",
     "category": "Hình nền (Tendies)",
     "version": "Tendies",

@@ -7,61 +7,108 @@
 
   function setUpFeatured(section) {
     const track = section.querySelector('.feature-track');
-    const controls = section.querySelector('.feature-controls');
-    const pages = [...section.querySelectorAll('[data-feature-page]')];
-    const pageNumber = section.querySelector('.feature-position');
-    const play = section.querySelector('.feature-play');
+    const slides = [...track.querySelectorAll('.feature-slide')];
+    const pagination = section.querySelector('.feature-pagination');
+    const hover = matchMedia('(hover: hover)');
     let index = 0;
-    let paused = false;
+    let slideTarget = null;
     let visible = false;
+    let rotationTimer;
+
+    const dots = pagination && slides.length > 1 ? slides.map((slide, number) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-controls', track.id);
+      dot.setAttribute('aria-label', `Trang ${number + 1}: ${slide.querySelector('h3').textContent}`);
+      dot.addEventListener('click', () => {
+        move(number);
+        scheduleRotation();
+      });
+      return dot;
+    }) : [];
+    if (dots.length) {
+      pagination.append(...dots);
+      pagination.hidden = false;
+      pagination.addEventListener('focusin', scheduleRotation);
+      pagination.addEventListener('focusout', () => queueMicrotask(scheduleRotation));
+    }
 
     function showPage(next) {
-      index = (next + pages.length) % pages.length;
-      pages.forEach((button, number) => button.setAttribute('aria-current', number === index ? 'true' : 'false'));
-      pageNumber.textContent = `${index + 1} / ${pages.length}`;
+      index = next;
+      slides.forEach((slide, number) => slide.classList.toggle('is-current', number === index));
+      dots.forEach((dot, number) => dot.setAttribute('aria-current', String(number === index)));
     }
 
     function move(next) {
-      showPage(next);
-      track.scrollTo({ left: index * track.clientWidth, behavior: animated() ? 'smooth' : 'instant' });
+      const previous = index;
+      showPage((next + slides.length) % slides.length);
+      const target = index * track.clientWidth;
+      const smooth = animated() && Math.abs(index - previous) === 1 && Math.abs(track.scrollLeft - target) > 1;
+      slideTarget = smooth ? target : null;
+      track.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'instant' });
     }
 
-    function setPaused(value) {
-      paused = value;
-      play.setAttribute('aria-label', value ? 'Bật chuyển tự động' : 'Tạm dừng chuyển tự động');
-      play.setAttribute('aria-pressed', String(value));
-      play.textContent = value ? '▶' : 'Ⅱ';
+    function canRotate() {
+      return visible && animated() && !document.hidden && !track.matches(':focus-within') &&
+        !pagination?.querySelector(':focus-visible') && !(hover.matches && track.matches(':hover'));
     }
 
-    controls.addEventListener('click', event => {
-      const button = event.target.closest('button');
-      if (!button) return;
-      if (button === play) { setPaused(!paused); return; }
-      setPaused(true);
-      move(button.dataset.featurePage !== undefined ? Number(button.dataset.featurePage) : index + Number(button.dataset.featureStep));
-    });
+    function scheduleRotation() {
+      window.clearTimeout(rotationTimer);
+      if (!canRotate()) return;
+      rotationTimer = window.setTimeout(() => {
+        if (canRotate()) move(index + 1);
+        scheduleRotation();
+      }, 6400);
+    }
+
+    function syncSlide() {
+      const width = track.clientWidth;
+      if (!width) return;
+      const current = Math.min(slides.length - 1, Math.max(0, Math.round(track.scrollLeft / width)));
+      if (current !== index) showPage(current);
+    }
+
     track.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
-      setPaused(true);
       move(index + (event.key === 'ArrowRight' ? 1 : -1));
     });
-    track.addEventListener('pointerdown', () => setPaused(true), { passive: true });
-    track.addEventListener('scroll', () => {
-      const current = Math.round(track.scrollLeft / track.clientWidth);
-      if (current !== index) showPage(current);
+    track.addEventListener('pointerdown', () => {
+      slideTarget = null;
+      window.clearTimeout(rotationTimer);
     }, { passive: true });
+    track.addEventListener('wheel', event => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey) {
+        slideTarget = null;
+        scheduleRotation();
+      }
+    }, { passive: true });
+    track.addEventListener('scroll', () => {
+      scheduleRotation();
+      if (slideTarget !== null && Math.abs(track.scrollLeft - slideTarget) > 1) return;
+      slideTarget = null;
+      syncSlide();
+    }, { passive: true });
+    track.addEventListener('scrollend', () => {
+      slideTarget = null;
+      syncSlide();
+      scheduleRotation();
+    });
+
+    for (const event of ['pointerup', 'pointercancel', 'mouseenter', 'mouseleave', 'focusin', 'focusout']) {
+      track.addEventListener(event, scheduleRotation);
+    }
+    document.addEventListener('visibilitychange', scheduleRotation);
+    document.addEventListener('zhengzhin-preferences', scheduleRotation);
+    motion.addEventListener('change', scheduleRotation);
     if ('IntersectionObserver' in window) {
-      const view = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: .2 });
-      view.observe(track);
-      setInterval(() => {
-        if (animated() && visible && !paused && !document.hidden && !section.matches(':hover, :focus-within')) move(index + 1);
-      }, 6400);
-    } else {
-      play.hidden = true;
+      new IntersectionObserver(([entry]) => {
+        visible = entry.intersectionRatio >= .25;
+        scheduleRotation();
+      }, { threshold: .25 }).observe(track);
     }
     showPage(0);
-    controls.hidden = false;
   }
 
   const directory = document.querySelector('[data-filter-group]');

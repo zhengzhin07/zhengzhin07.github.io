@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f9ff">
-  <meta name="robots" content="nosnippet">
+  <meta name="description" content="Khám phá kho ứng dụng IPA, trò chơi, tiện ích iOS và hình nền dành cho iPhone, iPad tại ZhengzhinDev.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:url" content="https://zhengzhin07.github.io/">
@@ -13,7 +13,7 @@
   <meta property="og:description" content="Thư viện ứng dụng IPA, công cụ và hình nền của Zhengzhin.">
   <meta name="twitter:card" content="summary">
   <meta name="apple-mobile-web-app-title" content="ZhengzhinDev">
-  <title>ZhengzhinDev</title>
+  <title>ZhengzhinDev – Kho ứng dụng IPA cho iPhone và iPad</title>
   <link rel="canonical" href="https://zhengzhin07.github.io/">
   <script type="application/ld+json">
     {
@@ -30,51 +30,200 @@
       }
     }
   </script>
-  <script>
-    (() => {
-      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-      if (location.hash || !motion.matches || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
-      const root = document.documentElement;
-      const events = new AbortController();
-      const options = { signal: events.signal };
-      const finish = () => {
-        root.classList.remove('has-arrival');
-        events.abort();
-      };
-      root.classList.add('has-arrival');
-      document.addEventListener('animationend', event => {
-        if (event.animationName === 'arrival-finish' && event.target.matches('.arrival')) finish();
-      }, options);
-      document.addEventListener('pointerdown', finish, { ...options, capture: true });
-      document.addEventListener('keydown', finish, { ...options, capture: true });
-      window.addEventListener('pagehide', finish, options);
-      window.addEventListener('scroll', () => { if (scrollY > 6) finish(); }, { ...options, passive: true });
-      motion.addEventListener('change', finish, options);
-      document.addEventListener('zhengzhin-preferences', () => { if (root.dataset.motion === 'off') finish(); }, options);
-    })();
-  </script>
   <link rel="icon" href="assets/brand-avatar.webp" type="image/webp" sizes="96x96">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/zhengzhin-192.png">
-  <script src="assets/preferences.js?v=workspace-20261207"></script>
-  <link rel="stylesheet" href="assets/site.css?v=store-20261207">
-  <link rel="stylesheet" href="assets/motion.css?v=motion-20261207">
-  <link rel="stylesheet" href="assets/explore.css?v=workspace-20261207">
-  <link rel="stylesheet" href="assets/studio.css?v=store-20261207">
-  <link rel="stylesheet" href="assets/store.css?v=store-20261207">
-  <script defer src="assets/catalog.js?v=store-20261207"></script>
-  <script defer src="assets/site.js?v=store-20261207"></script>
+  <script src="assets/preferences.js?v=opening-20261207"></script>
+  <link rel="stylesheet" href="assets/site.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/motion.css?v=iris-20261207">
+  <link rel="stylesheet" href="assets/explore.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/studio.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/store.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/presentation.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/opening.css?v=smooth-20261207">
+  <script defer src="assets/catalog.js?v=tools-20261207"></script>
+  <script defer src="assets/site.js?v=smooth-20261207"></script>
   <script defer src="assets/assistant.js?v=studio-20261207"></script>
-  <script defer src="assets/motion.js?v=glass-20261207"></script>
-  <script defer src="assets/explore.js?v=workspace-20261207"></script>
-  <script defer src="assets/workspace.js?v=store-20261207"></script>
+  <script defer src="assets/motion.js?v=opening-20261207"></script>
+  <script defer src="assets/explore.js?v=smooth-20261207"></script>
+  <script defer src="assets/workspace.js?v=opening-20261207"></script>
+  <script type="module" src="assets/animation/transitions.js?v=logo-20261207"></script>
 </head>
 <body>
   <div class="arrival" aria-hidden="true" hidden>
-    <div class="arrival-panel arrival-panel-top"></div>
-    <div class="arrival-panel arrival-panel-bottom"></div>
-    <div class="arrival-brand"><span class="arrival-letter">Z</span><span>ZhengzhinDev</span></div>
+    <div class="arrival-stage">
+      <div class="arrival-backdrop"></div>
+      <div class="arrival-picture">
+        <video class="arrival-film" data-src="assets/intro-background-1080.mp4" data-src-qhd="assets/intro-background-2k.mp4" data-src-lite="assets/intro-background-lite.mp4" muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video>
+      </div>
+    </div>
+    <div class="arrival-identity">
+      <div class="arrival-emblem">
+        <div class="arrival-orbit">
+          <svg viewBox="0 0 224 224" fill="none" focusable="false">
+            <circle cx="112" cy="112" r="97" stroke="#66b4ff" stroke-opacity=".32"/>
+            <circle cx="112" cy="112" r="84" stroke="#99ceff" stroke-opacity=".36" stroke-dasharray="1 5"/>
+            <path d="M112 15a97 97 0 0 1 97 97M112 209a97 97 0 0 1-97-97" stroke="#72c9ff" stroke-opacity=".88" stroke-linecap="round"/>
+            <circle cx="112" cy="15" r="2.5" fill="#cfedff"/>
+            <circle cx="112" cy="209" r="2.5" fill="#6cb9ff"/>
+          </svg>
+        </div>
+        <div class="arrival-plate">
+          <span class="arrival-highlight"></span>
+          <svg class="arrival-glyph" viewBox="0 0 64 64" focusable="false">
+            <defs>
+              <linearGradient id="arrival-blue" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+                <stop stop-color="#ecf8ff"/>
+                <stop offset=".5" stop-color="#72cdff"/>
+                <stop offset="1" stop-color="#438aff"/>
+              </linearGradient>
+            </defs>
+            <path class="arrival-solid" d="M17 17h31v7L27 47h21v7H16v-7l21-23H17z" fill="url(#arrival-blue)"/>
+          </svg>
+          <svg class="arrival-glyph arrival-trace" viewBox="0 0 64 64" focusable="false">
+            <path d="M17 17h31v7L27 47h21v7H16v-7l21-23H17z" fill="none" stroke="#c8eaff" stroke-width="1.1" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <span class="arrival-wordmark">ZhengzhinDev</span>
+    </div>
   </div>
+  <script>
+    (() => {
+      if (location.hash === '#ung-ho') {
+        location.replace('ung-ho.html');
+        return;
+      }
+      const root = document.documentElement;
+      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      if (!motion.matches || root.dataset.motion === 'off' || location.hash ||
+          new URLSearchParams(location.search).has('app') ||
+          performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+
+      const arrival = document.querySelector('.arrival');
+      const film = arrival.querySelector('.arrival-film');
+      const wasInert = document.body.inert;
+      const events = new AbortController();
+      const options = { signal: events.signal };
+      let cleanup;
+      let timeout;
+      let filmTimeout;
+      let filmReady = false;
+      let startedAt = 0;
+
+      function releaseFilm() {
+        if (!film.hasAttribute('src')) return;
+        film.pause();
+        film.removeAttribute('src');
+        film.load();
+      }
+
+      function playFilm(source) {
+        film.src = source;
+        film.play().catch(error => {
+          if (!events.signal.aborted && error.name === 'NotSupportedError' && source === film.dataset.srcQhd) {
+            playFilm(film.dataset.src);
+          }
+        });
+      }
+
+      async function selectFilm() {
+        const connection = navigator.connection;
+        const slowLink = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+        const pixelWidth = Math.min(innerWidth, innerHeight * 9 / 16) * devicePixelRatio;
+        const wideLayout = matchMedia('(min-width: 1150px)').matches;
+        const fallback = slowLink || (wideLayout && pixelWidth <= 720) ? film.dataset.srcLite : film.dataset.src;
+        if (slowLink || (!wideLayout && pixelWidth < 1140) || !navigator.mediaCapabilities?.decodingInfo) return fallback;
+
+        try {
+          const quality = await Promise.race([
+            navigator.mediaCapabilities.decodingInfo({
+              type: 'file',
+              video: {
+                contentType: 'video/mp4; codecs="avc1.640033"',
+                width: 1440, height: 2560, bitrate: 5300000, framerate: 60
+              }
+            }),
+            new Promise(resolve => window.setTimeout(resolve, 160))
+          ]);
+          if (quality?.supported && quality.smooth && quality.powerEfficient) return film.dataset.srcQhd;
+        } catch { /* Keep the smaller stream if the browser cannot check 2K. */ }
+        return fallback;
+      }
+
+      function finish() {
+        if (events.signal.aborted) return;
+        events.abort();
+        window.clearTimeout(timeout);
+        window.clearTimeout(filmTimeout);
+        arrival.hidden = true;
+        document.body.inert = wasInert;
+        root.classList.remove('has-arrival', 'is-arrival-preparing', 'is-arrival-fading', 'is-arrival-landed');
+        releaseFilm();
+        cleanup?.();
+        document.dispatchEvent(new Event('zhengzhin-arrival-end'));
+      }
+
+      function holdInput(event) {
+        if (event.cancelable) event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+
+      for (const type of ['click', 'auxclick', 'contextmenu', 'wheel', 'touchmove']) {
+        document.addEventListener(type, holdInput, { ...options, capture: true, passive: false });
+      }
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Tab' || event.ctrlKey || event.metaKey) event.stopImmediatePropagation();
+        else holdInput(event);
+      }, { ...options, capture: true });
+      window.addEventListener('pagehide', finish, options);
+      motion.addEventListener('change', finish, options);
+      document.addEventListener('zhengzhin-preferences', () => { if (root.dataset.motion === 'off') finish(); }, options);
+
+      root.classList.add('has-arrival');
+      arrival.hidden = false;
+      document.body.inert = true;
+
+      const filmStarted = new Promise(resolve => {
+        film.addEventListener('playing', () => {
+          window.clearTimeout(filmTimeout);
+          filmReady = true;
+          if (!startedAt) film.pause();
+          else if (performance.now() - startedAt < 480) arrival.classList.add('has-arrival-film');
+          else releaseFilm();
+          resolve();
+        }, { ...options, once: true });
+      });
+      const pageReady = document.readyState === 'loading'
+        ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { ...options, once: true }))
+        : Promise.resolve();
+      const preparation = Promise.race([
+        Promise.all([filmStarted, pageReady]),
+        new Promise(resolve => window.setTimeout(resolve, 680))
+      ]);
+      film.muted = true;
+      filmTimeout = window.setTimeout(releaseFilm, 2000);
+      selectFilm().then(source => { if (!events.signal.aborted) playFilm(source); });
+      timeout = window.setTimeout(finish, 1150);
+      import('./assets/animation/intro.js?v=smooth-20261207').then(async ({ playOpening }) => {
+        if (events.signal.aborted) return;
+        window.clearTimeout(timeout);
+        timeout = window.setTimeout(finish, 5900);
+        await preparation;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        if (events.signal.aborted) return;
+        window.clearTimeout(timeout);
+        timeout = window.setTimeout(finish, 5400);
+        startedAt = performance.now();
+        if (filmReady) {
+          arrival.classList.add('has-arrival-film');
+          film.play().catch(() => {});
+        }
+        document.dispatchEvent(new Event('zhengzhin-arrival-start'));
+        cleanup = playOpening(arrival, finish);
+      }).catch(finish);
+    })();
+  </script>
   <a class="skip-link" href="#open-library">Đến kho ứng dụng</a>
   <aside class="notice-bar" id="urgent" aria-label="Thông báo nhanh" hidden>
     <p class="shell notice-inner" id="urgent-text"></p>
@@ -89,15 +238,23 @@
 
         <a href="#hub">Cộng đồng</a>
         <a href="about.html">Giới thiệu</a>
+        <a href="ung-ho.html">Ủng hộ</a>
       </nav>
       <div class="header-tools">
         <button id="activity-toggle" class="header-button" type="button" aria-label="Hoạt động" aria-haspopup="dialog" aria-controls="activity-panel" hidden><svg aria-hidden="true"><use href="#i-activity"/></svg></button>
         <button class="header-button desktop-preferences" type="button" data-preferences aria-label="Tùy chọn giao diện" hidden><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
         <div class="music-widget">
-          <button id="music-choose" class="header-button" type="button" aria-label="Mở trình phát nhạc" aria-controls="music-menu" aria-expanded="false"><span class="music-indicator" aria-hidden="true">♫</span><span class="music-label">Nhạc nền</span></button>
+          <button id="music-choose" class="header-button music-trigger" type="button" aria-label="Nhạc nền" title="Nhạc nền" aria-controls="music-menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-music"/></svg><span class="music-beat" aria-hidden="true"><i></i><i></i><i></i></span></button>
           <section id="music-menu" class="popover" aria-labelledby="music-heading" hidden>
             <div class="popover-heading"><h2 id="music-heading">Nhạc nền</h2><button id="music-close" class="icon-button" type="button" aria-label="Đóng trình phát nhạc">×</button></div>
-            <label class="field-label" for="music-track">Bài hát</label>
+            <div class="music-current"><span class="music-art" aria-hidden="true"><svg><use href="#i-music"/></svg></span><p id="music-current-title"></p></div>
+            <div class="music-seek"><input id="music-position" type="range" aria-label="Vị trí phát" min="0" max="0" step="0.1" value="0" disabled><div class="music-times" aria-hidden="true"><span id="music-elapsed">0:00</span><span id="music-duration">0:00</span></div></div>
+            <div class="music-transport">
+              <button id="music-previous" class="icon-button" type="button" aria-label="Bài trước"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+              <button id="music-toggle" class="button button-primary" type="button" aria-pressed="false">Phát nhạc</button>
+              <button id="music-next" class="icon-button" type="button" aria-label="Bài sau"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+            </div>
+            <label class="field-label" for="music-track">Danh sách phát</label>
             <select id="music-track">
               <option value="laviem">LAVIEM — Jerk Drill Remix</option>
               <option value="drill">Sao Mình Chưa Nắm Tay — Drill Remix</option>
@@ -105,12 +262,9 @@
               <option value="local" hidden>Nhạc từ thiết bị</option>
             </select>
             <div class="music-controls">
-              <button id="music-toggle" class="button button-primary" type="button" aria-pressed="false">Phát nhạc</button>
-              <button id="music-local" class="button button-outline" type="button">Mở tệp</button>
-              <button id="music-open-sheet" class="button button-outline" type="button" aria-haspopup="dialog" aria-controls="music-expanded">Mở trình phát đầy đủ</button>
-              <input id="music-file" type="file" accept="audio/*" hidden>
+              <label class="volume-field" for="music-volume">Âm lượng <input id="music-volume" type="range" min="0" max="100" value="55"></label>
+              <button id="music-local" class="button button-outline" type="button">Mở tệp</button><input id="music-file" type="file" accept="audio/*" hidden>
             </div>
-            <label class="volume-field" for="music-volume">Âm lượng <input id="music-volume" type="range" min="0" max="100" value="55"></label>
             <p id="music-status" class="small" role="status">Đang chờ mở nhạc…</p>
           </section>
         </div>
@@ -122,8 +276,8 @@
 
         <a href="#terms">Điều khoản sử dụng <span aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>
         <a href="#hub">Thông báo <span aria-hidden="true"><svg aria-hidden="true"><use href="#i-up-right"/></svg></span></a>
+        <a href="ung-ho.html">Ủng hộ <span aria-hidden="true"><svg><use href="#i-heart"/></svg></span></a>
         <a href="about.html">Giới thiệu <span aria-hidden="true"><svg aria-hidden="true"><use href="#i-up-right"/></svg></span></a>
-        <button class="menu-preferences" id="music-menu-entry" type="button" aria-controls="music-menu" aria-expanded="false" hidden>Nhạc nền <svg aria-hidden="true"><use href="#i-music"/></svg></button>
         <button class="menu-preferences" type="button" data-site-actions hidden>Chia sẻ và cài web <svg aria-hidden="true"><use href="#i-link"/></svg></button>
         <button class="menu-preferences" type="button" data-preferences hidden>Tùy chọn giao diện <svg aria-hidden="true"><use href="#i-settings"/></svg></button>
       </nav>
@@ -132,15 +286,15 @@
 
   <main id="home">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-sky" aria-hidden="true">
-        <span class="sky-aurora"></span>
-        <span class="sky-stars"></span>
-        <span class="sky-streak"></span><span class="sky-streak"></span><span class="sky-streak"></span>
-      </div>
       <div class="shell hero-copy">
-        <div class="hero-content">
+        <div class="hero-content" data-hero-surface>
+        <div class="hero-sky" aria-hidden="true">
+          <span class="sky-aurora"></span>
+          <span class="sky-stars"></span>
+          <span class="sky-streak"></span><span class="sky-streak"></span><span class="sky-streak"></span>
+        </div>
         <div class="hero-cover">
-          <div class="hero-glass" aria-hidden="true"><img src="assets/zhengzhin-cover.jpg" width="1280" height="511" alt="" fetchpriority="high"></div>
+          <div class="hero-glass" aria-hidden="true"><img src="assets/zhengzhin-cover.jpg" width="1280" height="511" alt="" fetchpriority="high" decoding="async"></div>
           <img class="hero-avatar" src="assets/brand-avatar.webp" width="64" height="64" alt="">
         </div>
         <div class="hero-info">
@@ -149,6 +303,7 @@
         <div class="library-entry" id="open-library">
           <div class="button-row" id="library-actions" hidden>
             <a class="button button-primary" href="#library" aria-controls="library">Mở thư viện <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="button hero-shortcut" href="#tien-ich"><svg aria-hidden="true"><use href="#i-tool"/></svg> Tiện ích iOS</a>
           </div>
           <details class="library-fallback">
             <summary class="button button-primary">Mở thư viện <svg aria-hidden="true"><use href="#i-arrow"/></svg></summary>
@@ -312,14 +467,13 @@
         </div>
         </div>
         <div class="hero-media">
-          <section class="recent library-recent" aria-labelledby="recent-title" hidden>
-            <div class="section-heading"><h2 id="recent-title">Mới trong kho</h2><a class="text-link small" href="#library" data-library-category="all">Xem tất cả <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-            <div id="recent-list" class="recent-list"></div>
-          </section>
           <section class="hero-links surface-panel" aria-labelledby="hero-links-title">
             <div class="section-heading"><h2 id="hero-links-title">Liên kết nhanh</h2><a class="text-link small" href="about.html">Giới thiệu <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
             <div class="hero-link-grid">
-              <a href="#tien-ich"><span class="quick-icon"><svg aria-hidden="true"><use href="#i-tool"/></svg></span><span><strong>Tiện ích iOS</strong><small>Duyệt công cụ</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a href="https://www.facebook.com/share/1TBq6g8ZdV/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.5" fill="#0866ff" stroke="none"/><path d="M13.7 23.3v-8.8h2.9l.45-3.45H13.7V8.8c0-1 .29-1.66 1.73-1.66h1.83V4.06a24 24 0 0 0-2.67-.14c-2.66 0-4.48 1.62-4.48 4.59v2.54H7.06v3.45h3.05v8.8z" fill="#fff" stroke="none"/></svg></span>
+                <span><strong>Facebook</strong></span><svg aria-hidden="true"><use href="#i-up-right"/></svg>
+              </a>
               <a href="#hub"><span class="quick-icon"><svg aria-hidden="true"><use href="#i-telegram"/></svg></span><span><strong>Cộng đồng</strong><small>Kênh liên hệ</small></span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </div>
           </section>
@@ -329,7 +483,7 @@
 
     <section class="shell featured" aria-labelledby="featured-title" data-featured data-motion-reveal>
       <div class="section-heading"><h2 id="featured-title">Khám phá ZhengzhinDev</h2></div>
-      <div class="feature-track" tabindex="0" aria-label="Nội dung nổi bật">
+      <div class="feature-track" id="featured-track" tabindex="0" aria-label="Nội dung nổi bật, dùng phím mũi tên để chuyển">
         <article class="feature-slide feature-library">
           <div class="feature-copy"><h3>Kho IPA &amp; tiện ích</h3><p>Duyệt ứng dụng, trò chơi và công cụ cho iPhone, iPad.</p><a class="button" href="#open-library" data-library-category="all">Duyệt kho IPA <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           <div class="feature-art feature-icons" aria-hidden="true"><img src="icons/messenger.jpg" width="80" height="80" alt="" loading="lazy"><img src="icons/youtube-music.jpg" width="80" height="80" alt="" loading="lazy"><img src="icons/3105-fox.png" width="80" height="80" alt="" loading="lazy"></div>
@@ -343,13 +497,7 @@
           <div class="feature-art feature-community-art" aria-hidden="true"><img src="assets/brand-avatar.webp" alt="" loading="lazy" width="96" height="96"></div>
         </article>
       </div>
-      <div class="feature-controls" hidden>
-        <button type="button" data-feature-step="-1" aria-label="Mục trước">‹</button>
-        <div class="feature-pages" role="group" aria-label="Chọn nội dung nổi bật"><button type="button" data-feature-page="0" aria-label="Kho IPA và tiện ích"></button><button type="button" data-feature-page="1" aria-label="Hình nền Tendies"></button><button type="button" data-feature-page="2" aria-label="Cộng đồng Zhengzhin"></button></div>
-        <span class="feature-position" aria-hidden="true"></span>
-        <button type="button" data-feature-step="1" aria-label="Mục tiếp theo">›</button>
-        <button type="button" class="feature-play" aria-label="Tạm dừng chuyển tự động" aria-pressed="false">Ⅱ</button>
-      </div>
+      <div class="feature-pagination" role="group" aria-label="Chọn trang nội dung nổi bật" hidden></div>
     </section>
 
     <section class="catalog-section" id="library" aria-labelledby="library-title" tabindex="-1" hidden>
@@ -361,6 +509,7 @@
         <div class="library-panel surface-panel">
         <div class="section-heading catalog-heading">
           <div><h2 id="library-title">Thư viện tải xuống</h2><p id="result-count" role="status"></p></div>
+          <a class="text-link library-directory-link" href="kho-ipa.html">Danh mục IPA</a>
         </div>
         <div class="library-controls">
           <div class="search-control">
@@ -489,10 +638,10 @@
         <p class="small">© 2026 ZhengzhinDev</p>
       </div>
       <nav class="footer-links" aria-label="Thư viện và tiện ích">
-        <a href="#open-library">Thư viện</a><a href="#tien-ich">Tiện ích iOS</a>
+        <a href="#open-library">Thư viện</a><a href="kho-ipa.html">Danh mục IPA</a><a href="#tien-ich">Tiện ích iOS</a>
       </nav>
       <nav class="footer-links" aria-label="Thông tin và hỗ trợ">
-        <a href="#terms">Điều khoản sử dụng</a><a href="#hub">Thông báo</a><a href="about.html">Về Zhengzhin</a><button class="footer-action" type="button" data-site-actions hidden>Chia sẻ và cài web</button>
+        <a href="#terms">Điều khoản sử dụng</a><a href="#hub">Thông báo</a><a href="about.html">Về Zhengzhin</a><a id="ung-ho" href="ung-ho.html">Ủng hộ</a><button class="footer-action" type="button" data-site-actions hidden>Chia sẻ và cài web</button>
       </nav>
     </div>
   </footer>
@@ -503,22 +652,7 @@
     <a href="#open-library" data-dock="saved" data-library-saved><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Đã lưu</span></a>
     <button type="button" data-quick-search aria-haspopup="dialog" aria-controls="quick-search" hidden><svg aria-hidden="true"><use href="#i-search"/></svg><span>Tìm nhanh</span></button>
   </nav>
-  <div class="mini-player-slot" hidden><div class="mini-player is-docked" role="group" aria-label="Điều khiển nhạc nền">
-    <button id="mini-play" class="mini-play" type="button" aria-label="Phát nhạc nền"><svg class="mini-play-icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="mini-pause-icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
-    <button type="button" class="mini-track" id="mini-expand" aria-haspopup="dialog" aria-expanded="false" aria-controls="music-expanded" aria-label="Mở trình phát đầy đủ"><span id="mini-track"></span><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
-    <span class="mini-meter" aria-hidden="true"><span></span><span></span><span></span></span>
-    <button id="mini-next" class="mini-next" type="button" aria-label="Bài tiếp theo"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
-    <progress id="mini-progress" max="1" value="0" aria-label="Tiến độ bài hát"></progress>
-  </div></div>
   <audio id="background-music" preload="none" playsinline></audio>
-  <dialog id="music-expanded" class="music-sheet" aria-labelledby="music-sheet-title">
-    <div class="dialog-top"><h2 id="music-sheet-title">Nhạc nền</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Đóng trình phát đầy đủ">×</button></form></div>
-    <div class="music-sheet-cover"><svg aria-hidden="true"><use href="#i-music"/></svg><p id="music-sheet-track"></p></div>
-    <label class="tool-field" for="music-position">Vị trí phát</label><input id="music-position" type="range" min="0" max="0" step="0.1" value="0" disabled>
-    <div class="music-times"><span id="music-elapsed">0:00</span><span id="music-duration">0:00</span></div>
-    <div class="music-transport"><button class="icon-button" id="music-previous" type="button" aria-label="Bài trước"><svg aria-hidden="true"><use href="#i-next"/></svg></button><button class="button button-primary" id="music-sheet-play" type="button">Phát nhạc</button><button class="icon-button" id="music-sheet-next" type="button" aria-label="Bài sau"><svg aria-hidden="true"><use href="#i-next"/></svg></button></div>
-    <label class="tool-field" for="music-sheet-queue">Danh sách phát</label><select id="music-sheet-queue"></select>
-  </dialog>
   <dialog class="activity-panel tool-dialog" id="activity-panel" aria-labelledby="activity-title">
     <div class="dialog-top"><h2 id="activity-title">Hoạt động</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Đóng hoạt động">×</button></form></div>
     <div class="activity-switch" role="group" aria-label="Loại hoạt động">
@@ -542,6 +676,7 @@
     <div class="quick-history" id="quick-history" hidden></div>
     <p id="quick-search-status" class="small" role="status"></p>
     <ul id="quick-search-results" class="quick-search-results" aria-label="Kết quả tìm nhanh"></ul>
+    <div class="quick-keys" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> Chọn</span><span><kbd>Enter</kbd> Mở</span><span><kbd>Esc</kbd> Đóng</span></div>
   </dialog>
   <dialog id="media-dialog" aria-labelledby="media-title">
     <div class="dialog-top"><h2 id="media-title">Xem ảnh</h2><form method="dialog"><button class="icon-button" type="submit" aria-label="Đóng ảnh">×</button></form></div>
@@ -556,6 +691,8 @@
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h2M3 12h2M3 18h2"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2v12M9 9l11-2"/><ellipse cx="6.5" cy="18" rx="2.5" ry="2"/><ellipse cx="17.5" cy="16" rx="2.5" ry="2"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14l4-4m-6 1-2 2a3.5 3.5 0 0 0 5 5l2-2m-2-8 2-2a3.5 3.5 0 0 1 5 5l-2 2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v4h4v2h-6v-6Zm4 0h2v2h-2z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></symbol>
 </svg>
 </body>
 </html>

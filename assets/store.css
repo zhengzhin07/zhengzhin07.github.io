@@ -118,3 +118,10 @@
   @keyframes store-in { from { opacity: .7; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 }
 [data-motion="off"] :is(.collection-art, .detail-hero) { animation: none; transition: none; }
+
+.library-directory-link { min-height: 38px; color: var(--accent); font-size: .82rem; }
+.catalog-heading:has(.library-directory-link) { justify-content: space-between; }
+@media (max-width: 620px) {
+  .catalog-heading:has(.library-directory-link) { align-items: center; }
+  .library-directory-link { text-align: right; max-width: 100px; }
+}

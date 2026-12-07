@@ -30,7 +30,7 @@
   const installStatus = dialog.querySelector('#site-install-status');
   const standalone = matchMedia('(display-mode: standalone)');
   const appleTouch = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform));
-  const allowedSections = new Set(['#home', '#library', '#open-library', '#tien-ich', '#hub', '#terms', '#profile']);
+  const allowedSections = new Set(['#home', '#library', '#open-library', '#tien-ich', '#hub', '#ung-ho', '#terms', '#profile']);
   const dismissKey = 'zhengzhin-install-dismissed';
   let dismissed = false;
   try { dismissed = localStorage.getItem(dismissKey) === 'true'; } catch { /* The offer still closes in this tab. */ }
@@ -115,7 +115,6 @@
       const fromActivity = button.closest('#activity-panel');
       returnFocus = fromActivity ? document.querySelector('#activity-toggle') : button;
       fromActivity?.close();
-      document.querySelector('#music-expanded[open]')?.close();
       field.value = publicPageLink();
       shareStatus.textContent = '';
       syncInstall();

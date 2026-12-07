@@ -1,0 +1,14 @@
+{
+  "name": "zhengzhindev-site",
+  "private": true,
+  "scripts": {
+    "build:animations": "esbuild src/animation/intro.js src/animation/transitions.js --bundle --minify --format=esm --target=es2020 --legal-comments=linked --outdir=assets/animation"
+  },
+  "dependencies": {
+    "framer-motion": "15.0.1",
+    "gsap": "3.15.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

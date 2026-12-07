@@ -1,0 +1,139 @@
+html.has-arrival, html.has-arrival body { overflow: hidden; overscroll-behavior: none; }
+.has-arrival:not(.is-arrival-preparing) #home { content-visibility: hidden; }
+
+.arrival {
+  --shot-height: 100vh;
+  position: fixed;
+  z-index: 16;
+  inset: 0 auto 0 0;
+  width: 100vw;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+}
+@supports (height: 100dvh) {
+  .arrival { --shot-height: 100dvh; }
+}
+.arrival-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.arrival-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 49% 43%, #18395f 0%, #122947 30%, transparent 69%),
+    linear-gradient(126deg, #050a1b, #080e22 56%, #0e1e36);
+}
+.arrival-picture {
+  position: relative;
+  width: min(100%, calc(var(--shot-height) * .5625));
+  height: 100%;
+  contain: paint;
+  background: #0c1730 url("intro-background.webp?v=bluefilm-20261207") center / cover no-repeat;
+}
+.arrival-stage > :is(.arrival-backdrop, .arrival-picture) { transition: opacity 1.02s cubic-bezier(.65, 0, .35, 1); }
+.is-arrival-fading .arrival-stage > :is(.arrival-backdrop, .arrival-picture) { opacity: 0; }
+.arrival-film, .arrival-picture::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.arrival-film { display: block; object-fit: cover; opacity: 0; transition: opacity .14s linear; }
+.has-arrival-film .arrival-film { opacity: 1; }
+.arrival-picture::after {
+  content: "";
+  background:
+    linear-gradient(90deg, #0b162de0 0%, transparent 12% 88%, #0b162de0 100%),
+    radial-gradient(ellipse at 50% 47%, #06173351, transparent 47%),
+    linear-gradient(0deg, #03091bd4, #06122527 68%, #07132b31);
+}
+.arrival-identity {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 2.6vmin, 22px);
+}
+.arrival-emblem {
+  position: relative;
+  width: clamp(174px, 36vmin, 284px);
+  max-width: 62vw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  opacity: .35;
+  transform: scale(.78);
+}
+.arrival-orbit { position: absolute; inset: 0; opacity: 0; }
+.arrival-orbit svg { display: block; width: 100%; height: 100%; }
+.arrival-plate {
+  position: relative;
+  isolation: isolate;
+  width: 57%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #88caffbc;
+  border-radius: 24%;
+  background: linear-gradient(148deg, #1e4781ed 0%, #0c1c3ff2 53%, #132c58ed 100%);
+  box-shadow: 0 0 0 4px #9ed6ff24, 0 10px 32px #010515b5, inset 0 1px #c7edff66;
+}
+.arrival-plate::after {
+  position: absolute;
+  inset: 6%;
+  border: 1px solid #b0ddff29;
+  border-radius: 21%;
+  content: "";
+  pointer-events: none;
+}
+.arrival-highlight {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(113deg, transparent 25%, #b3d7ff89 48%, transparent 64%);
+  opacity: 0;
+}
+.arrival-glyph {
+  position: absolute;
+  inset: 5% 3% 11%;
+  width: 94%;
+  height: 84%;
+}
+.arrival-solid { opacity: .16; }
+.arrival-trace { opacity: 0; }
+.arrival-wordmark {
+  opacity: 0;
+  color: #69c9ff;
+  font-size: clamp(2rem, 7.8vw, 4.4rem);
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -.046em;
+  white-space: nowrap;
+  -webkit-text-stroke: .45px #b7e5ff;
+  text-shadow: 0 0 9px #428cff92, 0 2px 12px #030a23;
+}
+.has-arrival :is(.arrival-emblem, .arrival-orbit, .arrival-trace, .arrival-wordmark) { will-change: transform, opacity; }
+
+.has-arrival .masthead .brand > span { opacity: 0; }
+.has-arrival.is-arrival-landed .masthead .brand > span { opacity: 1; transition: opacity .24s ease; }
+.has-arrival .hero-sky::before,
+.has-arrival .hero-sky > * { animation-play-state: paused; }
+
+@media (max-aspect-ratio: 3/4) {
+  .arrival-picture { width: 100%; }
+  .arrival-picture::after {
+    background: radial-gradient(ellipse at 50% 48%, #071a3b66, transparent 52%),
+      linear-gradient(0deg, #05091ecc, #07162c2b 56%, #06112121);
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .arrival-emblem { width: clamp(118px, 38vmin, 174px); }
+  .arrival-wordmark { font-size: clamp(1.6rem, 7.4vmin, 2.8rem); }
+}

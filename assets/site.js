@@ -92,7 +92,7 @@ function appImage(app, size, className = '') {
 
 document.addEventListener('error', event => {
   const image = event.target;
-  if (image instanceof HTMLImageElement && image.matches('.app-icon, .recent-item img, .detail-icon') && !image.dataset.fallback) {
+  if (image instanceof HTMLImageElement && image.matches('.app-icon, .detail-icon') && !image.dataset.fallback) {
     image.dataset.fallback = 'true';
     image.src = fallbackIcon;
   }
@@ -105,24 +105,7 @@ function downloadAttributes(app) {
   return `href="${escapeText(href)}" data-download-app="${escapeText(app.id)}" ${isLocal ? `download="${escapeText(app.filename)}"` : 'target="_blank" rel="noopener noreferrer"'}`;
 }
 
-function renderRecent() {
-  const recentList = $('#recent-list');
-  for (const app of newestFirst.slice(0, 3)) {
-    const link = document.createElement('a');
-    link.href = appUrl(app).href;
-    link.dataset.appLink = app.id;
-    link.className = 'recent-item';
-    link.innerHTML = `
-      <span class="recent-heading">${appImage(app, 42)}<span><strong>${escapeText(app.name)}</strong><small>${escapeText(app.typeLabel || categoryLabels[app.group])}</small></span></span>
-      ${app.time ? `<time class="recent-date" datetime="${escapeText(app.date)}">${dateFormat.format(app.time)}</time>` : ''}
-      ${icon('arrow')}
-    `;
-    recentList.append(link);
-  }
-}
-
 const library = $('#library');
-const libraryRecent = $('.library-recent');
 const libraryHash = '#library';
 const detailPage = $('#app-detail');
 const detailView = $('#detail-view');
@@ -514,10 +497,6 @@ if (interactiveLibrary) {
   $('.quick-link-wallpapers').hidden = false;
   mobileDock.hidden = false;
   document.body.classList.add('has-mobile-dock');
-  if (apps.length) {
-    renderRecent();
-    libraryRecent.hidden = false;
-  }
   updateDock();
   if (requestedSection === '#open-library') openLibrary();
 }
@@ -666,9 +645,11 @@ const quickHistory = $('#quick-history');
 const quickHistoryKey = 'zhengzhin-quick-queries';
 const quickPages = [
   { name: 'Thư viện tải xuống', href: '#open-library', icon: 'grid', library: true },
+  { name: 'Danh mục IPA', href: 'kho-ipa.html', icon: 'app' },
   { name: 'Tiện ích iOS', href: '#tien-ich', icon: 'tool' },
   { name: 'Lấy UDID', href: $('#lay-udid').href, icon: 'crosshair', external: true },
   { name: 'Ký IPA', href: $('#ki-ipa').href, icon: 'check', external: true },
+  { name: 'Ủng hộ ZhengzhinDev', href: 'ung-ho.html', icon: 'heart' },
   { name: 'Thông báo và cộng đồng', href: '#hub', icon: 'telegram' },
   { name: 'Giới thiệu Zhengzhin', href: 'about.html', icon: 'home' },
   { name: 'Điều khoản sử dụng', href: '#terms', icon: 'file' }
@@ -720,7 +701,7 @@ function renderQuickSearch() {
       <span>${escapeText(app.name)}<small>${escapeText(categoryLabels[app.group])}</small></span>${icon('arrow')}</button></li>
   `).join('');
   const pageSection = pageLinks ? `<li class="quick-group" role="presentation">Trang và tiện ích</li>${pageLinks}` : '';
-  const appSection = appLinks ? `<li class="quick-group" role="presentation">${query ? 'Kết quả trong kho' : 'Mới trong kho'}</li>${appLinks}` : '';
+  const appSection = appLinks ? `<li class="quick-group" role="presentation">${query ? 'Kết quả trong kho' : 'Gợi ý trong kho'}</li>${appLinks}` : '';
   const prioritizeApps = query && quickApps.length && (!pages.length || searchRank(quickApps[0], query) === 0);
   quickResults.innerHTML = (prioritizeApps ? appSection + pageSection : pageSection + appSection) +
     ((query && matchingApps.length > quickApps.length) || (!query && quickScope === 'apps' && newestFirst.length > quickApps.length) ? `
@@ -730,8 +711,7 @@ function renderQuickSearch() {
 }
 
 function openQuickSearch() {
-  if (quickSearch.open || document.querySelector('dialog:modal:not(#music-expanded)')) return;
-  if (musicSheet.open) musicSheet.close();
+  if (document.querySelector('dialog:modal')) return;
   setPopover(menuButton, menuPanel, false);
   setPopover(musicButton, musicMenu, false);
   quickInput.value = '';
@@ -813,14 +793,12 @@ quickSearch.addEventListener('keydown', event => {
 const menuButton = $('#menu-toggle');
 const menuPanel = $('#menu-panel');
 const musicButton = $('#music-choose');
-const musicMenuEntry = $('#music-menu-entry');
 const musicMenu = $('#music-menu');
 const musicWidget = musicButton.closest('.music-widget');
 
 function setPopover(button, panel, open) {
   if (panel.hidden === !open) return;
   button.setAttribute('aria-expanded', String(open));
-  if (button === musicButton) musicMenuEntry.setAttribute('aria-expanded', String(open));
   panel.hidden = !open;
 }
 
@@ -834,22 +812,20 @@ menuPanel.addEventListener('click', event => {
     menuButton.focus({ preventScroll: true });
   }
 });
-musicButton.addEventListener('click', () => {
+musicButton.addEventListener('click', event => {
   setPopover(menuButton, menuPanel, false);
   setPopover(musicButton, musicMenu, musicMenu.hidden);
-});
-musicMenuEntry.hidden = false;
-musicMenuEntry.addEventListener('click', event => {
-  event.stopPropagation();
-  musicButton.click();
-  if (!musicMenu.hidden) $('#music-track').focus({ preventScroll: true });
+  if (!musicMenu.hidden && event.detail === 0) $('#music-toggle').focus({ preventScroll: true });
 });
 $('#music-close').addEventListener('click', () => {
   setPopover(musicButton, musicMenu, false);
-  (musicButton.offsetWidth ? musicButton : menuButton).focus();
+  musicButton.focus({ preventScroll: true });
 });
 document.addEventListener('click', event => {
-  if (!musicWidget.contains(event.target)) setPopover(musicButton, musicMenu, false);
+  if (!musicMenu.hidden && !musicWidget.contains(event.target)) {
+    setPopover(musicButton, musicMenu, false);
+    if (document.activeElement === document.body) musicButton.focus({ preventScroll: true });
+  }
   if (!menuButton.contains(event.target) && !menuPanel.contains(event.target)) setPopover(menuButton, menuPanel, false);
 });
 document.addEventListener('keydown', event => {
@@ -857,7 +833,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     if (!musicMenu.hidden) {
       setPopover(musicButton, musicMenu, false);
-      (musicButton.offsetWidth ? musicButton : menuButton).focus();
+      musicButton.focus({ preventScroll: true });
     } else if (!menuPanel.hidden) {
       setPopover(menuButton, menuPanel, false);
       menuButton.focus();
@@ -877,21 +853,10 @@ const musicFile = $('#music-file');
 const playButton = $('#music-toggle');
 const volume = $('#music-volume');
 const musicStatus = $('#music-status');
-const miniPlayer = $('.mini-player');
-const miniPlay = $('#mini-play');
-const miniTrack = $('#mini-track');
-const miniProgress = $('#mini-progress');
-const musicSheet = $('#music-expanded');
-const sheetTrack = $('#music-sheet-track');
-const sheetPlay = $('#music-sheet-play');
-const sheetQueue = $('#music-sheet-queue');
-const expandMusic = $('#mini-expand');
-const openSheetFromMenu = $('#music-open-sheet');
-let musicReturnFocus = expandMusic;
+const currentTrack = $('#music-current-title');
 const position = $('#music-position');
 const elapsed = $('#music-elapsed');
 const duration = $('#music-duration');
-sheetQueue.replaceChildren(...[...musicTrack.options].map(option => option.cloneNode(true)));
 const tracks = {
   laviem: 'music/laviem-jerk-drill-remix.mp3',
   drill: 'music/sao-minh-chua-nam-tay-drill.mp3',
@@ -909,7 +874,7 @@ function finishAutoplay() {
 }
 
 function startOnFirstClick(event) {
-  if (!event.isTrusted || musicMenu.contains(event.target) || miniPlayer.contains(event.target) || musicSheet.contains(event.target)) return;
+  if (!event.isTrusted || musicWidget.contains(event.target)) return;
   finishAutoplay();
   if (audio.paused) startMusic();
 }
@@ -918,19 +883,12 @@ function syncMusic() {
   const playing = !audio.paused && !audio.ended;
   playButton.textContent = playing ? 'Tạm dừng' : 'Phát nhạc';
   playButton.setAttribute('aria-pressed', String(playing));
-  musicButton.querySelector('.music-label').textContent = playing ? 'Đang phát' : 'Nhạc nền';
-  musicButton.setAttribute('aria-label', playing ? 'Mở trình phát, nhạc đang phát' : 'Mở trình phát nhạc');
-  miniPlayer.classList.toggle('is-playing', playing);
-  miniPlay.setAttribute('aria-label', playing ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền');
-  miniTrack.textContent = musicTrack.selectedOptions[0].textContent;
-  $('#mini-expand').title = miniTrack.textContent;
-  sheetTrack.textContent = miniTrack.textContent;
-  sheetPlay.textContent = playButton.textContent;
-  sheetPlay.setAttribute('aria-pressed', String(playing));
-  sheetQueue.value = musicTrack.value;
+  musicButton.classList.toggle('is-playing', playing);
+  musicButton.title = playing ? 'Nhạc nền đang phát' : 'Nhạc nền';
+  currentTrack.textContent = musicTrack.selectedOptions[0].textContent;
   if (navigator.mediaSession && typeof MediaMetadata === 'function') {
-    if (navigator.mediaSession.metadata?.title !== sheetTrack.textContent) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: sheetTrack.textContent, album: 'ZhengzhinDev' });
+    if (navigator.mediaSession.metadata?.title !== currentTrack.textContent) {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: currentTrack.textContent, album: 'ZhengzhinDev' });
     }
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
   }
@@ -943,7 +901,8 @@ function musicTime(value) {
 
 function syncProgress() {
   const total = Number.isFinite(audio.duration) ? audio.duration : 0;
-  miniProgress.value = total > 0 ? audio.currentTime / total : 0;
+  const progress = total > 0 ? Math.min(audio.currentTime / total, 1) : 0;
+  musicButton.style.setProperty('--music-progress', `${progress * 100}%`);
   position.disabled = total <= 0;
   position.max = String(total);
   position.value = String(audio.currentTime);
@@ -990,34 +949,6 @@ function toggleMusic() {
   }
 }
 playButton.addEventListener('click', toggleMusic);
-miniPlay.addEventListener('click', toggleMusic);
-sheetPlay.addEventListener('click', toggleMusic);
-function toggleMusicSheet(returnFocus) {
-  if (musicSheet.open) musicSheet.close();
-  else if (typeof musicSheet.show === 'function') {
-    musicReturnFocus = returnFocus;
-    setPopover(musicButton, musicMenu, false);
-    musicSheet.show();
-    expandMusic.setAttribute('aria-expanded', 'true');
-  }
-}
-expandMusic.addEventListener('click', () => toggleMusicSheet(expandMusic));
-openSheetFromMenu.addEventListener('click', () => toggleMusicSheet(musicButton.offsetWidth ? musicButton : menuButton));
-musicSheet.querySelector('form').addEventListener('submit', event => {
-  event.preventDefault();
-  musicSheet.close();
-  musicReturnFocus.focus({ preventScroll: true });
-});
-musicSheet.addEventListener('close', () => expandMusic.setAttribute('aria-expanded', 'false'));
-document.addEventListener('pointerdown', event => {
-  if (musicSheet.open && !musicSheet.contains(event.target) && !miniPlayer.contains(event.target)) musicSheet.close();
-});
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !musicSheet.open || document.querySelector('dialog:modal')) return;
-  event.preventDefault();
-  musicSheet.close();
-  musicReturnFocus.focus({ preventScroll: true });
-});
 position.addEventListener('input', () => { audio.currentTime = Number(position.value); });
 function chooseTrack(key) {
   const shouldPlay = autoplayPending || (!audio.paused && !audio.ended);
@@ -1027,7 +958,6 @@ function chooseTrack(key) {
   else musicStatus.textContent = 'Đã chọn bài. Nhấn Phát nhạc để nghe.';
 }
 musicTrack.addEventListener('change', () => chooseTrack(musicTrack.value));
-sheetQueue.addEventListener('change', () => chooseTrack(sheetQueue.value));
 $('#music-local').addEventListener('click', () => musicFile.click());
 musicFile.addEventListener('change', () => {
   const file = musicFile.files[0];
@@ -1038,7 +968,6 @@ musicFile.addEventListener('change', () => {
   const option = musicTrack.querySelector('[value="local"]');
   option.textContent = file.name;
   option.hidden = false;
-  sheetQueue.replaceChildren(...[...musicTrack.options].map(track => track.cloneNode(true)));
   setTrack('local');
   musicFile.value = '';
   musicStatus.textContent = 'Đã mở tệp. Nhấn Phát nhạc để nghe.';
@@ -1056,8 +985,7 @@ function stepTrack(step) {
 const nextTrack = () => stepTrack(1);
 const previousTrack = () => stepTrack(-1);
 audio.addEventListener('ended', nextTrack);
-$('#mini-next').addEventListener('click', nextTrack);
-$('#music-sheet-next').addEventListener('click', nextTrack);
+$('#music-next').addEventListener('click', nextTrack);
 $('#music-previous').addEventListener('click', previousTrack);
 if (navigator.mediaSession) {
   const handlers = {
@@ -1078,10 +1006,17 @@ audio.addEventListener('error', () => {
 });
 document.addEventListener('click', startOnFirstClick);
 window.addEventListener('load', () => {
-  if (autoplayPending) startMusic();
+  function startAutoplay() {
+    if (autoplayPending && audio.paused) startMusic();
+  }
+  if (document.documentElement.classList.contains('has-arrival')) {
+    document.addEventListener('zhengzhin-arrival-end', startAutoplay, { once: true });
+  } else {
+    startAutoplay();
+  }
 }, { once: true });
 syncMusic();
-miniPlayer.parentElement.hidden = false;
+syncProgress();
 
 if (String(site.urgent || '').trim()) {
   $('#urgent-text').textContent = site.urgent;
@@ -1134,6 +1069,7 @@ function renderActivity() {
   $('#activity-view-count').textContent = viewed.length;
   $('#activity-download-count').textContent = downloadHistory.length;
   clearDownloads.hidden = !showingDownloads || !rows.length;
+  clearDownloads.textContent = 'Xóa lịch sử tải';
   activityContent.innerHTML = rows.length ? `<ul class="activity-list">${rows.map(row => {
     const app = knownApps.get(row.id);
     const download = showingDownloads ? downloadAttributes(app) : '';
@@ -1160,7 +1096,6 @@ if (typeof activityPanel.showModal === 'function') {
   activityToggle.addEventListener('click', () => {
     setPopover(menuButton, menuPanel, false);
     setPopover(musicButton, musicMenu, false);
-    if (musicSheet.open) musicSheet.close();
     downloadHistory = readDownloadHistory();
     renderActivity();
     activityPanel.showModal();
@@ -1182,7 +1117,7 @@ if (typeof activityPanel.showModal === 'function') {
   clearDownloads.addEventListener('click', () => {
     downloadHistory = [];
     safeStorage.set(downloadHistoryKey, downloadHistory);
-    activityPanel.querySelector('[data-activity="downloads"]').focus();
+    activityPanel.querySelector(`[data-activity="${activityView}"]`).focus();
     renderActivity();
   });
   document.addEventListener('click', recordDownload);

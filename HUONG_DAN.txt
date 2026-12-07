@@ -13,7 +13,7 @@ Xem trên máy
 
 Chỉnh nội dung
 - assets/catalog.js chứa cấu hình ZZ_SITE và danh sách IPA_APPS. Giữ ID của các mục cũ để người dùng tiếp tục thấy mục đã lưu trên cùng tên miền.
-- Sau khi sửa danh sách, chạy python tools/update_offline_library.py từ thư mục này để đồng bộ danh sách dùng khi trình xem chặn JavaScript.
+- Sau khi sửa danh sách, chạy python tools/update_offline_library.py để đồng bộ danh sách khi JavaScript bị chặn, danh mục công khai và sitemap. Các mục có publicPage: true được tạo trang chi tiết riêng trong ung-dung/.
 - assets/site.css chứa màu, chữ và bố cục.
 - Ba bài nhạc có sẵn trong music/. Trình phát thử bật nhạc khi mở trang và tự chuyển bài khi phát hết. Nếu trình duyệt yêu cầu tương tác, nhạc sẽ bắt đầu ở lần bấm đầu tiên.
 - Trợ lý dùng dữ liệu sẵn có khi ZZ_SITE.ai.endpoint để trống. Nếu có Worker riêng, xem ai-worker/AI_HUONG_DAN.txt để cấu hình.

@@ -11,7 +11,6 @@
   let motionOff = preferences.motionOff === true;
   let dockGesture = preferences.dockGesture !== false;
   let dockHaptics = preferences.dockHaptics === true;
-  let floatingPlayer = preferences.floatingPlayer !== false;
   let dockGlass = ['clear', 'balanced', 'solid'].includes(preferences.dockGlass) ? preferences.dockGlass : 'balanced';
   let dockHold = [220, 290, 460].includes(preferences.dockHold) ? preferences.dockHold : 290;
 
@@ -20,7 +19,6 @@
     root.dataset.motion = motionOff ? 'off' : 'system';
     root.dataset.dockGesture = dockGesture ? 'on' : 'off';
     root.dataset.dockHaptics = dockHaptics ? 'on' : 'off';
-    root.dataset.floatingPlayer = floatingPlayer ? 'on' : 'off';
     root.dataset.dockGlass = dockGlass;
     root.dataset.dockHold = String(dockHold);
     if (motionOff) root.classList.remove('has-arrival');
@@ -47,7 +45,6 @@
       <label class="motion-setting"><input type="checkbox" id="motion-setting"> Giảm chuyển động trên website</label>
       <label class="motion-setting"><input type="checkbox" id="dock-gesture-setting"> Giữ và vuốt trên thanh điều hướng</label>
       <label class="motion-setting"><input type="checkbox" id="dock-haptics-setting"> Phản hồi rung trên thiết bị hỗ trợ</label>
-      <label class="motion-setting"><input type="checkbox" id="floating-player-setting"> Hiện thanh nhạc nổi</label>
       <div class="dock-settings">
         <label class="tool-field" for="dock-glass-setting">Độ trong thanh nổi</label>
         <select id="dock-glass-setting"><option value="clear">Trong hơn</option><option value="balanced">Cân bằng</option><option value="solid">Đậm hơn</option></select>
@@ -60,7 +57,6 @@
     const motionSetting = dialog.querySelector('#motion-setting');
     const gestureSetting = dialog.querySelector('#dock-gesture-setting');
     const hapticsSetting = dialog.querySelector('#dock-haptics-setting');
-    const playerSetting = dialog.querySelector('#floating-player-setting');
     const glassSetting = dialog.querySelector('#dock-glass-setting');
     const holdSetting = dialog.querySelector('#dock-hold-setting');
     let opener;
@@ -75,7 +71,6 @@
         motionSetting.checked = motionOff;
         gestureSetting.checked = dockGesture;
         hapticsSetting.checked = dockHaptics;
-        playerSetting.checked = floatingPlayer;
         glassSetting.value = dockGlass;
         holdSetting.value = String(dockHold);
         dialog.showModal();
@@ -87,10 +82,9 @@
       motionOff = motionSetting.checked;
       dockGesture = gestureSetting.checked;
       dockHaptics = hapticsSetting.checked;
-      floatingPlayer = playerSetting.checked;
       dockGlass = glassSetting.value;
       dockHold = Number(holdSetting.value);
-      try { localStorage.setItem(storageKey, JSON.stringify({ theme, motionOff, dockGesture, dockHaptics, floatingPlayer, dockGlass, dockHold })); } catch { /* Settings still work on this page. */ }
+      try { localStorage.setItem(storageKey, JSON.stringify({ theme, motionOff, dockGesture, dockHaptics, dockGlass, dockHold })); } catch { /* Settings still work on this page. */ }
       applyPreferences();
     });
     dialog.addEventListener('close', () => {
