@@ -77,7 +77,7 @@ def shell(title, description, route, prefix, content):
   <meta property="og:url" content="{origin}{route}">
   <meta property="og:site_name" content="ZhengzhinDev">
   <meta property="og:locale" content="vi_VN">
-  <link rel="icon" href="{prefix}assets/brand-avatar.webp" type="image/webp">
+  <link rel="icon" href="{prefix}favicon.png" type="image/png" sizes="96x96">
   <script src="{prefix}assets/preferences.js?v=opening-20261207"></script>
   <link rel="stylesheet" href="{prefix}assets/site.css?v=smooth-20261207">
   <link rel="stylesheet" href="{prefix}assets/motion.css?v=reveal-20261207">

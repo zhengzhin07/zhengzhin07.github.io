@@ -1,11 +1,11 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-07-reveal`;
+const cacheName = `${cachePrefix}2026-12-07-favicon`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([
-  'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html', 'manifest.webmanifest',
+  'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html', 'manifest.webmanifest', 'favicon.png',
   'assets/site.css', 'assets/motion.css', 'assets/explore.css', 'assets/studio.css', 'assets/store.css', 'assets/catalog-pages.css', 'assets/presentation.css', 'assets/opening.css',
   'assets/catalog.js', 'assets/site.js', 'assets/assistant.js', 'assets/motion.js', 'assets/explore.js', 'assets/preferences.js', 'assets/workspace.js',
   'assets/brand-avatar.webp', 'assets/avatar.webp', 'assets/favicon.svg', 'assets/zhengzhin-cover.jpg', 'assets/vietqr-support.png', 'assets/hero-atmosphere.webp',
