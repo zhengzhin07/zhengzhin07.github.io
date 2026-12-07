@@ -118,7 +118,6 @@ function renderRecent() {
     button.addEventListener('click', () => openApp(app));
     recentList.append(button);
   }
-  if (!recentList.children.length) recentList.textContent = 'Thư viện đang được cập nhật.';
 }
 
 const library = $('#library');
@@ -131,6 +130,8 @@ const catalogLabels = $('#catalog-labels');
 const searchInput = $('#search-input');
 const sortOrder = $('#sort-order');
 const favorites = $('#favorites-toggle');
+const mobileDock = $('.mobile-dock');
+const dockLinks = [...mobileDock.querySelectorAll('[data-dock]')];
 const categoryButtons = [...document.querySelectorAll('[data-category]')];
 for (const button of categoryButtons) {
   const category = button.dataset.category;
@@ -142,9 +143,19 @@ let savedOnly = false;
 let rendered = [];
 let libraryReady = false;
 
+function updateDock() {
+  let section = location.hash === '#tien-ich' ? 'tools' : 'home';
+  if (!library.hidden) section = savedOnly ? 'saved' : 'library';
+  for (const link of dockLinks) {
+    if (link.dataset.dock === section) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+
 function updateFavorites() {
   $('#saved-count').textContent = apps.filter(app => saved.has(app.id)).length;
   favorites.setAttribute('aria-pressed', String(savedOnly));
+  updateDock();
 }
 
 function updateSaveButton(button, app) {
@@ -287,12 +298,11 @@ $('#reset-filters').addEventListener('click', () => {
 
 function setLibraryOpen(open) {
   library.hidden = !open;
-  libraryRecent.hidden = !open;
+  updateDock();
   if (!open || libraryReady) return;
   libraryReady = true;
   updateFavorites();
   render();
-  renderRecent();
 }
 
 function openLibrary(focusTarget = library) {
@@ -330,6 +340,13 @@ document.addEventListener('click', event => {
   }
   if (!interactiveLibrary) return;
   event.preventDefault();
+  if (link.dataset.libraryCategory || link.hasAttribute('data-library-saved')) {
+    searchInput.value = '';
+    savedOnly = link.hasAttribute('data-library-saved');
+    setCategory(link.dataset.libraryCategory || 'all');
+    updateFavorites();
+    render();
+  }
   openLibrary();
 });
 window.addEventListener('popstate', syncLibraryLocation);
@@ -338,6 +355,14 @@ const requestedSection = consumeSectionRequest();
 if (interactiveLibrary) {
   $('#library-actions').hidden = false;
   $('.library-fallback').hidden = true;
+  $('.quick-link-wallpapers').hidden = false;
+  mobileDock.hidden = false;
+  document.body.classList.add('has-mobile-dock');
+  if (apps.length) {
+    renderRecent();
+    libraryRecent.hidden = false;
+  }
+  updateDock();
   if (requestedSection === '#open-library') openLibrary();
 }
 if (requestedSection === '#terms') terms.open = true;
