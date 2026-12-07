@@ -11,9 +11,6 @@ window.ZZ_SITE = {
   announcements: [
     // { title: 'Cập nhật 24/10', text: 'Nội dung thông báo...', date: '24/10/2026', copy: 'CHUOI-CAN-SAO-CHEP' }
   ],
-  videos: [
-    // { title: 'Cách cài IPA', desc: 'Xem video hướng dẫn', url: 'https://...' }
-  ],
   // Trợ lý AI hỗ trợ khách hàng. endpoint để trống = trả lời nhanh bằng dữ liệu trong web (không cần server).
   // Điền URL Cloudflare Worker (xem ai-worker/AI_HUONG_DAN.txt) để dùng AI thật. enabled:false = tắt hẳn.
   ai: {
@@ -51,6 +48,7 @@ window.IPA_APPS = [
   },
   {
     "id": "3105-v23-beta1",
+    "releaseFamily": "3105",
     "name": "3105 Beta 2.3",
     "category": "IPA Apps",
     "version": "2.3 beta 1",
@@ -154,6 +152,7 @@ window.IPA_APPS = [
   },
   {
     "id": "3105-v2-mediafire",
+    "releaseFamily": "3105",
     "name": "3105",
     "category": "IPA Apps",
     "version": "2.0",

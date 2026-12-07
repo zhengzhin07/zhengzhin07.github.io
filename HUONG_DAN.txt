@@ -8,12 +8,12 @@ Xem trên máy
 Đăng lên GitHub Pages hoặc Netlify
 - Dùng thư mục chứa index.html làm thư mục công khai. Không cần bước build.
 - Tải lên cả assets/, icons/, music/, tools/ và wallpapers/ để web tìm đúng tệp.
+- Đặt manifest.webmanifest và sw.js ở cùng thư mục với index.html để hỗ trợ thêm web vào màn hình chính và mở lại kho khi mất mạng.
 - about.html là trang giới thiệu. robots.txt và sitemap.xml dùng địa chỉ GitHub Pages của dự án. Cập nhật chúng và thẻ canonical nếu chuyển tên miền.
 
 Chỉnh nội dung
 - assets/catalog.js chứa cấu hình ZZ_SITE và danh sách IPA_APPS. Giữ ID của các mục cũ để người dùng tiếp tục thấy mục đã lưu trên cùng tên miền.
 - Sau khi sửa danh sách, chạy python tools/update_offline_library.py từ thư mục này để đồng bộ danh sách dùng khi trình xem chặn JavaScript.
-- assets/guides.js chứa nội dung hướng dẫn cài.
 - assets/site.css chứa màu, chữ và bố cục.
 - Ba bài nhạc có sẵn trong music/. Trình phát thử bật nhạc khi mở trang và tự chuyển bài khi phát hết. Nếu trình duyệt yêu cầu tương tác, nhạc sẽ bắt đầu ở lần bấm đầu tiên.
 - Trợ lý dùng dữ liệu sẵn có khi ZZ_SITE.ai.endpoint để trống. Nếu có Worker riêng, xem ai-worker/AI_HUONG_DAN.txt để cấu hình.

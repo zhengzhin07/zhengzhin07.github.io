@@ -2,7 +2,7 @@ TRỢ LÝ AI HỖ TRỢ KHÁCH HÀNG - HƯỚNG DẪN
 
 1) DÙNG NGAY (không cần server)
    Tải index.html mới lên GitHub Pages là xong. Nút "Hỏi AI" xuất hiện góc phải dưới.
-   Khi chưa có endpoint, trợ lý chỉ trả lời nhanh bằng dữ liệu trong web (tìm ứng dụng, cài IPA, chứng chỉ, lỗi thường gặp).
+   Khi chưa có endpoint, trợ lý tìm ứng dụng và phiên bản từ dữ liệu trong web hoặc gửi kênh liên hệ Zhengzhin.
    MUỐN HỎI GÌ CŨNG TRẢ LỜI ĐƯỢC (kiến thức, viết lách, lập trình...) thì BẮT BUỘC làm bước 2 bên dưới.
 
 2) BẬT AI THẬT (Claude) - làm 1 lần

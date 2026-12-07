@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const doc=document,$=(s,r=doc)=>r.querySelector(s);
-const cfg=Object.assign({enabled:true,name:'Trợ lý Zhengzhin',endpoint:'',telegram:'https://t.me/zhengzhin',welcome:'Xin chào! Mình là trợ lý AI của Zhengzhin. Mình hướng dẫn cài IPA, giải thích chứng chỉ, hỗ trợ khi gặp lỗi và tìm ứng dụng trong thư viện.',suggestions:['Cài IPA lên iPhone thế nào?','Chứng chỉ là gì?','Ứng dụng mở lên rồi thoát','Có ứng dụng nào mới?'],maxHistory:10,maxLength:1000,cooldownMs:2000},(window.ZZ_SITE||{}).ai||{});
+const cfg=Object.assign({enabled:true,name:'Trợ lý Zhengzhin',endpoint:'',telegram:'https://t.me/zhengzhin',welcome:'Xin chào! Mình là trợ lý AI của Zhengzhin. Mình có thể tìm ứng dụng, kiểm tra thông tin phiên bản và giúp bạn liên hệ Zhengzhin.',suggestions:['Có ứng dụng nào mới?','Tìm hình nền','Có trò chơi nào?','Liên hệ Zhengzhin'],maxHistory:10,maxLength:1000,cooldownMs:2000},(window.ZZ_SITE||{}).ai||{});
 if(!cfg.enabled)return;
 const esc=escapeText,N=normalize,KEY='zz-ai-chat-v1';
 const list=Array.isArray(apps)?apps:[];
@@ -12,7 +12,7 @@ let busy=false,last=0;
 const fab=doc.createElement('button');fab.id='zz-ai-fab';fab.type='button';fab.className='header-button';fab.setAttribute('aria-label','Hỏi trợ lý Zhengzhin');fab.setAttribute('aria-controls','zz-ai-panel');fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');
 fab.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Hỏi AI</span>';
 const panel=doc.createElement('section');panel.id='zz-ai-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label',cfg.name);
-panel.innerHTML=`<div class="zzai-head"><b>${esc(cfg.name)}<small>Cài IPA và tìm ứng dụng</small></b><button type="button" id="zz-ai-clear" aria-label="Xóa cuộc trò chuyện" title="Xóa cuộc trò chuyện">↺</button><button type="button" id="zz-ai-close" aria-label="Đóng">✕</button></div><div id="zz-ai-log" role="log" aria-live="polite"></div><div class="zzai-chips" id="zz-ai-chips"></div><form class="zzai-form" id="zz-ai-form"><textarea id="zz-ai-input" rows="1" maxlength="${cfg.maxLength}" placeholder="Hỏi mình bất cứ điều gì…" aria-label="Câu hỏi của bạn"></textarea><button type="submit" id="zz-ai-send">Gửi</button></form><div class="zzai-note">Trợ lý AI có thể nhầm, hãy kiểm tra lại thông tin quan trọng. Không gửi mật khẩu Apple ID hay mã xác thực.</div>`;
+panel.innerHTML=`<div class="zzai-head"><b>${esc(cfg.name)}<small>Tìm ứng dụng trong kho</small></b><button type="button" id="zz-ai-clear" aria-label="Xóa cuộc trò chuyện" title="Xóa cuộc trò chuyện">↺</button><button type="button" id="zz-ai-close" aria-label="Đóng">✕</button></div><div id="zz-ai-log" role="log" aria-live="polite"></div><div class="zzai-chips" id="zz-ai-chips"></div><form class="zzai-form" id="zz-ai-form"><textarea id="zz-ai-input" rows="1" maxlength="${cfg.maxLength}" placeholder="Hỏi mình bất cứ điều gì…" aria-label="Câu hỏi của bạn"></textarea><button type="submit" id="zz-ai-send">Gửi</button></form><div class="zzai-note">Trợ lý AI có thể nhầm, hãy kiểm tra lại thông tin quan trọng. Không gửi mật khẩu Apple ID hay mã xác thực.</div>`;
 const menuToggle=$('#menu-toggle');menuToggle.before(fab);menuToggle.closest('.masthead').append(panel);
 const log=$('#zz-ai-log'),input=$('#zz-ai-input'),sendBtn=$('#zz-ai-send'),chips=$('#zz-ai-chips');
 
@@ -34,8 +34,6 @@ function typing(){const e=doc.createElement('div');e.className='zzai-m bot';e.in
 
 /* ---------- Trả lời nhanh tại chỗ (dùng khi chưa có endpoint AI hoặc AI lỗi) ---------- */
 const STOP=new Set('ung dung app ipa tai cai dat ve cho iphone nao khong the nhu lam sao co la moi hay cua minh toi ban xin chao link cac nhung mot tim muon can hoi giup duoc roi bi loi game tool'.split(' '));
-function steps(key){const g=typeof guides!=='undefined'&&guides[key];if(!g)return '';const d=doc.createElement('div');d.innerHTML=g.body;
- const intro=d.querySelector('p')?.textContent.trim();const li=[...d.querySelectorAll('li')].map(x=>'- '+x.textContent.replace(/\s+/g,' ').trim());return `**${g.title}**\n${intro&&!g.body.startsWith('<ol')?intro+'\n':''}${li.join('\n')}`}
 const ver=a=>/\d/.test(a.version||'')?'v'+a.version:'IPA';
 function byName(nq){const w=new Set(nq.split(/[^a-z0-9]+/));return list.filter(a=>nq.includes(N(a.name))||N(a.name).split(/[^a-z0-9]+/).some(x=>x.length>=4&&w.has(x)))}
 function byTokens(nq){const t=nq.split(/[^a-z0-9]+/).filter(x=>x.length>=3&&!STOP.has(x));if(!t.length)return[];return list.filter(a=>{const h=N(a.name+' '+(a.description||''));return t.some(x=>h.includes(x))})}
@@ -44,25 +42,23 @@ function local(q){const nq=N(q),r={text:'',cards:[],handoff:false},named=byName(
  if(has(/^(hi|hello|hey|alo|chao|xin chao)\b/)&&nq.split(' ').length<=4)return{text:cfg.welcome,cards:[],handoff:false};
  if(has(/cam on|thanks|thank/))return{text:'Không có gì! Cần gì thêm cứ hỏi mình nhé.',cards:[],handoff:false};
  if(has(/(link|tai).*(loi|hong|die|chet)|(khong|ko|k) (tai|vao|mo) duoc/)){P.push('Nếu link tải lỗi: thử mở lại bằng trình duyệt khác hoặc đổi mạng (Wi‑Fi/4G), rồi báo Zhengzhin để cập nhật link.');r.handoff=true}
- if(has(/chung chi|certificate|het han|thu hoi|revoke/))P.push(steps('certificate'));
- else if(has(/mo len|thoat|crash|vang ra|treo|khong cai duoc|loi cai/)){P.push(steps('help'));r.handoff=true}
- else if(has(/\bcai\b|install|sideload|\bky\b|\bsign\b|tin cay/))P.push(steps('install'));
+ if(has(/chung chi|certificate|khong cai duoc|loi cai|crash|sideload|install/)){P.push('Bạn có thể nhắn Zhengzhin để hỏi về tệp hoặc báo lỗi, kèm tên ứng dụng và phiên bản iOS.');r.handoff=true}
  if(has(/telegram|lien he|admin|ho tro|nhan tin/)){P.push('Bạn có thể nhắn trực tiếp Zhengzhin trên Telegram để được hỗ trợ đúng trường hợp.');r.handoff=true}
  if(named.length){r.cards=named;P.push(named.map(a=>`**${a.name}** — ${ver(a)}. ${a.description||''}`).join('\n'))}
  if(!P.length){let pick=[];
   if(has(/game|tro choi/))pick=list.filter(a=>a.group==='game');else if(has(/cong cu|tool/))pick=list.filter(a=>a.group==='tool');
+  else if(has(/hinh nen|wallpaper|tendies/))pick=list.filter(a=>a.group==='wallpaper');
   else if(has(/ung dung|app|danh sach|co gi|moi nhat|kho/))pick=[...list].sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
   else pick=byTokens(nq);
   const cat=has(/game|tro choi/)?'game':has(/cong cu|tool/)?'công cụ':'';
   if(!pick.length&&cat){P.push(`Hiện kho chưa có ${cat} nào. Theo dõi Telegram để biết khi có bản mới.`);r.handoff=true}
   else if(pick.length){r.cards=pick.slice(0,3);P.push(`Mình tìm thấy ${pick.length} ứng dụng phù hợp${pick.length>3?', đây là 3 cái nổi bật':''}. Bấm vào thẻ để xem chi tiết và tải.`)}
-  else{P.push('Câu này cần AI để trả lời, nhưng AI chưa được kết nối hoặc đang bận. Hiện mình chỉ giúp được về ứng dụng, cách cài IPA, chứng chỉ và lỗi thường gặp, hoặc bạn nhắn thẳng Zhengzhin nhé.');r.handoff=true}}
+  else{P.push('Mình chưa tìm thấy thông tin phù hợp trong kho. Bạn có thể thử tên ứng dụng khác hoặc nhắn Zhengzhin.');r.handoff=true}}
  r.text=P.join('\n\n');return r}
 
 /* ---------- AI thật qua endpoint (Cloudflare Worker, API key nằm ở server) ---------- */
-function plain(k){const g=typeof guides!=='undefined'&&guides[k];if(!g)return '';const d=doc.createElement('div');d.innerHTML=g.body;return g.title+': '+d.textContent.replace(/\s+/g,' ').trim()}
 function context(){const a=list.slice(0,40).map(x=>`- ${x.name} | ${x.category||''} | v${x.version||''} | ${(x.description||'').slice(0,160)}`).join('\n');
- return `ỨNG DỤNG TRONG KHO:\n${a}\n\nHƯỚNG DẪN CÓ SẴN:\n${['install','certificate','help'].map(plain).join('\n')}\n\nTelegram hỗ trợ: ${cfg.telegram}`.slice(0,6000)}
+ return `ỨNG DỤNG TRONG KHO:\n${a}\n\nTelegram hỗ trợ: ${cfg.telegram}`.slice(0,6000)}
 async function remote(){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);
  try{const r=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},signal:ac.signal,body:JSON.stringify({messages:hist.slice(-cfg.maxHistory).map(m=>({role:m.role,content:m.text})),context:context()})});
   if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),text=String(j.reply||'').trim();if(!text)throw new Error('empty');
