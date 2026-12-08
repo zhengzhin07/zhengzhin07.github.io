@@ -24,6 +24,20 @@ window.ZZ_SITE = {
 // Danh mục tải xuống. Giữ ID cũ để giữ các mục đã lưu.
 window.IPA_APPS = [
   {
+    "id": "ens-101",
+    "publicPage": true,
+    "name": "Ens",
+    "category": "IPA Apps",
+    "version": "1.0.1",
+    "description": "Ứng dụng cài hình nền động cực bắt mắt.",
+    "icon": "icons/ens.jpg",
+    "url": "https://www.mediafire.com/file/5k4ausf5nhoxjoe/ens-v1.0.1.ipa/file",
+    "filename": "ens-v1.0.1.ipa",
+    "typeLabel": "Hình nền động",
+    "credit": "Yangjiii",
+    "date": "2026-12-08"
+  },
+  {
     "id": "messenger-589",
     "name": "Messenger",
     "category": "IPA Apps",
@@ -201,7 +215,7 @@ window.IPA_APPS = [
     "version": "IPA",
     "description": "Ký các ứng dụng iOS từ bên thứ ba không được phân phối qua App Store.",
     "icon": "icons/lcsign.png",
-    "url": "https://mega.nz/file/5NYkkZTS#hD_GrMV454dwvniLylTNLAv2mOCNSVeOfhoPHhHebCk",
+    "url": "https://www.mediafire.com/file/dpcpefaax1jaq7u/LCSign-1.5-1.ipa/file",
     "filename": "LCSign.ipa",
     "typeLabel": "Công cụ ký IPA",
     "date": "2026-12-04",

@@ -35,6 +35,35 @@
 .collection-art img + img { margin-left: -9px; margin-top: 15px; rotate: 10deg; }
 .active-collection { display: flex; align-items: center; gap: 5px; width: fit-content; margin-bottom: 9px; padding-left: 10px; color: var(--accent); background: var(--accent-light); border: 1px solid var(--accent-line); border-radius: 10px; font-size: .82rem; }
 .active-collection button { border: 0; background: transparent; color: inherit; }
+.source-filter { min-width: 0; margin-bottom: 15px; padding: 10px clamp(9px, 1.3vw, 13px) 7px; border: 1px solid var(--line); border-radius: 14px; background: var(--lift); }
+.source-filter h3 { display: flex; align-items: center; gap: 7px; padding-inline: 3px; color: var(--ink); font-size: .89rem; }
+.source-filter h3 svg { width: 16px; height: 16px; color: var(--accent); }
+.source-options { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 7px 3px 3px; }
+.source-options button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 630;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.source-options button:hover { border-color: var(--accent-line); background: var(--accent-light); }
+.source-options button[aria-pressed="true"] { border-color: #2e63a6; background: #173e76; color: #fff; }
+.source-options button:focus-visible { outline-offset: 2px; }
+.source-option-count { min-width: 21px; padding-inline: 4px; border-radius: 5px; background: var(--deep); color: var(--muted); font: .67rem/1.45 var(--mono); text-align: center; }
+.source-options button[aria-pressed="true"] .source-option-count { background: #ffffff24; color: #fff; }
+.source-groups { display: grid; gap: clamp(16px, 3vw, 26px); }
+.source-group { min-width: 0; }
+.source-group .source-group-heading { margin-bottom: 8px; }
 .app-card { position: relative; }
 .app-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card-action-buttons { position: relative; }
@@ -106,12 +135,16 @@
   .collection-card { min-height: 114px; scroll-snap-align: start; }
 }
 @media (max-width: 660px) {
+  .source-options { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scroll-padding-inline: 3px; scroll-snap-type: inline proximity; }
+  .source-options button { scroll-snap-align: start; }
+  .source-group .is-tiled .app-card p { -webkit-line-clamp: 3; }
   .detail-columns { grid-template-columns: 1fr; grid-template-areas: "overview" "files" "related"; grid-template-rows: auto; }
   .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 430px) { .detail-related { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: no-preference) {
   .collection-card, .detail-related a, .detail-releases a { transition: border-color .18s, background-color .18s; }
+  :root:not([data-motion="off"]) .source-options button { transition: background-color .18s, border-color .18s, color .18s; }
   .collection-art { transition: transform .22s ease-out; }
   .collection-card:is(:hover, :focus-visible) .collection-art { transform: translate(-2px, -3px) rotate(-3deg); }
   .app-detail-page:not([hidden]) .detail-hero { animation: store-in .27s ease-out both; }

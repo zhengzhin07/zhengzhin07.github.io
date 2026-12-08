@@ -6,6 +6,9 @@
 .public-catalog-panel h2 { font-size: 1.1rem; margin-top: 19px; }
 .public-catalog-panel header { display: flex; align-items: center; gap: 12px; }
 .public-catalog-panel > p { margin-top: 9px; }
+.public-source-group { margin-top: clamp(17px, 3vw, 27px); }
+.public-catalog-panel .public-source-group h2 { margin-top: 0; }
+.public-source-group .public-catalog-list { margin-top: 8px; }
 .public-app-icon { width: clamp(49px, 9vw, 68px); height: auto; aspect-ratio: 1; flex: none; border-radius: 15px; object-fit: cover; }
 .public-catalog-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 17px 0 0; padding: 0; list-style: none; }
 .public-catalog-card { min-height: 65px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: var(--lift); }

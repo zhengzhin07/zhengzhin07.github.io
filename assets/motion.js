@@ -86,7 +86,7 @@
       });
       for (const id of ['app-grid', 'collection-track', 'detail-view']) {
         const container = document.getElementById(id);
-        if (container) updates.observe(container, { childList: true });
+        if (container) updates.observe(container, { childList: true, subtree: id === 'app-grid' });
       }
     }
 
