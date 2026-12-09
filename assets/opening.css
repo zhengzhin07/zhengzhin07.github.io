@@ -125,6 +125,26 @@ html.has-arrival, html.has-arrival body { overflow: hidden; overscroll-behavior:
 .has-arrival .hero-sky::before,
 .has-arrival .hero-sky > * { animation-play-state: paused; }
 
+.arrival-fallback { animation: arrival-fallback-exit .9s 4s cubic-bezier(.65, 0, .35, 1) both; }
+.arrival-fallback .arrival-emblem { animation: arrival-fallback-emblem .92s cubic-bezier(.18, .75, .24, 1) both; }
+.arrival-fallback .arrival-orbit { animation: arrival-fallback-orbit 1.34s .08s ease-out both; }
+.arrival-fallback .arrival-solid { opacity: 1; }
+.arrival-fallback .arrival-wordmark { animation: arrival-fallback-title .72s 1.08s ease-out both; }
+
+@keyframes arrival-fallback-emblem {
+  from { opacity: .35; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes arrival-fallback-orbit {
+  from { opacity: 0; transform: rotate(-38deg) scale(.91); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+@keyframes arrival-fallback-title {
+  from { opacity: 0; transform: translateY(13px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes arrival-fallback-exit { from { opacity: 1; } to { opacity: 0; } }
+
 @media (max-aspect-ratio: 3/4) {
   .arrival-picture { width: 100%; }
   .arrival-picture::after {

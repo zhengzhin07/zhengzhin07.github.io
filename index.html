@@ -37,13 +37,13 @@
   <link rel="stylesheet" href="assets/site.css?v=sources-20261208">
   <link rel="stylesheet" href="assets/motion.css?v=reveal-20261207">
   <link rel="stylesheet" href="assets/explore.css?v=scroll-20261207">
-  <link rel="stylesheet" href="assets/studio.css?v=scroll-20261207">
+  <link rel="stylesheet" href="assets/studio.css?v=music-20261209">
   <link rel="stylesheet" href="assets/store.css?v=sources-20261208">
-  <link rel="stylesheet" href="assets/presentation.css?v=scroll-20261207">
-  <link rel="stylesheet" href="assets/opening.css?v=smooth-20261207">
+  <link rel="stylesheet" href="assets/presentation.css?v=music-auto-20261209">
+  <link rel="stylesheet" href="assets/opening.css?v=intro-fallback-20261209">
   <script defer src="assets/catalog.js?v=sources-20261208"></script>
-  <script defer src="assets/site.js?v=cre-20261208"></script>
-  <script defer src="assets/assistant.js?v=studio-20261207"></script>
+  <script defer src="assets/site.js?v=music-auto-20261209"></script>
+  <script defer src="assets/assistant.js?v=music-auto-20261209"></script>
   <script defer src="assets/motion.js?v=sources-20261208"></script>
   <script defer src="assets/explore.js?v=smooth-20261207"></script>
   <script defer src="assets/workspace.js?v=opening-20261207"></script>
@@ -89,16 +89,28 @@
     </div>
   </div>
   <script>
-    (() => {
+    (async () => {
       if (location.hash === '#ung-ho') {
         location.replace('ung-ho.html');
         return;
       }
       const root = document.documentElement;
       const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-      if (!motion.matches || root.dataset.motion === 'off' || location.hash ||
-          new URLSearchParams(location.search).has('app') ||
-          performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+      const canStart = () => motion.matches && root.dataset.motion !== 'off' &&
+        (!location.hash || location.hash === '#home') && !new URLSearchParams(location.search).has('app');
+      if (!canStart() || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return;
+
+      if (document.hidden) {
+        await new Promise(resolve => {
+          function onVisibilityChange() {
+            if (document.hidden) return;
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+            resolve();
+          }
+          document.addEventListener('visibilitychange', onVisibilityChange);
+        });
+        if (!canStart()) return;
+      }
 
       const arrival = document.querySelector('.arrival');
       const film = arrival.querySelector('.arrival-film');
@@ -108,6 +120,7 @@
       let cleanup;
       let timeout;
       let filmTimeout;
+      let openingTimeout;
       let filmReady = false;
       let startedAt = 0;
 
@@ -156,12 +169,28 @@
         events.abort();
         window.clearTimeout(timeout);
         window.clearTimeout(filmTimeout);
+        window.clearTimeout(openingTimeout);
         arrival.hidden = true;
         document.body.inert = wasInert;
         root.classList.remove('has-arrival', 'is-arrival-preparing', 'is-arrival-fading', 'is-arrival-landed');
         releaseFilm();
         cleanup?.();
         document.dispatchEvent(new Event('zhengzhin-arrival-end'));
+      }
+
+      function playFallback() {
+        const handoff = window.setTimeout(() => {
+          root.classList.add('is-arrival-preparing', 'is-arrival-landed');
+          document.dispatchEvent(new Event('zhengzhin-arrival-handoff'));
+        }, 3680);
+        arrival.addEventListener('animationend', event => {
+          if (event.target === arrival && event.animationName === 'arrival-fallback-exit') finish();
+        }, options);
+        arrival.classList.add('arrival-fallback');
+        return () => {
+          window.clearTimeout(handoff);
+          arrival.classList.remove('arrival-fallback');
+        };
       }
 
       function holdInput(event) {
@@ -204,12 +233,14 @@
       film.muted = true;
       filmTimeout = window.setTimeout(releaseFilm, 2000);
       selectFilm().then(source => { if (!events.signal.aborted) playFilm(source); });
-      timeout = window.setTimeout(finish, 1150);
-      import('./assets/animation/intro.js?v=smooth-20261207').then(async ({ playOpening }) => {
+      const opening = Promise.race([
+        import('./assets/animation/intro.js?v=smooth-20261207').then(module => module.playOpening, () => null),
+        new Promise(resolve => { openingTimeout = window.setTimeout(() => resolve(null), 1150); })
+      ]);
+      timeout = window.setTimeout(finish, 6800);
+      Promise.all([opening, preparation]).then(async ([playOpening]) => {
+        window.clearTimeout(openingTimeout);
         if (events.signal.aborted) return;
-        window.clearTimeout(timeout);
-        timeout = window.setTimeout(finish, 5900);
-        await preparation;
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         if (events.signal.aborted) return;
         window.clearTimeout(timeout);
@@ -220,7 +251,7 @@
           film.play().catch(() => {});
         }
         document.dispatchEvent(new Event('zhengzhin-arrival-start'));
-        cleanup = playOpening(arrival, finish);
+        cleanup = playOpening ? playOpening(arrival, finish) : playFallback();
       }).catch(finish);
     })();
   </script>
@@ -242,31 +273,7 @@
       <div class="header-tools">
         <button id="activity-toggle" class="header-button" type="button" aria-label="Hoạt động" aria-haspopup="dialog" aria-controls="activity-panel" hidden><svg aria-hidden="true"><use href="#i-activity"/></svg></button>
         <button class="header-button desktop-preferences" type="button" data-preferences aria-label="Tùy chọn giao diện" hidden><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
-        <div class="music-widget">
-          <button id="music-choose" class="header-button music-trigger" type="button" aria-label="Nhạc nền" title="Nhạc nền" aria-controls="music-menu" aria-expanded="false"><svg aria-hidden="true"><use href="#i-music"/></svg><span class="music-beat" aria-hidden="true"><i></i><i></i><i></i></span></button>
-          <section id="music-menu" class="popover" aria-labelledby="music-heading" hidden>
-            <div class="popover-heading"><h2 id="music-heading">Nhạc nền</h2><button id="music-close" class="icon-button" type="button" aria-label="Đóng trình phát nhạc">×</button></div>
-            <div class="music-current"><span class="music-art" aria-hidden="true"><svg><use href="#i-music"/></svg></span><p id="music-current-title"></p></div>
-            <div class="music-seek"><input id="music-position" type="range" aria-label="Vị trí phát" min="0" max="0" step="0.1" value="0" disabled><div class="music-times" aria-hidden="true"><span id="music-elapsed">0:00</span><span id="music-duration">0:00</span></div></div>
-            <div class="music-transport">
-              <button id="music-previous" class="icon-button" type="button" aria-label="Bài trước"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
-              <button id="music-toggle" class="button button-primary" type="button" aria-pressed="false">Phát nhạc</button>
-              <button id="music-next" class="icon-button" type="button" aria-label="Bài sau"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
-            </div>
-            <label class="field-label" for="music-track">Danh sách phát</label>
-            <select id="music-track">
-              <option value="laviem">LAVIEM — Jerk Drill Remix</option>
-              <option value="drill">Sao Mình Chưa Nắm Tay — Drill Remix</option>
-              <option value="second">Như Một Người Dưng — Jerk Drill Mix</option>
-              <option value="local" hidden>Nhạc từ thiết bị</option>
-            </select>
-            <div class="music-controls">
-              <label class="volume-field" for="music-volume">Âm lượng <input id="music-volume" type="range" min="0" max="100" value="55"></label>
-              <button id="music-local" class="button button-outline" type="button">Mở tệp</button><input id="music-file" type="file" accept="audio/*" hidden>
-            </div>
-            <p id="music-status" class="small" role="status">Đang chờ mở nhạc…</p>
-          </section>
-        </div>
+        <span id="music-indicator" class="header-button music-widget music-indicator" role="img" aria-label="Nhạc nền" title="Nhạc nền"><svg aria-hidden="true"><use href="#i-music"/></svg><span class="music-beat" aria-hidden="true"><i></i><i></i><i></i></span></span>
         <button id="menu-toggle" class="header-button menu-toggle" type="button" aria-label="Mở menu" aria-controls="menu-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
       <nav id="menu-panel" class="popover menu-panel" aria-label="Điều hướng trên điện thoại" hidden>

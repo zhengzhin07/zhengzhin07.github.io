@@ -78,10 +78,10 @@ async function send(raw){const q=String(raw||'').trim().slice(0,cfg.maxLength);i
 function resize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,96)+'px'}
 function showChips(){chips.innerHTML='';for(const s of cfg.suggestions.slice(0,4)){const b=doc.createElement('button');b.type='button';b.textContent=s;b.addEventListener('click',()=>send(s));chips.append(b)}chips.hidden=false}
 function restore(){log.replaceChildren();add('assistant',cfg.welcome);for(const m of hist)add(m.role,m.text);hist.length?chips.hidden=true:showChips()}
-function open(){setPopover(musicButton,musicMenu,false);setPopover(menuButton,menuPanel,false);panel.hidden=false;fab.setAttribute('aria-expanded','true');if(!log.children.length)restore();input.focus({preventScroll:true});log.scrollTop=log.scrollHeight}
+function open(){setPopover(menuButton,menuPanel,false);panel.hidden=false;fab.setAttribute('aria-expanded','true');if(!log.children.length)restore();input.focus({preventScroll:true});log.scrollTop=log.scrollHeight}
 function close(){panel.hidden=true;fab.setAttribute('aria-expanded','false');fab.focus({preventScroll:true})}
 fab.addEventListener('click',()=>panel.hidden?open():close());
-[musicButton,menuButton].forEach(button=>button.addEventListener('click',()=>{if(!panel.hidden){panel.hidden=true;fab.setAttribute('aria-expanded','false')}}));
+menuButton.addEventListener('click',()=>{if(!panel.hidden){panel.hidden=true;fab.setAttribute('aria-expanded','false')}});
 $('#zz-ai-close').addEventListener('click',close);
 $('#zz-ai-clear').addEventListener('click',()=>{hist=[];save();restore()});
 $('#zz-ai-form').addEventListener('submit',e=>{e.preventDefault();send(input.value)});

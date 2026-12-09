@@ -784,7 +784,6 @@ function renderQuickSearch() {
 function openQuickSearch() {
   if (document.querySelector('dialog:modal')) return;
   setPopover(menuButton, menuPanel, false);
-  setPopover(musicButton, musicMenu, false);
   quickInput.value = '';
   setQuickScope('all');
   renderQuickSearch();
@@ -864,9 +863,6 @@ quickSearch.addEventListener('keydown', event => {
 
 const menuButton = $('#menu-toggle');
 const menuPanel = $('#menu-panel');
-const musicButton = $('#music-choose');
-const musicMenu = $('#music-menu');
-const musicWidget = musicButton.closest('.music-widget');
 
 function setPopover(button, panel, open) {
   if (panel.hidden === !open) return;
@@ -875,7 +871,6 @@ function setPopover(button, panel, open) {
 }
 
 menuButton.addEventListener('click', () => {
-  setPopover(musicButton, musicMenu, false);
   setPopover(menuButton, menuPanel, menuPanel.hidden);
 });
 menuPanel.addEventListener('click', event => {
@@ -884,32 +879,14 @@ menuPanel.addEventListener('click', event => {
     menuButton.focus({ preventScroll: true });
   }
 });
-musicButton.addEventListener('click', event => {
-  setPopover(menuButton, menuPanel, false);
-  setPopover(musicButton, musicMenu, musicMenu.hidden);
-  if (!musicMenu.hidden && event.detail === 0) $('#music-toggle').focus({ preventScroll: true });
-});
-$('#music-close').addEventListener('click', () => {
-  setPopover(musicButton, musicMenu, false);
-  musicButton.focus({ preventScroll: true });
-});
 document.addEventListener('click', event => {
-  if (!musicMenu.hidden && !musicWidget.contains(event.target)) {
-    setPopover(musicButton, musicMenu, false);
-    if (document.activeElement === document.body) musicButton.focus({ preventScroll: true });
-  }
   if (!menuButton.contains(event.target) && !menuPanel.contains(event.target)) setPopover(menuButton, menuPanel, false);
 });
 document.addEventListener('keydown', event => {
   if (document.querySelector('dialog:modal')) return;
-  if (event.key === 'Escape') {
-    if (!musicMenu.hidden) {
-      setPopover(musicButton, musicMenu, false);
-      musicButton.focus({ preventScroll: true });
-    } else if (!menuPanel.hidden) {
-      setPopover(menuButton, menuPanel, false);
-      menuButton.focus();
-    }
+  if (event.key === 'Escape' && !menuPanel.hidden) {
+    setPopover(menuButton, menuPanel, false);
+    menuButton.focus();
   }
   if (event.defaultPrevented || event.isComposing) return;
   if (interactiveLibrary && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -920,25 +897,17 @@ document.addEventListener('keydown', event => {
 });
 
 const audio = $('#background-music');
-const musicTrack = $('#music-track');
-const musicFile = $('#music-file');
-const playButton = $('#music-toggle');
-const volume = $('#music-volume');
-const musicStatus = $('#music-status');
-const currentTrack = $('#music-current-title');
-const position = $('#music-position');
-const elapsed = $('#music-elapsed');
-const duration = $('#music-duration');
-const tracks = {
-  laviem: 'music/laviem-jerk-drill-remix.mp3',
-  drill: 'music/sao-minh-chua-nam-tay-drill.mp3',
-  second: 'music/nhu-mot-nguoi-dung-jerk-drill.mp3'
-};
-const playlist = Object.keys(tracks);
-let localUrl = '';
+const musicIndicator = $('#music-indicator');
+const playlist = [
+  'music/track-01.m4a',
+  'music/laviem-jerk-drill-remix.mp3',
+  'music/sao-minh-chua-nam-tay-drill.mp3',
+  'music/nhu-mot-nguoi-dung-jerk-drill.mp3'
+];
+let trackIndex = 0;
 let playRequest = 0;
 let autoplayPending = true;
-audio.volume = Number(volume.value) / 100;
+audio.volume = .55;
 
 function finishAutoplay() {
   autoplayPending = false;
@@ -946,149 +915,80 @@ function finishAutoplay() {
 }
 
 function startOnFirstClick(event) {
-  if (!event.isTrusted || musicWidget.contains(event.target)) return;
+  if (!event.isTrusted) return;
   finishAutoplay();
   if (audio.paused) startMusic();
 }
 
 function syncMusic() {
-  const playing = !audio.paused && !audio.ended;
-  playButton.textContent = playing ? 'Tạm dừng' : 'Phát nhạc';
-  playButton.setAttribute('aria-pressed', String(playing));
-  musicButton.classList.toggle('is-playing', playing);
-  musicButton.title = playing ? 'Nhạc nền đang phát' : 'Nhạc nền';
-  currentTrack.textContent = musicTrack.selectedOptions[0].textContent;
-  if (navigator.mediaSession && typeof MediaMetadata === 'function') {
-    if (navigator.mediaSession.metadata?.title !== currentTrack.textContent) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: currentTrack.textContent, album: 'ZhengzhinDev' });
-    }
-    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
-  }
-}
-
-function musicTime(value) {
-  const seconds = Math.floor(value);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-function syncProgress() {
-  const total = Number.isFinite(audio.duration) ? audio.duration : 0;
-  const progress = total > 0 ? Math.min(audio.currentTime / total, 1) : 0;
-  musicButton.style.setProperty('--music-progress', `${progress * 100}%`);
-  position.disabled = total <= 0;
-  position.max = String(total);
-  position.value = String(audio.currentTime);
-  elapsed.textContent = musicTime(audio.currentTime);
-  duration.textContent = musicTime(total);
-  position.setAttribute('aria-valuetext', `${elapsed.textContent} trên ${duration.textContent}`);
+  const playing = !audio.paused && !audio.ended && !audio.error;
+  const label = playing ? 'Nhạc nền đang phát' : 'Nhạc nền';
+  musicIndicator.classList.toggle('is-playing', playing);
+  musicIndicator.setAttribute('aria-label', label);
+  musicIndicator.title = label;
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
 
 async function startMusic() {
   const request = ++playRequest;
-  if (!audio.getAttribute('src')) audio.src = tracks[musicTrack.value];
-  musicStatus.textContent = 'Đang mở nhạc…';
+  if (!audio.getAttribute('src')) audio.src = playlist[trackIndex];
   try {
     await audio.play();
-    if (request === playRequest) {
-      finishAutoplay();
-      musicStatus.textContent = 'Đang phát nhạc.';
-    }
+    if (request === playRequest) finishAutoplay();
   } catch (error) {
-    if (request === playRequest) {
-      if (error.name === 'NotAllowedError') {
-        musicStatus.textContent = autoplayPending ? 'Chạm hoặc bấm vào trang để bật nhạc.' : 'Nhấn Phát nhạc để nghe.';
-      } else {
-        musicStatus.textContent = 'Không phát được bài này. Bạn có thể chọn bài khác.';
-      }
+    if (request === playRequest && !['NotAllowedError', 'AbortError'].includes(error.name)) {
+      toast('Không phát được nhạc nền.');
     }
   }
-  syncMusic();
+  if (request === playRequest) syncMusic();
 }
 
-function setTrack(key) {
-  ++playRequest;
-  musicTrack.value = key;
-  audio.src = key === 'local' ? localUrl : tracks[key];
-  syncMusic();
-}
 function toggleMusic() {
   finishAutoplay();
   if (audio.paused) startMusic();
   else {
     ++playRequest;
     audio.pause();
-    musicStatus.textContent = 'Đã tạm dừng.';
   }
 }
-playButton.addEventListener('click', toggleMusic);
-position.addEventListener('input', () => { audio.currentTime = Number(position.value); });
-function chooseTrack(key) {
-  const shouldPlay = autoplayPending || (!audio.paused && !audio.ended);
+
+function nextTrack() {
   finishAutoplay();
-  setTrack(key);
-  if (shouldPlay) startMusic();
-  else musicStatus.textContent = 'Đã chọn bài. Nhấn Phát nhạc để nghe.';
-}
-musicTrack.addEventListener('change', () => chooseTrack(musicTrack.value));
-$('#music-local').addEventListener('click', () => musicFile.click());
-musicFile.addEventListener('change', () => {
-  const file = musicFile.files[0];
-  if (!file) return;
-  finishAutoplay();
-  if (localUrl) URL.revokeObjectURL(localUrl);
-  localUrl = URL.createObjectURL(file);
-  const option = musicTrack.querySelector('[value="local"]');
-  option.textContent = file.name;
-  option.hidden = false;
-  setTrack('local');
-  musicFile.value = '';
-  musicStatus.textContent = 'Đã mở tệp. Nhấn Phát nhạc để nghe.';
-});
-volume.addEventListener('input', () => { audio.volume = Number(volume.value) / 100; });
-audio.addEventListener('play', syncMusic);
-audio.addEventListener('pause', syncMusic);
-function stepTrack(step) {
-  finishAutoplay();
-  const current = playlist.indexOf(musicTrack.value);
-  const nextIndex = current < 0 ? (step === 1 ? 0 : playlist.length - 1) : (current + step + playlist.length) % playlist.length;
-  setTrack(playlist[nextIndex]);
+  trackIndex = (trackIndex + 1) % playlist.length;
+  audio.src = playlist[trackIndex];
   startMusic();
 }
-const nextTrack = () => stepTrack(1);
-const previousTrack = () => stepTrack(-1);
+
 audio.addEventListener('ended', nextTrack);
-$('#music-next').addEventListener('click', nextTrack);
-$('#music-previous').addEventListener('click', previousTrack);
+for (const event of ['play', 'pause', 'emptied', 'error']) audio.addEventListener(event, syncMusic);
 if (navigator.mediaSession) {
+  if (typeof MediaMetadata === 'function') {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Nhạc nền', artist: 'ZhengzhinDev' });
+  }
   const handlers = {
     play: () => { if (audio.paused) toggleMusic(); },
     pause: () => { if (!audio.paused) toggleMusic(); },
-    previoustrack: previousTrack,
-    nexttrack: nextTrack,
-    seekto: ({ seekTime }) => { if (Number.isFinite(audio.duration)) audio.currentTime = seekTime; }
+    nexttrack: nextTrack
   };
   for (const [action, handler] of Object.entries(handlers)) {
     try { navigator.mediaSession.setActionHandler(action, handler); } catch { /* Transport actions vary by browser. */ }
   }
 }
-for (const event of ['loadedmetadata', 'timeupdate', 'emptied']) audio.addEventListener(event, syncProgress);
-audio.addEventListener('error', () => {
-  if (audio.error) musicStatus.textContent = 'Không tải được bài này. Bạn có thể chọn bài khác.';
-  syncMusic();
-});
-document.addEventListener('click', startOnFirstClick);
-window.addEventListener('load', () => {
-  function startAutoplay() {
-    if (autoplayPending && audio.paused) startMusic();
-  }
-  if (document.documentElement.classList.contains('has-arrival')) {
+
+function startAutoplay() {
+  if (!autoplayPending || !audio.paused) return;
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', () => window.setTimeout(startAutoplay, 0), { once: true });
+  } else if (document.documentElement.classList.contains('has-arrival')) {
     document.addEventListener('zhengzhin-arrival-end', startAutoplay, { once: true });
   } else {
-    startAutoplay();
+    startMusic();
   }
-}, { once: true });
+}
+
+document.addEventListener('click', startOnFirstClick);
+window.addEventListener('load', startAutoplay, { once: true });
 syncMusic();
-syncProgress();
 
 if (String(site.urgent || '').trim()) {
   $('#urgent-text').textContent = site.urgent;
@@ -1167,7 +1067,6 @@ if (typeof activityPanel.showModal === 'function') {
   activityToggle.hidden = false;
   activityToggle.addEventListener('click', () => {
     setPopover(menuButton, menuPanel, false);
-    setPopover(musicButton, musicMenu, false);
     downloadHistory = readDownloadHistory();
     renderActivity();
     activityPanel.showModal();
