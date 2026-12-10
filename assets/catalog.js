@@ -122,8 +122,8 @@ window.IPA_APPS = [
     "version": "IPA",
     "description": "Đây là mod Telegram chức năng rất nhiều nên bạn hãy tự trải nghiệm nhé.",
     "icon": "icons/whitegram.webp",
-    "url": "https://mega.nz/file/oUwmkYxb#1LJ92Z_DKi5ko6npLYWk4LBPBWRGEHXoFHiW2LU75Wg",
-    "languagePackUrl": "https://mega.nz/file/1AAzVDbb#_Rmmph2yC1bU4G2oSEdryUgENyW98W3GPjxwyvB0bHQ",
+    "url": "https://drive.google.com/file/d/1LDgm_m0EehNeNizs08Y9dD93W4hDv--j/view?usp=drivesdk",
+    "languagePackUrl": "https://drive.google.com/file/d/1fKrJbueazuHTOr9kNBWzBh7RbIc3_2yw/view?usp=drivesdk",
     "typeLabel": "Mạng xã hội",
     "date": "2026-12-04",
     "credit": "IOS VN"
@@ -189,7 +189,7 @@ window.IPA_APPS = [
     "version": "1.3.1",
     "description": "Thay hình nền động, tùy chỉnh theme và mật mã trên màn hình khóa; tùy chỉnh hình ảnh thẻ trong Apple Pay.",
     "icon": "icons/aircard.png",
-    "url": "https://mega.nz/file/BJoT1B5J#pKIU2SCp2xKJiMt286eLP5McVDK07m5R4x9rHT_S-dk",
+    "url": "https://drive.google.com/file/d/1wn0q26q-cuHeQ_PJTbpVpOYDIwhCJT5s/view?usp=drivesdk",
     "filename": "AirCard-iOS_1.3.1.ipa",
     "typeLabel": "Tùy chỉnh iOS",
     "date": "2026-12-04",
@@ -241,7 +241,7 @@ window.IPA_APPS = [
     "version": "IPA",
     "description": "Phiên bản được giới thiệu với các tính năng Premium và nhiều tiện ích bổ sung so với ứng dụng gốc.",
     "icon": "icons/spotify.png",
-    "url": "https://mega.nz/file/8M4S0DbC#IC2tdMFpbi6-OM1irL4vGDvRxpDU7-2IcYDG1cdHimA",
+    "url": "https://drive.google.com/file/d/14JCJ6R-6tmoi6yr1Ki8GcEcx79GqQ8IS/view?usp=drivesdk",
     "typeLabel": "Âm nhạc",
     "date": "2026-12-04",
     "credit": "IOS VN"
