@@ -89,6 +89,7 @@ def shell(title, description, route, prefix, content):
   <link rel="stylesheet" href="{prefix}assets/studio.css?v=scroll-20261207">
   <link rel="stylesheet" href="{prefix}assets/catalog-pages.css?v=sources-20261208">
   <link rel="stylesheet" href="{prefix}assets/presentation.css?v=scroll-20261207">
+  <link rel="stylesheet" href="{prefix}assets/glass.css?v=clear-20261210">
   <script defer src="{prefix}assets/motion.js?v=reveal-20261207"></script>
 </head>
 <body>

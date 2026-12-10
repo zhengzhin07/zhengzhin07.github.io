@@ -1,0 +1,291 @@
+:root {
+  --glass-paper: #e9f0fc;
+  --glass-sky: #85b8fc5c;
+  --glass-lilac: #a9a5f047;
+  --glass-arc: #ffffffad;
+  --glass-panel: #f9fcff66;
+  --glass-tile: #f1f7ff52;
+  --glass-light: #ffffffa3;
+  --glass-cast: #9fbbf02b;
+  --glass-edge: #adbfddaa;
+  --glass-rim: #ffffffef;
+  --glass-shadow: #25498120;
+  --glass-chrome: #eaf3fff5;
+  --glass-chrome-clear: #eff6ff76;
+  --glass-chrome-glint: #ffffff54;
+  --glass-exposure: contrast(.6) brightness(1.4);
+  --glass-dock-solid: #edf5ff;
+  --glass-dock: #eff6ff80;
+  --glass-dock-clear: #eff6ff61;
+}
+
+:root[data-theme="dark"] {
+  --glass-paper: #0c1629;
+  --glass-sky: #366db577;
+  --glass-lilac: #6062c259;
+  --glass-arc: #9ccaff20;
+  --glass-panel: #1729447d;
+  --glass-tile: #23395969;
+  --glass-light: #a4d3ff25;
+  --glass-cast: #699ef725;
+  --glass-edge: #8eafe85e;
+  --glass-rim: #d0e7ff62;
+  --glass-shadow: #02061473;
+  --glass-chrome: #142440f7;
+  --glass-chrome-clear: #14244076;
+  --glass-chrome-glint: #b5d9ff31;
+  --glass-exposure: contrast(.75) brightness(.67);
+  --glass-dock-solid: #192d4a;
+  --glass-dock: #16284380;
+  --glass-dock-clear: #172b4961;
+}
+
+body {
+  background:
+    radial-gradient(ellipse min(82vw, 970px) 470px at 100% 18rem, transparent 63%, var(--glass-arc) 64%, transparent 74%),
+    radial-gradient(ellipse min(92vw, 1150px) 620px at 100% 9rem, var(--glass-sky), transparent 92%),
+    radial-gradient(ellipse min(90vw, 1070px) 620px at 0 46rem, var(--glass-lilac), transparent 93%),
+    var(--glass-paper);
+}
+
+.hero,
+[data-theme="dark"] .hero,
+.hub {
+  background: transparent;
+}
+
+.catalog-section {
+  background:
+    radial-gradient(ellipse min(94vw, 1250px) 610px at 100% 11rem, transparent 58%, var(--glass-arc) 59%, transparent 72%),
+    radial-gradient(ellipse min(91vw, 1250px) 560px at 100% 9rem, var(--glass-sky), transparent 95%),
+    radial-gradient(ellipse min(81vw, 990px) 510px at 0 36rem, var(--glass-lilac), transparent 95%);
+}
+
+:is(.surface-panel, .tool-directory, .terms-card, .announcements, .community, .about-hero, .about-columns > div, .detail-hero),
+.hero-media .hero-links {
+  border-color: var(--glass-edge);
+  background:
+    radial-gradient(ellipse at 1% 0, var(--glass-light), transparent 58%) top left / 100% 290px no-repeat,
+    radial-gradient(ellipse at 99% 100%, var(--glass-cast), transparent 66%) bottom right / 100% 280px no-repeat,
+    var(--glass-panel);
+  box-shadow: inset 0 1px var(--glass-rim), inset 0 -1px var(--glass-cast), 0 12px 32px var(--glass-shadow);
+}
+
+/* Reflections and bevels on cards use painted gradients to keep scrolling inexpensive. */
+:is(.is-gallery, .is-tiled) .app-card,
+.hero-link-grid a,
+.public-catalog-card,
+.overview-grid .quick-link,
+.detail-facts > div,
+.collection-card {
+  border-color: var(--glass-edge);
+  background:
+    radial-gradient(ellipse at 8% 0, var(--glass-light), transparent 65%),
+    linear-gradient(139deg, transparent 42%, var(--glass-cast)),
+    var(--glass-tile);
+  box-shadow: inset 0 1px var(--glass-rim), inset 0 -1px var(--glass-cast), 0 4px 12px var(--glass-shadow);
+}
+
+.collection-card {
+  background:
+    radial-gradient(ellipse at 10% 0, var(--glass-light), transparent 65%),
+    radial-gradient(ellipse at 99% 100%, color-mix(in srgb, var(--collection-tint) 29%, transparent), transparent 76%),
+    var(--glass-tile);
+}
+
+:is(.is-gallery, .is-tiled) .app-card:is(:hover, :focus-within),
+:is(.hero-link-grid a, .public-catalog-card, .overview-grid .quick-link):is(:hover, :focus-visible),
+.collection-card:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--accent-line);
+}
+
+.hero-link-grid a:is(:hover, :focus-visible),
+.public-catalog-card:is(:hover, :focus-visible) {
+  background: linear-gradient(145deg, var(--glass-light), transparent), var(--accent-light);
+}
+
+.catalog-list:has(.catalog-labels:not([hidden])) {
+  border-color: var(--glass-edge);
+  background: var(--glass-panel);
+  box-shadow: inset 0 1px var(--glass-rim);
+}
+
+.source-filter {
+  border-color: var(--glass-edge);
+  background: linear-gradient(110deg, var(--glass-light), transparent 65%), var(--glass-tile);
+  box-shadow: inset 0 1px var(--glass-rim);
+}
+
+.library-panel :is(.search-control, .catalog-views, .category[aria-pressed="false"]:not(:hover)),
+.source-options button[aria-pressed="false"]:not(:hover) {
+  background-color: var(--glass-tile);
+}
+
+.source-group-heading {
+  border-color: #9ac3fa80;
+  background:
+    radial-gradient(ellipse at 95% -31%, #9ddcff83, transparent 64%),
+    linear-gradient(118deg, #112440, #204982 75%, #405595);
+  box-shadow: inset 0 1px #c8e6ff83, inset 0 -1px #b2d5ff28, 0 6px 16px #122d5831;
+}
+
+.hero-content {
+  border-color: #709ad583;
+  box-shadow: inset 0 1px #d4eaff73, inset 0 -1px #96c4ff55, 0 24px 48px #071d4838;
+}
+
+.hero-content::after {
+  background:
+    radial-gradient(ellipse at -11% -50%, #b9deff36, transparent 54%),
+    radial-gradient(ellipse at var(--light-x, 78%) var(--light-y, 42%), #57a5ff35, transparent 45%);
+}
+
+.hero-cover::before {
+  background: linear-gradient(154deg, #c5e6ff25, transparent 32%, transparent 80%, #89bdff26);
+  box-shadow: inset 0 1px #d6edff9c, inset 1px 0 #d6edff47, inset 0 -1px #9fcaff55;
+}
+
+.hero .hero-shortcut:not(:hover),
+.hero .library-stats {
+  background: linear-gradient(155deg, #93c7ff26, transparent 64%), #071f3f66;
+  box-shadow: inset 0 1px #d5ebff47;
+}
+
+.feature-track {
+  outline: 1px solid #a0c4fd68;
+  outline-offset: -1px;
+}
+
+.feature-slide {
+  box-shadow: inset 0 1px #d1e9ff7d, inset 0 -1px #92bfff46;
+}
+
+.site-header,
+[data-theme="dark"] .site-header {
+  border-bottom-color: var(--glass-edge);
+  background: linear-gradient(174deg, var(--glass-chrome-glint), transparent 58%, var(--glass-cast)), var(--glass-chrome);
+  box-shadow: 0 5px 24px var(--glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-nav {
+  gap: clamp(9px, 1.65vw, 25px);
+  padding-inline: clamp(9px, 1.5vw, 21px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--glass-chrome-glint), transparent 57%, var(--glass-cast));
+  box-shadow: inset 0 1px var(--glass-rim), 0 3px 12px var(--glass-shadow);
+}
+
+.header-tools .header-button:not(.music-indicator) {
+  border-color: var(--glass-edge);
+  background: linear-gradient(155deg, var(--glass-light), transparent), var(--glass-tile);
+  box-shadow: inset 0 1px var(--glass-rim);
+}
+
+.header-tools .header-button:not(.music-indicator):is(:hover, [aria-expanded="true"]) {
+  border-color: var(--accent-line);
+  background-color: var(--accent-light);
+}
+
+.popover,
+dialog[open]:not(.quick-search) {
+  border-color: var(--glass-edge);
+  background: radial-gradient(ellipse at 3% 0, var(--glass-light), transparent 66%), var(--glass-chrome);
+  box-shadow: inset 0 1px var(--glass-rim), 0 16px 54px var(--glass-shadow);
+}
+
+.quick-search {
+  --glass-exposure: contrast(.75) brightness(.55);
+  --glass-chrome-clear: #0a182e88;
+  border-color: #a0caff85;
+  background: radial-gradient(ellipse at 97% 0, #426baba6, transparent 68%), #0a182eeb;
+  box-shadow: inset 0 1px #c2e1ff7a, 0 20px 70px #050f3062;
+}
+
+.mobile-dock,
+[data-dock-glass] .mobile-dock {
+  --dock-fill: var(--glass-chrome);
+  border-color: var(--glass-edge);
+  border-radius: 25px;
+  background:
+    radial-gradient(ellipse at 19% 0, var(--glass-chrome-glint), transparent 56%),
+    radial-gradient(ellipse at 100% 100%, var(--glass-cast), transparent 57%),
+    var(--dock-fill);
+  box-shadow: inset 0 1px var(--glass-rim), inset 0 -1px var(--glass-cast), 0 11px 30px var(--glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.mobile-dock :is(a, button),
+.mobile-dock.has-indicator::before {
+  border-radius: 19px;
+}
+
+.mobile-dock :is(a, button):not(:is([aria-current], [data-gesture-target], :hover, :focus-visible)) {
+  color: var(--ink);
+}
+
+.mobile-dock.has-indicator::before {
+  background: linear-gradient(152deg, var(--glass-light), transparent 72%), var(--dock-color);
+  box-shadow: inset 0 1px var(--glass-rim), inset 0 0 0 1px var(--glass-edge);
+}
+
+.mobile-dock.is-scrubbing {
+  border-color: var(--accent-line);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .site-header,
+    [data-theme="dark"] .site-header {
+      background-color: var(--glass-chrome-clear);
+      -webkit-backdrop-filter: blur(9px) saturate(130%) var(--glass-exposure);
+      backdrop-filter: blur(9px) saturate(130%) var(--glass-exposure);
+    }
+
+    :root:not([data-dock-glass="solid"]) .mobile-dock {
+      --dock-fill: var(--glass-dock);
+      -webkit-backdrop-filter: blur(8px) saturate(140%) var(--glass-exposure);
+      backdrop-filter: blur(8px) saturate(140%) var(--glass-exposure);
+    }
+
+    [data-dock-glass="clear"] .mobile-dock {
+      --glass-dock: var(--glass-dock-clear);
+    }
+
+    dialog[open]:not(.quick-search),
+    .quick-search[open] {
+      background-color: var(--glass-chrome-clear);
+      -webkit-backdrop-filter: blur(12px) saturate(120%) var(--glass-exposure);
+      backdrop-filter: blur(12px) saturate(120%) var(--glass-exposure);
+    }
+
+    :is(.quick-search, .activity-panel)::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+[data-dock-glass="solid"] .mobile-dock {
+  --dock-fill: var(--glass-dock-solid);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"] {
+    --glass-chrome: var(--surface);
+    --glass-panel: var(--surface);
+    --glass-tile: var(--lift);
+  }
+
+  .quick-search {
+    background-color: #0a182e;
+  }
+
+  dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
