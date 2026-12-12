@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-10-drive-apps`;
+const cacheName = `${cachePrefix}2026-12-12-library-xiaophim`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([
@@ -11,7 +11,7 @@ const core = new Set([
   'assets/brand-avatar.webp', 'assets/avatar.webp', 'assets/favicon.svg', 'assets/zhengzhin-cover.jpg', 'assets/vietqr-support.png', 'assets/hero-atmosphere.webp',
   'assets/animation/intro.js', 'assets/animation/transitions.js', 'assets/intro-background.webp',
   'assets/support.css', 'assets/support.js',
-  'icons/ens.jpg', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
+  'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
 ]);
 
 self.addEventListener('install', event => {

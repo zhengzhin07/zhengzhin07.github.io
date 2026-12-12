@@ -42,7 +42,6 @@ function categoryOf(value) {
 }
 
 const categoryLabels = { ipa: 'Ứng dụng IPA', game: 'Trò chơi', tool: 'Công cụ', wallpaper: 'Hình nền' };
-const anonymousCredit = 'Anonymous';
 const site = window.ZZ_SITE || {};
 const favoritesKey = 'zhengzhin-v31-favorites';
 const savedItems = safeStorage.get(favoritesKey, []);
@@ -51,11 +50,9 @@ const apps = (Array.isArray(window.IPA_APPS) ? window.IPA_APPS : [])
   .filter(app => app && typeof app.name === 'string')
   .map(app => {
     const group = categoryOf(app.category);
-    const credit = String(app.credit ?? '').trim().replace(/\s+/g, ' ').normalize('NFC');
-    const search = normalize([app.name, app.version, app.filename, app.description, app.category, categoryLabels[group], app.typeLabel, credit || anonymousCredit].join(' '));
+    const search = normalize([app.name, app.version, app.filename, app.description, app.category, categoryLabels[group], app.typeLabel].join(' '));
     return {
-      ...app, id: String(app.id || `${app.name}-${app.version || 'app'}`), group, search, credit,
-      sourceKey: credit.toLocaleLowerCase('vi'),
+      ...app, id: String(app.id || `${app.name}-${app.version || 'app'}`), group, search,
       words: search.split(/[^a-z0-9]+/).filter(Boolean), time: Date.parse(app.date) || 0
     };
   });
@@ -70,12 +67,8 @@ const sorts = {
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const fallbackIcon = 'assets/favicon.svg';
 const groupCounts = new Map();
-const sources = new Map();
 for (const app of apps) {
   groupCounts.set(app.group, (groupCounts.get(app.group) || 0) + 1);
-  if (!sources.has(app.sourceKey)) {
-    sources.set(app.sourceKey, { id: `source-${sources.size + 1}`, key: app.sourceKey, name: app.credit || anonymousCredit });
-  }
 }
 
 $('#catalog-total').textContent = apps.length;
@@ -123,17 +116,8 @@ const mediaDialog = $('#media-dialog');
 const initialTitle = document.title;
 const interactiveLibrary = Array.isArray(window.IPA_APPS);
 const appGrid = $('#app-grid');
-const sourceOptions = $('#source-options');
-const sourceGroupTemplate = $('#source-group-template');
-const sourceFilters = [
-  { id: 'all', key: null, name: 'Tất cả Cre' },
-  ...[...sources.values()].sort((a, b) => Number(!a.key) - Number(!b.key))
-];
-sourceOptions.innerHTML = sourceFilters.map(source => `
-  <button type="button" data-source="${source.id}" aria-controls="app-grid" aria-pressed="${source.key === null}">
-    ${escapeText(source.name)} <span class="source-option-count" aria-hidden="true"></span>
-  </button>`).join('');
-const sourceButtons = [...sourceOptions.querySelectorAll('[data-source]')];
+const catalogList = appGrid.parentElement;
+const catalogLabels = catalogList.querySelector('.catalog-labels');
 const catalogViews = $('#catalog-views');
 const viewKey = 'zhengzhin-catalog-view';
 const searchInput = $('#search-input');
@@ -161,10 +145,8 @@ for (const button of categoryButtons) {
   button.querySelector('.category-count').textContent = category === 'all' ? apps.length : groupCounts.get(category) || 0;
 }
 const cards = new Map();
-const sourceSections = new Map();
 let activeCategory = 'all';
 let activeCollection = null;
-let activeSource = null;
 let selectedApp = null;
 let catalogView = safeStorage.get(viewKey, 'grid') === 'list' ? 'list' : 'grid';
 let savedOnly = false;
@@ -271,32 +253,6 @@ function matches(app, query, tokens) {
     app.words.some(word => near(word, token) || near(word.slice(0, token.length), token)));
 }
 
-function renderSourceGroups(groups) {
-  const next = document.createDocumentFragment();
-  for (const [key, items] of groups) {
-    const source = sources.get(key);
-    let result = sourceSections.get(key);
-    if (!result) {
-      const section = sourceGroupTemplate.content.firstElementChild.cloneNode(true);
-      const heading = section.querySelector('h3');
-      heading.id = `${source.id}-title`;
-      heading.textContent = source.name;
-      section.setAttribute('aria-labelledby', heading.id);
-      result = {
-        section,
-        count: section.querySelector('.source-group-count'),
-        labels: section.querySelector('.catalog-labels'),
-        grid: section.querySelector('.app-grid')
-      };
-      sourceSections.set(key, result);
-    }
-    result.count.textContent = `${items.length} mục`;
-    result.grid.replaceChildren(...items.map(appCard));
-    next.append(result.section);
-  }
-  appGrid.replaceChildren(next);
-}
-
 function render() {
   if (!libraryReady) return;
   const query = normalize(searchInput.value).trim();
@@ -305,33 +261,19 @@ function render() {
   const ordered = viewedOnly && sortOrder.value === 'new'
     ? viewed.map(id => apps.find(app => app.id === id)).filter(Boolean)
     : sorts[sortOrder.value] || newestFirst;
-  const matching = ordered.filter(app =>
+  const filtered = ordered.filter(app =>
     (activeCategory === 'all' || app.group === activeCategory) &&
     (!activeCollection || activeCollection.apps.includes(app)) &&
     (!savedOnly || saved.has(app.id)) && (!viewedOnly || viewed.includes(app.id)) &&
     (!version || normalize(app.version).includes(version)) && matches(app, query, tokens));
-  const bySource = new Map();
-  for (const app of matching) {
-    if (!bySource.has(app.sourceKey)) bySource.set(app.sourceKey, []);
-    bySource.get(app.sourceKey).push(app);
-  }
-  const filtered = activeSource === null ? matching : bySource.get(activeSource) || [];
-
   if (filtered.length !== rendered.length || filtered.some((app, index) => app !== rendered[index])) {
-    const groups = [...bySource].filter(([key]) => activeSource === null || key === activeSource);
-    groups.sort(([a], [b]) => Number(!a) - Number(!b));
-    renderSourceGroups(groups);
+    appGrid.replaceChildren(...filtered.map(appCard));
     rendered = filtered;
   }
-  sourceButtons.forEach((button, index) => {
-    const { key } = sourceFilters[index];
-    button.setAttribute('aria-pressed', String(key === activeSource));
-    button.lastElementChild.textContent = key === null ? matching.length : bySource.get(key)?.length || 0;
-  });
 
   $('#clear-search').hidden = !searchInput.value;
   $('#result-count').textContent = `${filtered.length} mục`;
-  $('#reset-filters').hidden = !query && !version && !savedOnly && !viewedOnly && !activeCollection && activeSource === null && activeCategory === 'all' && sortOrder.value === 'new';
+  $('#reset-filters').hidden = !query && !version && !savedOnly && !viewedOnly && !activeCollection && activeCategory === 'all' && sortOrder.value === 'new';
   activeCollectionTag.hidden = !activeCollection;
   $('#active-collection-name').textContent = activeCollection?.name || '';
   for (const button of collectionTrack.querySelectorAll('[data-collection]')) {
@@ -341,12 +283,10 @@ function render() {
   const showGallery = activeCategory === 'wallpaper';
   const showGrid = catalogView === 'grid';
   catalogViews.hidden = showGallery;
-  for (const { grid, labels } of sourceSections.values()) {
-    grid.classList.toggle('is-gallery', showGallery);
-    grid.classList.toggle('is-tiled', showGrid && !showGallery);
-    labels.hidden = showGallery || showGrid;
-  }
-  appGrid.hidden = filtered.length === 0;
+  appGrid.classList.toggle('is-gallery', showGallery);
+  appGrid.classList.toggle('is-tiled', showGrid && !showGallery);
+  catalogLabels.hidden = showGallery || showGrid;
+  catalogList.hidden = filtered.length === 0;
   $('#empty-state').hidden = filtered.length > 0;
   if (filtered.length) return;
   $('#empty-title').textContent = savedOnly && !query ? 'Chưa có mục đã lưu phù hợp' : viewedOnly && !viewed.length ? 'Chưa xem mục nào' : 'Không tìm thấy kết quả';
@@ -361,14 +301,6 @@ function setCategory(category, collection = null) {
   categoryButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === category)));
 }
 
-sourceOptions.addEventListener('click', event => {
-  const id = event.target.closest('[data-source]')?.dataset.source;
-  const source = sourceFilters.find(option => option.id === id);
-  if (!source) return;
-  activeSource = source.key;
-  render();
-});
-
 collectionTrack.innerHTML = collectionInfo.map(collection => `
   <button class="collection-card" type="button" data-collection="${collection.id}" aria-pressed="false">
     <span class="collection-symbol">${icon(collection.icon)}</span>
@@ -382,7 +314,6 @@ collectionTrack.addEventListener('click', event => {
   const collection = collectionInfo.find(item => item.id === button.dataset.collection);
   searchInput.value = '';
   versionInput.value = '';
-  activeSource = null;
   savedOnly = false;
   viewedOnly = false;
   sortOrder.value = 'new';
@@ -448,7 +379,6 @@ $('#reset-filters').addEventListener('click', () => {
   searchInput.value = '';
   versionInput.value = '';
   sortOrder.value = 'new';
-  activeSource = null;
   savedOnly = false;
   viewedOnly = false;
   setCategory('all');
@@ -549,7 +479,6 @@ document.addEventListener('click', event => {
   if (link.dataset.libraryCategory || link.hasAttribute('data-library-saved')) {
     searchInput.value = '';
     versionInput.value = '';
-    activeSource = null;
     savedOnly = link.hasAttribute('data-library-saved');
     viewedOnly = false;
     setCategory(link.dataset.libraryCategory || 'all');
@@ -610,7 +539,7 @@ function setDetailPage(app) {
   const suggestions = [...related.filter(item => item.typeLabel === app.typeLabel), ...related.filter(item => item.typeLabel !== app.typeLabel)].slice(0, 4);
   const fields = [
     ['Phiên bản', app.version], ['Cập nhật', app.time ? dateFormat.format(app.time) : ''],
-    ['Loại tệp', app.typeLabel || categoryLabels[app.group]], ['Cre', app.credit || anonymousCredit]
+    ['Loại tệp', app.typeLabel || categoryLabels[app.group]]
   ].filter(([, value]) => value);
   const download = downloadAttributes(app);
   const languagePack = safeUrl(app.languagePackUrl);
@@ -637,9 +566,8 @@ function setDetailPage(app) {
         ${app.description ? `<section class="detail-section surface-panel"><h2>Giới thiệu</h2><p>${escapeText(app.description)}</p></section>` : ''}
       </div>
       <aside class="detail-stack detail-files" aria-label="Tệp và phiên bản">
-        ${download || app.filename || languagePack || gameData ? `<section class="detail-section surface-panel"><h2>Tệp tải xuống</h2>
+        ${app.filename || languagePack || gameData ? `<section class="detail-section surface-panel"><h2>Tệp tải xuống</h2>
           ${app.filename ? `<p class="detail-filename">${escapeText(app.filename)}</p>` : ''}
-          ${download ? `<p class="small">${escapeText(downloadSource(app.url))}</p>` : ''}
           ${languagePack || gameData ? `<div class="detail-attachments">
             ${languagePack ? `<a class="button button-outline" href="${escapeText(languagePack)}" target="_blank" rel="noopener noreferrer">Tải tiếng Việt ${icon('arrow-down')}</a>` : ''}
             ${gameData ? `<a class="button button-outline" href="${escapeText(gameData)}" target="_blank" rel="noopener noreferrer">Tải data game ${icon('arrow-down')}</a>` : ''}
@@ -688,14 +616,6 @@ function setDetailPage(app) {
     image.alt = mediaAlt;
     mediaDialog.showModal();
   });
-}
-
-function downloadSource(value) {
-  const url = new URL(safeUrl(value));
-  if (url.origin === location.origin) return 'ZhengzhinDev';
-  if (url.hostname === 'mega.nz') return 'MEGA';
-  if (url.hostname.replace(/^www\./, '') === 'mediafire.com') return 'MediaFire';
-  return url.hostname.replace(/^www\./, '');
 }
 
 function closeAtBackdrop(event) {
@@ -827,7 +747,6 @@ quickResults.addEventListener('click', event => {
   if (target.hasAttribute('data-quick-library')) {
     savedOnly = false;
     viewedOnly = false;
-    activeSource = null;
     versionInput.value = '';
     setCategory('all');
     searchInput.value = quickInput.value.trim();

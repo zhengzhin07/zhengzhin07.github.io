@@ -34,7 +34,6 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/5k4ausf5nhoxjoe/ens-v1.0.1.ipa/file",
     "filename": "ens-v1.0.1.ipa",
     "typeLabel": "Hình nền động",
-    "credit": "Yangjiii",
     "date": "2026-12-08"
   },
   {
@@ -71,8 +70,7 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/j9ir3s1rvse3ky9/3105-2.3-beta1-build17-20261126-unsigned.ipa/file",
     "filename": "3105-2.3-beta1-build17-20261126-unsigned.ipa",
     "typeLabel": "Ứng dụng iOS",
-    "date": "2026-12-04",
-    "credit": "Yangjiii"
+    "date": "2026-12-04"
   },
   {
     "id": "gester-241",
@@ -110,7 +108,6 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/acq579emwcwv8g5/3012-Unsigned.ipa/file",
     "filename": "3012-Unsigned.ipa",
     "typeLabel": "Ứng dụng lập trình",
-    "credit": "IOS VN",
     "date": "2026-12-04"
   },
   {
@@ -124,8 +121,7 @@ window.IPA_APPS = [
     "url": "https://drive.google.com/file/d/1LDgm_m0EehNeNizs08Y9dD93W4hDv--j/view?usp=drivesdk",
     "languagePackUrl": "https://drive.google.com/file/d/1fKrJbueazuHTOr9kNBWzBh7RbIc3_2yw/view?usp=drivesdk",
     "typeLabel": "Mạng xã hội",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "photobook-ipa",
@@ -136,14 +132,15 @@ window.IPA_APPS = [
     "icon": "icons/photobook.webp",
     "url": "https://drive.google.com/file/d/1JK4CdyD0t64mZ9Dhn5LNuId3v5wMn47x/view?usp=drivesdk",
     "typeLabel": "Ứng dụng ảnh",
-    "date": "2026-12-04",
-    "credit": "Huy Nguyen"
+    "date": "2026-12-04"
   },
   {
     "id": "xiaophim-855",
     "name": "XiaoPhim",
     "category": "IPA Apps",
     "version": "8.5.5",
+    "description": "App xem phim",
+    "icon": "icons/xiaophim.png",
     "url": "https://drive.google.com/file/d/18PaJ5l94KaLDnj8Ps7XtyI49pxBVEoMC/view?usp=drivesdk",
     "typeLabel": "Xem phim",
     "date": "2026-12-10"
@@ -158,8 +155,7 @@ window.IPA_APPS = [
     "url": "https://mega.nz/file/lR41iSRS#jCbxHYZ12kQ-00dW_7Xc4V9RLe43owBQowj8O25cQHI",
     "filename": "Instagram_Plus.ipa",
     "typeLabel": "Mạng xã hội",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "facebook-plus",
@@ -168,11 +164,9 @@ window.IPA_APPS = [
     "version": "Plus",
     "description": "Bổ sung chức năng Plus, nổi bật là xem story ẩn danh cùng nhiều tính năng khác.",
     "icon": "icons/facebook-plus.webp",
-    "url": "https://mega.nz/file/oBpwRJqb#8xEhvsZDAWr-4Pd5wF_e8VmEDruaqdJJ4LmeHshpXko",
-    "filename": "Facebook_Plus.ipa",
+    "url": "https://drive.google.com/file/d/1yOe6MbiOuV3wVoLgdTSlgx9MzxVLYCUr/view?usp=drivesdk",
     "typeLabel": "Mạng xã hội",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "3105-v2-mediafire",
@@ -186,8 +180,7 @@ window.IPA_APPS = [
     "url": "https://mega.nz/file/BBZl1K4B#eejFyhi54MzFaOZeDMel-tdpudB1VuIyCVm8BaZz-CE",
     "filename": "3105-2.0-unsigned.ipa",
     "typeLabel": "Ứng dụng iOS",
-    "date": "2026-12-04",
-    "credit": "Yangjiii"
+    "date": "2026-12-04"
   },
   {
     "id": "aircard-ios-131",
@@ -199,8 +192,7 @@ window.IPA_APPS = [
     "url": "https://drive.google.com/file/d/1wn0q26q-cuHeQ_PJTbpVpOYDIwhCJT5s/view?usp=drivesdk",
     "filename": "AirCard-iOS_1.3.1.ipa",
     "typeLabel": "Tùy chỉnh iOS",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "gtok-25",
@@ -212,8 +204,7 @@ window.IPA_APPS = [
     "url": "https://mega.nz/file/AYAVBQzZ#k6VOOyTKnqqgb59GIT_H1crS11yU6hv3R-9GRSA3jeg",
     "filename": "gtok 2.6.1.ipa",
     "typeLabel": "Mạng xã hội",
-    "date": "2026-12-04",
-    "credit": ""
+    "date": "2026-12-04"
   },
   {
     "id": "lcsign-ipa",
@@ -224,8 +215,7 @@ window.IPA_APPS = [
     "icon": "icons/lcsign.png",
     "url": "https://drive.google.com/file/d/1VPJSMA48_uY_2mLsMzA6YwcP7B75OxOi/view?usp=drivesdk",
     "typeLabel": "Công cụ ký IPA",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "locket-full-khung-caption",
@@ -237,8 +227,7 @@ window.IPA_APPS = [
     "url": "https://mega.nz/file/FNQQQDDI#bEZfRFCFBRH4zkVmbCQK7F8yAE_CQaTh2C8xyMoYXO8",
     "filename": "Locket_Full_Khung_Caption_Khung2.ipa",
     "typeLabel": "Mạng xã hội",
-    "date": "2026-12-04",
-    "credit": "Zhengzhin"
+    "date": "2026-12-04"
   },
   {
     "id": "spotify-vitrine-beta13",
@@ -249,8 +238,7 @@ window.IPA_APPS = [
     "icon": "icons/spotify.png",
     "url": "https://drive.google.com/file/d/14JCJ6R-6tmoi6yr1Ki8GcEcx79GqQ8IS/view?usp=drivesdk",
     "typeLabel": "Âm nhạc",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "youtube-21394",
@@ -262,8 +250,7 @@ window.IPA_APPS = [
     "url": "https://mega.nz/file/sMYBRQza#pR3I5iktzsqwb8CLkPqE3RNkw-pvj90G3T2b_MXULNw",
     "filename": "YouTube_21.39.4_1791007099.ipa",
     "typeLabel": "Video",
-    "date": "2026-12-04",
-    "credit": "IOS VN"
+    "date": "2026-12-04"
   },
   {
     "id": "tool-remoteconfig",
@@ -271,7 +258,6 @@ window.IPA_APPS = [
     "category": "Công cụ",
     "version": "3105",
     "description": "Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.",
-    "credit": "Yangjiii",
     "icon": "icons/tool-patch.webp",
     "url": "tools/RemoteConfig.3105",
     "filename": "RemoteConfig.3105",
@@ -284,7 +270,6 @@ window.IPA_APPS = [
     "category": "Công cụ",
     "version": "3105",
     "description": "Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.",
-    "credit": "Yangjiii",
     "icon": "icons/tool-patch.webp",
     "url": "tools/Hypic Pro.3105",
     "filename": "Hypic Pro.3105",
@@ -297,7 +282,6 @@ window.IPA_APPS = [
     "category": "Công cụ",
     "version": "3105",
     "description": "Tệp patch dành cho ứng dụng 3105, được giới thiệu để hỗ trợ sử dụng các tính năng Pro của ứng dụng tương ứng.",
-    "credit": "Yangjiii",
     "icon": "icons/tool-patch.webp",
     "url": "tools/CapcutPro.3105",
     "filename": "CapcutPro.3105",
@@ -316,8 +300,7 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/f28j6ci5fgso7ig/Lin_Chuxue.tendies/file",
     "filename": "Lin_Chuxue.tendies",
     "typeLabel": "Hình nền .tendies",
-    "date": "2026-12-04",
-    "credit": "Denrindz"
+    "date": "2026-12-04"
   },
   {
     "id": "wallpaper-soy-milk-2",
@@ -330,8 +313,7 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/tkgryxyi015vxdi/soy_milk_2.tendies/file",
     "filename": "soy_milk_2.tendies",
     "typeLabel": "Hình nền .tendies",
-    "date": "2026-12-04",
-    "credit": "Denrindz"
+    "date": "2026-12-04"
   },
   {
     "id": "wallpaper-black-notgyro",
@@ -344,8 +326,7 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/6xdwb157lwb7gag/Black_NotGyro.tendies/file",
     "filename": "Black_NotGyro.tendies",
     "typeLabel": "Hình nền .tendies",
-    "date": "2026-12-04",
-    "credit": "Denrindz"
+    "date": "2026-12-04"
   },
   {
     "id": "wallpaper-blue-sky-couple-with-roses",
@@ -358,7 +339,6 @@ window.IPA_APPS = [
     "url": "https://www.mediafire.com/file/26xxl2y75qoq4lj/Blue-Sky-Couple-with-Roses.tendies/file",
     "filename": "Blue-Sky-Couple-with-Roses.tendies",
     "typeLabel": "Hình nền .tendies",
-    "date": "2026-12-04",
-    "credit": "Denrindz"
+    "date": "2026-12-04"
   }
 ];

@@ -260,39 +260,6 @@ select { min-height: 44px; width: 100%; max-width: 100%; border: 1px solid var(-
 .catalog-list:has(.catalog-labels:not([hidden])) { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .catalog-labels { padding: 10px 15px; background: #f4f7fc; border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; font-size: .77rem; font-weight: 650; color: var(--muted); }
 .catalog-labels span:last-child { text-align: right; }
-.source-group-heading {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: clamp(10px, 1.4vw, 15px) clamp(13px, 2.4vw, 22px);
-  border: 1px solid #82b4ff45;
-  border-radius: 14px;
-  background: radial-gradient(ellipse at 88% -30%, #4d8ddba6, transparent 63%), linear-gradient(109deg, #0c1b33, #163761 76%, #1b4c83);
-  color: #f2f7ff;
-  box-shadow: 0 6px 18px #102a5121;
-}
-.source-group-heading::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  inset: -51px -22px auto auto;
-  width: clamp(130px, 25%, 255px);
-  height: 132px;
-  border: 1px solid #a0cbff32;
-  border-radius: 50%;
-  box-shadow: 0 0 0 17px #a0cbff10, 0 0 0 34px #a0cbff0c;
-  transform: rotate(-21deg);
-}
-.source-group-title { min-width: 0; }
-.source-group-title > span { display: block; margin-bottom: 2px; color: #bedaff; font-size: .71rem; font-weight: 520; letter-spacing: .045em; }
-.source-group-title :is(h2, h3) { margin: 0; font-size: clamp(1rem, 1.9vw, 1.34rem); letter-spacing: -.025em; overflow-wrap: anywhere; }
-.source-group-count { flex: none; padding: 4px 9px; border: 1px solid #bad9ff43; border-radius: 99px; background: #061a33a6; color: #edf5ff; font-size: .74rem; font-variant-numeric: tabular-nums; }
 .app-card { grid-template-areas: "name description updated actions"; min-width: 0; min-height: 76px; padding: 11px 15px; }
 .app-grid:not(.is-gallery, .is-tiled) .app-card + .app-card { border-top: 1px solid var(--line); }
 .app-card-header { grid-area: name; display: flex; align-items: center; min-width: 0; gap: 11px; }
