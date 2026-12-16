@@ -117,6 +117,8 @@
     if (/lcsign/i.test(filename)) version = (filename.match(/(\d+\.\d+-\d+)/) || [])[1] || version;
     if (/^ex[-_]/i.test(filename)) version = version.replace(/-b$/i, '');
     if (/vitrine/i.test(filename)) name = 'Spotify Vitrine';
+    if (/spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
+    if (/facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
     var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Vào nhóm Telegram Share đồ chùa rồi gõ /ipa để lấy file.';
     return {
       id: 'bot-' + slug(filename),
@@ -168,15 +170,103 @@
     return addedApps;
   }
 
+
+  // Chỉ giữ bản mới nhất của mỗi app trên web (không xóa file trong kho bot).
+  function familyOf(app) {
+    var hay = [app.id, app.name, app.filename].join(' ').toLowerCase();
+    if (/3012|3102/.test(hay)) return '3012';
+    if (/^3105|3105 beta|3105-v|3105-2/.test(hay) || app.releaseFamily === '3105') return '3105';
+    if (/filza/.test(hay)) return 'filza';
+    if (/exploit|^bot-ex-|ex-v/.test(hay)) return 'exploit';
+    if (/threads/.test(hay)) return 'threads';
+    if (/youtube music|ytmusic/.test(hay)) return 'youtube-music';
+    if (/youtube/.test(hay)) return 'youtube';
+    if (/spotify|eevee|vitrine/.test(hay)) return 'spotify';
+    if (/xiaophim/.test(hay)) return 'xiaophim';
+    if (/lcsign/.test(hay)) return 'lcsign';
+    if (/gtok|tiktok/.test(hay)) return 'gtok';
+    if (/facebook/.test(hay)) return 'facebook-plus';
+    if (/locket/.test(hay)) return 'locket';
+    if (/gta/.test(hay)) return 'gta-v';
+    if (/\bens\b|ens-/.test(hay)) return 'ens';
+    return app.releaseFamily || slug(app.name);
+  }
+  function versionNums(app) {
+    var src = String(app.version || '');
+    var m = src.match(/\d+(?:\.\d+)*/g);
+    if (!m || src === 'IPA') m = String(app.filename || '').match(/\d+(?:\.\d+)+/g) || String(app.filename || '').match(/v(\d+)/i) && [String(app.filename).match(/v(\d+)/i)[1]];
+    if (!m) return [0];
+    // Lấy cụm phiên bản lớn nhất (vd Spotify 9.2.6, Locket V21).
+    var best = [0];
+    m.forEach(function (x) { var n = x.split('.').map(Number); if (compareNums(n, best) > 0) best = n; });
+    return best;
+  }
+  function compareNums(a, b) {
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var d = (a[i] || 0) - (b[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function variantBonus(app) {
+    var hay = [app.name, app.filename].join(' ').toLowerCase();
+    var bonus = 0;
+    if (/no plugins/.test(hay)) bonus -= 2;       // Threads bản có plugin đầy đủ hơn
+    if (/-d\.ipa|bản lớn/.test(hay)) bonus -= 1;  // Filza bản thường gọn hơn bản lớn cùng phiên bản
+    if (/beta/.test(hay)) bonus -= 0.5;
+    return bonus;
+  }
+  function keepLatestOnly(apps) {
+    var groups = {};
+    apps.forEach(function (a) { var f = familyOf(a); (groups[f] = groups[f] || []).push(a); });
+    var hidden = [];
+    Object.keys(groups).forEach(function (f) {
+      var list = groups[f];
+      if (list.length < 2) return;
+      list.sort(function (a, b) {
+        var d = compareNums(versionNums(b), versionNums(a));
+        if (d) return d;
+        d = variantBonus(b) - variantBonus(a);
+        if (d) return d;
+        d = String(b.date || '').localeCompare(String(a.date || ''));
+        if (d) return d;
+        return (b.botFile ? 1 : 0) - (a.botFile ? 1 : 0);
+      });
+      var winner = list[0];
+      list.slice(1).forEach(function (old) {
+        hidden.push(old);
+        // Gộp ghi chú hữu ích của bản cũ vào bản mới nhất.
+        var note = String(old.description || '').trim();
+        if ((old.botFile || note.indexOf('📝') !== -1) && note && String(winner.description || '').indexOf(note.slice(0, 40)) === -1) {
+          winner.description = (winner.description ? winner.description + '\n' : '') + note;
+          winner.hasNote = winner.hasNote || old.hasNote;
+        }
+      });
+    });
+    var hiddenSet = {};
+    hidden.forEach(function (a) { hiddenSet[a.id] = a; });
+    for (var i = apps.length - 1; i >= 0; i--) if (hiddenSet[apps[i].id]) apps.splice(i, 1);
+    window.ZZ_WEB_HIDDEN_OLD = hidden.map(function (a) { return { id: a.id, name: a.name, version: a.version, filename: a.filename || '' }; });
+    return hidden;
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
   // Trang kho-ipa.html: thêm thẻ cùng kiểu public-catalog-card vào danh mục chính.
-  function renderCatalogPage(addedApps) {
+  function renderCatalogPage(addedApps, hiddenApps) {
     var list = document.querySelector('.public-catalog-list');
     if (!list || !addedApps.length) return;
+    (hiddenApps || []).forEach(function (old) {
+      list.querySelectorAll('a').forEach(function (a) {
+        var href = a.getAttribute('href') || '';
+        if (href.indexOf('app=' + old.id) !== -1 || href.indexOf('ung-dung/' + old.id + '.html') !== -1) {
+          var li = a.closest('li'); if (li) li.remove();
+        }
+      });
+    });
     var seen = {};
     list.querySelectorAll('a').forEach(function (a) { seen[a.getAttribute('href')] = true; });
     addedApps.forEach(function (app) {
@@ -193,9 +283,15 @@
     });
   }
   // Danh sách dự phòng trong trang chủ cũng có các file mới.
-  function renderOffline(addedApps) {
+  function renderOffline(addedApps, hiddenApps) {
     var list = document.querySelector('.offline-library');
     if (!list) return;
+    (hiddenApps || []).forEach(function (old) {
+      list.querySelectorAll('li').forEach(function (li) {
+        var h = li.querySelector('h3'), sm = li.querySelector('.small');
+        if (h && sm && h.textContent.trim() === old.name && sm.textContent.trim() === String(old.version)) li.remove();
+      });
+    });
     addedApps.forEach(function (app) {
       var li = document.createElement('li');
       var link = GROUP_URL
@@ -212,8 +308,13 @@
     .then(function (data) {
       var items = data && Array.isArray(data.ipa) ? data.ipa : [];
       var added = merge(items);
-      renderCatalogPage(added);
-      renderOffline(added);
+      var hidden = keepLatestOnly(window.IPA_APPS);
+      var hiddenIds = {};
+      hidden.forEach(function (a) { hiddenIds[a.id] = true; });
+      added = added.filter(function (a) { return !hiddenIds[a.id]; });
+      if (window.ZZ_BOT_IPA_STATS) window.ZZ_BOT_IPA_STATS.hiddenOld = hidden.length;
+      renderCatalogPage(added, hidden);
+      renderOffline(added, hidden);
       return window.ZZ_BOT_IPA_STATS;
     })
     .catch(function () { return null; });
