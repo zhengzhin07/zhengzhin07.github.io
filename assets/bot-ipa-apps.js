@@ -33,7 +33,9 @@
     // DeChe = Đế Chế Rebuild 1, icon.png trong repo chính thức iOSVNNews/DeChe-iOS.
     deche: 'https://raw.githubusercontent.com/iOSVNNews/DeChe-iOS/main/icon.png',
     // Exploit (áp dụng patch 3105), ảnh icon thật từ trang IPA NSMOD (IPA EXPLOIT V2.1).
-    exploit: 'https://nsmod.github.io/images/ipa/EXPLOIT.jpg'
+    exploit: 'https://nsmod.github.io/images/ipa/EXPLOIT.jpg',
+    // TruyenMU: James chốt lấy logo Manchester United làm icon, logo thật từ Premier League CDN.
+    manutd: 'https://resources.premierleague.com/premierleague/badges/t1.png'
   };
 
   // Nhận diện app theo tên file: tên gọn, icon thật, danh mục, họ phiên bản.
@@ -58,7 +60,7 @@
     [/meitu/i, { name: 'Meitu', icon: ICONS.meitu, typeLabel: 'Ứng dụng ảnh' }],
     [/soundcloud/i, { name: 'SoundCloud', icon: ICONS.soundcloud, typeLabel: 'Âm nhạc' }],
     [/threads/i, { name: 'Threads', icon: ICONS.threads, typeLabel: 'Mạng xã hội', family: 'threads' }],
-    [/truyenmu/i, { name: 'TruyenMU', icon: 'icons/tool-patch.webp', typeLabel: 'Đọc truyện' }],
+    [/truyenmu/i, { name: 'TruyenMU', icon: ICONS.manutd, typeLabel: 'Đọc truyện' }],
     [/wink/i, { name: 'Wink', icon: ICONS.wink, typeLabel: 'Chỉnh sửa video' }],
     [/wqfiles/i, { name: 'WQFiles', icon: ICONS.wqfiles, typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
     [/xiaophim/i, { name: 'XiaoPhim', icon: 'icons/xiaophim.png', typeLabel: 'Xem phim', family: 'xiaophim' }],
