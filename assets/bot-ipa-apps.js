@@ -1,7 +1,7 @@
 // Gộp kho IPA của bot Emilia-chan vào chính thư viện web (window.IPA_APPS),
 // để mỗi file trong bot thành một thẻ ứng dụng giống các IPA sẵn có trên web:
 // cùng icon, tên, danh mục/phiên bản, tìm kiếm/lọc và trang chi tiết (?app=...#library).
-// Gói 2 chợ IPA: sao/lượt tải/yêu thích/đánh giá + Nổi bật/Mới cập nhật/Thành viên tích cực
+// Gói 2 chợ IPA: sao/lượt tải/yêu thích/đánh giá + Nổi bật
 // từ API công khai (field mới có thể chưa có: fallback 0, không hiện sao, tự hiện khi API có dữ liệu).
 // Không giveaway, không nút mở bot/Mini App ngoài luồng tải vào nhóm.
 // Nút tải của thẻ IPA mới dẫn vào nhóm Telegram Share đồ chùa (vào nhóm gõ /ipa).
@@ -411,11 +411,6 @@
       '.zz-rail-card small{color:var(--muted,#4b5d76);font-size:.76rem;line-height:1.35;overflow-wrap:anywhere}',
       '.zz-card-stats{color:var(--muted,#4b5d76);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}',
       '.app-card .zz-card-stats{margin-top:6px}',
-      '.zz-profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:9px;margin:0;padding:0;list-style:none}',
-      '.zz-profile{display:flex;align-items:center;gap:11px;min-width:0;padding:11px;border:1px solid var(--line,#dce5f0);border-radius:14px;background:var(--lift,#f0f5ff)}',
-      '.zz-avatar{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--accent,#1b51ac),#7c5cd6);color:#fff;font-weight:750;font-size:1.05rem}',
-      '.zz-profile div{min-width:0}.zz-profile strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.zz-profile small{display:block;color:var(--muted,#4b5d76);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}',
       '.zz-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:4px 0 10px}',
       '.zz-detail-stats>div{padding:9px 11px;border:1px solid var(--line,#dce5f0);border-radius:11px;background:var(--surface,#fff);min-width:0}',
       '.zz-detail-stats b{display:block;font-size:1rem;overflow-wrap:anywhere}',
@@ -426,7 +421,7 @@
       '.zz-reviews .zz-stars{color:#e8a100;letter-spacing:1px}',
       '.zz-reviews time{color:var(--muted,#4b5d76);font-size:.74rem}',
       '.zz-reviews p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}',
-      '@media(max-width:560px){.zz-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.zz-profiles{grid-template-columns:1fr}.zz-detail-stats b{font-size:.92rem}}'
+      '@media(max-width:560px){.zz-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.zz-detail-stats b{font-size:.92rem}}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -442,7 +437,7 @@
     (app.market && app.market.reviews || []).forEach(function (r) { t = Math.max(t, Date.parse(r.at) || 0); });
     return t || Date.parse(app.date) || 0;
   }
-  function renderMarketSections(profiles) {
+  function renderMarketSections() {
     var root = document.getElementById('zz-market');
     if (!root) return;
     injectMarketStyles();
@@ -456,7 +451,6 @@
     var recent = []; if (false) apps.slice().sort(function (a, b) {
       return recentTime(b) - recentTime(a) || b.market.downloads - a.market.downloads || String(a.name).localeCompare(String(b.name), 'vi');
     }).slice(0, 8);
-    var cleanProfiles = (Array.isArray(profiles) ? profiles : []).filter(function (p) { return p && p.name; }).slice(0, 12);
     function fill(key, html, show) {
       var block = root.querySelector('[data-zz-block="' + key + '"]');
       if (!block) return false;
@@ -467,13 +461,6 @@
     var any = false;
     any = fill('featured', featured.map(railCard).join(''), featured.length > 0) || any;
     any = fill('recent', recent.map(railCard).join(''), recent.length > 0) || any;
-    any = fill('profiles', cleanProfiles.map(function (p) {
-      var name = String(p.name).slice(0, 60);
-      var meta = [p.tier ? String(p.tier).slice(0, 60) : '', p.level ? 'Lv ' + Math.round(num(p.level)) : '',
-        (p.total != null ? Math.round(num(p.total)).toLocaleString('vi-VN') + ' điểm' : '')].filter(Boolean).join(' · ');
-      return '<li class="zz-profile"><span class="zz-avatar" aria-hidden="true">' + esc(name.trim().charAt(0).toUpperCase() || '?') + '</span>' +
-        '<div><strong>' + esc(name) + '</strong>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</div></li>';
-    }).join(''), cleanProfiles.length > 0) || any;
     root.hidden = !any;
   }
   function enhanceCards() {
@@ -587,9 +574,8 @@
       })();
       renderCatalogPage(added, hidden);
       renderOffline(added, hidden);
-      var profiles = data && Array.isArray(data.profiles) ? data.profiles : [];
-      window.ZZ_MARKET = { profiles: profiles, stats: (data && data.stats) || null };
-      renderMarketSections(profiles);
+      window.ZZ_MARKET = { stats: (data && data.stats) || null };
+      renderMarketSections();
       observeMarket();
       return window.ZZ_BOT_IPA_STATS;
     })

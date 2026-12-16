@@ -1,5 +1,5 @@
 // Hệ sinh thái Emilia-chan trên web: đi đôi bot/Mini App (thống kê, yêu thích nhiều,
-// hồ sơ thành viên, sắp xếp chợ IPA). Dữ liệu thật từ
+// sắp xếp chợ IPA). Dữ liệu thật từ
 // API công khai qua window.ZZ_BOT_IPA_READY (cache 5 phút, tiết kiệm KV).
 (function () {
   'use strict';
@@ -38,7 +38,6 @@
     eco.innerHTML =
       '<div class="zz-stats" data-zz-stats aria-label="Thống kê kho và cộng đồng">' +
       '<div class="zz-stat"><b data-zz-stat="ipa">…</b><span>File IPA trong kho</span></div>' +
-      '<div class="zz-stat"><b data-zz-stat="members">…</b><span>Thành viên tích cực</span></div>' +
       '<div class="zz-stat"><b data-zz-stat="downloads">…</b><span>Lượt tải qua bot</span></div>' +
       '<div class="zz-stat"><b data-zz-stat="ratings">…</b><span>Đánh giá từ thành viên</span></div></div>' +
       '<p class="zz-sub" style="margin:0">Mở Thư viện để xem toàn bộ app, đánh giá và lượt tải 🌸</p>';
@@ -47,11 +46,11 @@
   }
   function renderEco() {
     var eco = document.getElementById('zz-eco'); if (!eco) return;
-    var list = apps(), profiles = (window.ZZ_MARKET && window.ZZ_MARKET.profiles) || [];
+    var list = apps();
     var downloads = 0, ratings = 0;
     list.forEach(function (a) { downloads += num(a.market.downloads); ratings += num(a.market.ratingCount); });
     var set = function (k, v) { var el = eco.querySelector('[data-zz-stat="' + k + '"]'); if (el) el.textContent = v; };
-    set('ipa', fmt(list.length)); set('members', fmt(profiles.length));
+    set('ipa', fmt(list.length));
     set('downloads', fmt(downloads)); set('ratings', fmt(ratings));
     var fav = list.filter(function (a) { return num(a.market.favorites) > 0; })
       .sort(function (a, b) { return num(b.market.favorites) - num(a.market.favorites) || num(b.market.downloads) - num(a.market.downloads); })
@@ -63,53 +62,6 @@
       host.innerHTML = fav.length ? fav.map(railCard).join('')
         : '<div class="zz-empty">Chưa có app nào được thả tim. Vào Mini App trong nhóm, mở một app và bấm yêu thích để app hiện ở đây nhé 🌸</div>';
     }
-  }
-  // Hồ sơ thành viên: bấm thẻ thành viên tích cực mở hồ sơ công khai.
-  function profileModal() {
-    var profiles = (window.ZZ_MARKET && window.ZZ_MARKET.profiles) || [];
-    document.querySelectorAll('.zz-profile').forEach(function (el, i) {
-      if (el.dataset.zzBound) return; el.dataset.zzBound = '1';
-      el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
-      el.setAttribute('aria-label', 'Xem hồ sơ ' + ((profiles[i] && profiles[i].name) || 'thành viên'));
-      var open = function () { showProfile(profiles[i]); };
-      el.addEventListener('click', open);
-      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-    });
-  }
-  function showProfile(p) {
-    if (!p) return;
-    var old = document.getElementById('zz-profile-modal'); if (old) old.remove();
-    var reviews = [];
-    apps().forEach(function (a) {
-      (a.market.reviews || []).forEach(function (r) {
-        if (String(r.name).trim().toLowerCase() === String(p.name).trim().toLowerCase())
-          reviews.push({ app: a.name, stars: r.stars, text: r.text });
-      });
-    });
-    var dlg = document.createElement('dialog');
-    dlg.className = 'zz-modal'; dlg.id = 'zz-profile-modal';
-    dlg.setAttribute('aria-label', 'Hồ sơ ' + p.name);
-    var rows = [
-      ['Cảnh giới', p.tier || '—'], ['Level', p.level ? 'Lv ' + Math.round(num(p.level)) : '—'],
-      ['Điểm tương tác', fmt(p.total) + ' điểm']
-    ];
-    if (p.streak != null) rows.push(['Chuỗi điểm danh', fmt(p.streak) + ' ngày']);
-    if (p.downloads != null) rows.push(['App đã tải', fmt(p.downloads)]);
-    dlg.innerHTML =
-      '<div class="zz-modal-head"><span class="zz-avatar" aria-hidden="true">' + esc(String(p.name).trim().charAt(0).toUpperCase() || '?') + '</span>' +
-      '<h3>' + esc(p.name) + '</h3><div>Thành viên Share đồ chùa 🌸</div></div>' +
-      '<div class="zz-modal-body">' + rows.map(function (r) {
-        return '<div class="zz-row"><span>' + esc(r[0]) + '</span><strong>' + esc(r[1]) + '</strong></div>';
-      }).join('') +
-      (reviews.length ? '<h4 style="margin:6px 0 0">Đánh giá đã viết</h4>' + reviews.slice(0, 5).map(function (r) {
-        return '<div class="zz-row"><span>' + esc(r.app) + '</span><strong>' + '★'.repeat(Math.max(0, Math.min(5, Math.round(num(r.stars))))) + '</strong></div>' +
-          (r.text ? '<p style="margin:0;color:var(--muted,#4b5d76);overflow-wrap:anywhere">' + esc(r.text) + '</p>' : '');
-      }).join('') : '<p style="margin:0;color:var(--muted,#4b5d76)">Chưa có đánh giá công khai.</p>') +
-      '<button class="zz-modal-close" type="button">Đóng</button></div>';
-    document.body.appendChild(dlg);
-    dlg.querySelector('.zz-modal-close').addEventListener('click', function () { dlg.close(); });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   // Sắp xếp chợ IPA: nổi bật / sao / lượt tải / yêu thích (thêm vào select sẵn có).
   function enhanceSort() {
@@ -141,7 +93,7 @@
     }, true);
   }
   function animations(){
-    var els=document.querySelectorAll('.zz-market-block,.zz-stat,.zz-rail-card,.zz-profile,.app-card,.public-catalog-card,.surface-panel,.feature-slide');
+    var els=document.querySelectorAll('.zz-market-block,.zz-stat,.zz-rail-card,.app-card,.public-catalog-card,.surface-panel,.feature-slide');
     els.forEach(function(el,i){ if(!el.classList.contains('zz-reveal')){el.classList.add('zz-reveal'); el.style.setProperty('--zz-d', Math.min(i%8,7)*45+'ms');}});
     if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('zz-in')});return;}
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('zz-in');io.unobserve(e.target);}})},{threshold:.08,rootMargin:'0px 0px -4% 0px'});
@@ -150,12 +102,8 @@
   function init() { animations();
     buildSkeleton(); enhanceSort();
     var ready = window.ZZ_BOT_IPA_READY;
-    var done = function () { renderEco(); profileModal(); enhanceSort(); animations(); };
+    var done = function () { renderEco(); enhanceSort(); animations(); };
     if (ready && ready.then) ready.then(done).catch(done); else done();
-    // Thẻ thành viên render sau khi API về: gắn modal khi xuất hiện.
-    var mo = new MutationObserver(function () { profileModal(); });
-    if (document.body) mo.observe(document.body, { childList: true, subtree: true });
-    setTimeout(function () { mo.disconnect(); }, 30000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
