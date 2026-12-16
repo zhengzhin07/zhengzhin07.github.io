@@ -1,5 +1,5 @@
 // Hệ sinh thái Emilia-chan trên web: đi đôi bot/Mini App (thống kê, yêu thích nhiều,
-// giới thiệu tính năng bot, hồ sơ thành viên, sắp xếp chợ IPA). Dữ liệu thật từ
+// hồ sơ thành viên, sắp xếp chợ IPA). Dữ liệu thật từ
 // API công khai qua window.ZZ_BOT_IPA_READY (cache 5 phút, tiết kiệm KV).
 (function () {
   'use strict';
@@ -29,16 +29,6 @@
       '<small>' + esc(app.typeLabel || 'Ứng dụng iOS') + ' · ' + esc(app.version || 'IPA') + '</small>' +
       '<small class="zz-card-stats">' + esc(statsText(app)) + '</small></a>';
   }
-  var FEATURES = [
-    ['📦', 'Kho IPA', 'Hàng chục file IPA kèm ghi chú, bản mới nhất luôn được cập nhật. Gõ <code>/ipa</code> trong nhóm để lấy file.'],
-    ['🐉', 'Rank tu tiên', 'Tương tác trong nhóm để lên level, đột phá cảnh giới từ Luyện Khí tới Đại Thừa, thẻ rank avatar thật.'],
-    ['🌸', 'Điểm danh', 'Điểm danh mỗi ngày nhận điểm, giữ chuỗi liên tục nhận thưởng mốc 7/14/30 ngày kèm thẻ ảnh.'],
-    ['🎁', 'Giveaway', 'Tham gia quay tên trúng thưởng ngay trong nhóm và Mini App, admin quay thưởng công khai.'],
-    ['🌙', 'AFK', 'Gõ <code>/afk</code> kèm lý do, ai reply hay mention thì Emilia-chan trả lời thay, về báo vắng bao lâu.'],
-    ['🎬', 'Tải TikTok', 'Gửi link TikTok vào nhóm, bot tải video về cho mọi thành viên, nhiều nguồn dự phòng.'],
-    ['🛡️', 'Quản trị nhóm', 'Từ cấm, từ khóa, lời chào, report, cảnh cáo, danh sách ban — admin tự thiết lập ngay trong bot.'],
-    ['📱', 'Mini App', 'Kho IPA, chợ đánh giá, rank, điểm danh và giveaway ngay trong Telegram, nền Emilia tuyết.']
-  ];
   function buildSkeleton() {
     var market = document.getElementById('zz-market');
     if (!market || document.getElementById('zz-eco')) return null;
@@ -53,11 +43,7 @@
       '<div class="zz-stat"><b data-zz-stat="ratings">…</b><span>Đánh giá từ thành viên</span></div></div>' +
       '<div><h2>❤ Yêu thích nhiều</h2><p class="zz-sub">App được thành viên thả tim nhiều nhất trong chợ IPA.</p>' +
       '<div class="zz-skeleton" data-zz-fav aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>' +
-      '<div><h2>🌸 Emilia-chan làm được gì?</h2><p class="zz-sub">Bot, Mini App và web đi đôi nhau — dữ liệu đồng bộ thật từ nhóm Share đồ chùa.</p>' +
-      '<div class="zz-features">' + FEATURES.map(function (f) {
-        return '<article class="zz-feature"><div class="zz-ic" aria-hidden="true">' + f[0] + '</div><h3>' + esc(f[1]) + '</h3><p>' + f[2] + '</p></article>';
-      }).join('') + '</div>' +
-      '<p style="margin:14px 0 0"><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p></div>';
+      '<p style="margin:14px 0 0"><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p>';
     market.parentNode.insertBefore(eco, market.nextSibling);
     return eco;
   }
