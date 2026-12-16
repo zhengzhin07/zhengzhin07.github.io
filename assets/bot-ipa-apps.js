@@ -23,7 +23,13 @@
     zalo: MZ + 'Purple221/v4/ce/1d/00/ce1d00b5-9fd4-06a6-bfb7-ac089d0bccac/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg',
     facebook: MZ + 'Purple211/v4/83/d8/26/83d8260a-7349-bcca-6980-52a13154f51d/Icon-Production-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg',
     wink: MZ + 'Purple211/v4/87/a5/10/87a51081-5ae3-7636-ec79-c2a926476435/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg',
-    meitu: MZ + 'Purple221/v4/17/21/21/172121ba-7195-4e07-3e44-ee457cc0a61d/AppIcon-0-0-1x_U007emarketing-0-9-0-85-220.png/512x512bb.jpg'
+    meitu: MZ + 'Purple221/v4/17/21/21/172121ba-7195-4e07-3e44-ee457cc0a61d/AppIcon-0-0-1x_U007emarketing-0-9-0-85-220.png/512x512bb.jpg',
+    // Icon thật từ repo chính thức / nguồn AltStore của từng app (không dùng icon chung).
+    filza: 'https://static.appdb.to/images/cydia-1900000088-icon.png',
+    gestaltx: 'https://raw.githubusercontent.com/huami1314/GestaltX/main/GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png',
+    ireloc: 'https://raw.githubusercontent.com/copymuse/iReloc/main/docs/icon.png',
+    m7c10: 'https://raw.githubusercontent.com/iOSVNNews/M7C10/main/icons/AppIcon1024.png',
+    wqfiles: 'https://raw.githubusercontent.com/kolbicz/WQFiles/main/icons/AppIcon1024.png'
   };
 
   // Nhận diện app theo tên file: tên gọn, icon thật, danh mục, họ phiên bản.
@@ -37,20 +43,20 @@
     [/eeveespotify|spotify/i, { name: 'Spotify', icon: 'icons/spotify.png', typeLabel: 'Âm nhạc', family: 'spotify' }],
     [/^exploit|^ex[-_]/i, { name: 'Exploit', icon: 'icons/tool-patch.webp', typeLabel: 'Ứng dụng iOS' }],
     [/facebook/i, { name: 'Facebook Plus', icon: 'icons/facebook-plus.webp', typeLabel: 'Mạng xã hội', family: 'facebook-plus' }],
-    [/filza/i, { name: 'FilzaEscaped', icon: 'icons/tool-patch.webp', typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
-    [/gestalt/i, { name: 'GestaltX', icon: 'icons/tool-patch.webp', typeLabel: 'Tùy chỉnh iOS' }],
+    [/filza/i, { name: 'FilzaEscaped', icon: ICONS.filza, typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
+    [/gestalt/i, { name: 'GestaltX', icon: ICONS.gestaltx, typeLabel: 'Tùy chỉnh iOS' }],
     [/gta/i, { name: 'GTA V RP VN', icon: 'icons/gta-v.webp', typeLabel: 'Trò chơi', category: 'Games' }],
     [/gtok/i, { name: 'TikTok (gtok)', icon: 'icons/gtok.webp', typeLabel: 'Mạng xã hội', family: 'gtok' }],
-    [/ireloc/i, { name: 'iReloc', icon: 'icons/tool-patch.webp', typeLabel: 'Fake vị trí' }],
+    [/ireloc/i, { name: 'iReloc', icon: ICONS.ireloc, typeLabel: 'Fake vị trí' }],
     [/lcsign/i, { name: 'LCSign', icon: 'icons/lcsign.png', typeLabel: 'Công cụ ký IPA', family: 'lcsign' }],
     [/locket/i, { name: 'Locket', icon: 'icons/locket.webp', typeLabel: 'Mạng xã hội', family: 'locket' }],
-    [/^m7c10/i, { name: 'M7C10', icon: 'icons/tool-patch.webp', typeLabel: 'Ứng dụng iOS' }],
+    [/^m7c10/i, { name: 'M7C10', icon: ICONS.m7c10, typeLabel: 'Ứng dụng iOS' }],
     [/meitu/i, { name: 'Meitu', icon: ICONS.meitu, typeLabel: 'Ứng dụng ảnh' }],
     [/soundcloud/i, { name: 'SoundCloud', icon: ICONS.soundcloud, typeLabel: 'Âm nhạc' }],
     [/threads/i, { name: 'Threads', icon: ICONS.threads, typeLabel: 'Mạng xã hội', family: 'threads' }],
     [/truyenmu/i, { name: 'TruyenMU', icon: 'icons/tool-patch.webp', typeLabel: 'Đọc truyện' }],
     [/wink/i, { name: 'Wink', icon: ICONS.wink, typeLabel: 'Chỉnh sửa video' }],
-    [/wqfiles/i, { name: 'WQFiles', icon: 'icons/tool-patch.webp', typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
+    [/wqfiles/i, { name: 'WQFiles', icon: ICONS.wqfiles, typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
     [/xiaophim/i, { name: 'XiaoPhim', icon: 'icons/xiaophim.png', typeLabel: 'Xem phim', family: 'xiaophim' }],
     [/ytmusic/i, { name: 'YouTube Music', icon: 'icons/youtube-music.jpg', typeLabel: 'Âm nhạc', family: 'youtube-music' }],
     [/youtube/i, { name: 'YouTube', icon: 'icons/youtube.webp', typeLabel: 'Video', family: 'youtube' }],
