@@ -66,7 +66,6 @@ const sorts = {
   old: [...apps].sort((a, b) => a.time - b.time),
   name: [...apps].sort((a, b) => a.name.localeCompare(b.name, 'vi'))
 };
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 const fallbackIcon = 'assets/favicon.svg';
 const groupCounts = new Map();
 for (const app of apps) {
@@ -215,7 +214,6 @@ function appCard(app) {
       <div><h3>${escapeText(app.name)}${isNew ? '<span class="new-label">MỚI</span>' : ''}</h3><span class="app-meta">${escapeText([(app.botFile ? app.typeLabel : categoryLabels[app.group]), app.version, app.hasNote ? '📝' : ''].filter(Boolean).join(' · '))}</span></div>
     </div>
     ${app.description ? `<p>${escapeText(app.botFile ? String(app.description).replace(/\s+/g,' ').slice(0,180) : app.description)}</p>` : ''}
-    ${app.time ? `<time class="app-updated" datetime="${escapeText(app.date)}">${dateFormat.format(app.time)}</time>` : ''}
     <div class="card-actions">
       <a class="text-link app-open" ${appLink(app)} aria-label="Chi tiết ${escapeText(app.name)}">Chi tiết ${icon('arrow')}</a>
       <div class="card-action-buttons">
@@ -540,7 +538,7 @@ function setDetailPage(app) {
   const related = newestFirst.filter(item => item.group === app.group && !releases.includes(item));
   const suggestions = [...related.filter(item => item.typeLabel === app.typeLabel), ...related.filter(item => item.typeLabel !== app.typeLabel)].slice(0, 4);
   const fields = [
-    ['Phiên bản', app.version], ['Cập nhật', app.time ? dateFormat.format(app.time) : ''],
+    ['Phiên bản', app.version],
     ['Loại tệp', app.typeLabel || categoryLabels[app.group]]
   ].filter(([, value]) => value);
   const download = downloadAttributes(app);
@@ -575,8 +573,8 @@ function setDetailPage(app) {
             ${languagePack ? `<a class="button button-outline" href="${escapeText(languagePack)}" target="_blank" rel="noopener noreferrer">Tải tiếng Việt ${icon('arrow-down')}</a>` : ''}
             ${gameData ? `<a class="button button-outline" href="${escapeText(gameData)}" target="_blank" rel="noopener noreferrer">Tải data game ${icon('arrow-down')}</a>` : ''}
           </div>` : ''}</section>` : ''}
-        ${releases.some(release => release.version || release.time) ? `<section class="detail-section surface-panel"><h2>Phiên bản trong kho</h2><ul class="detail-releases">${releases.map(release => {
-          const content = `<span><strong>${escapeText(release.version || release.name)}</strong>${release.time ? `<time datetime="${escapeText(release.date)}">${dateFormat.format(release.time)}</time>` : ''}</span>`;
+        ${releases.some(release => release.version) ? `<section class="detail-section surface-panel"><h2>Phiên bản trong kho</h2><ul class="detail-releases">${releases.map(release => {
+          const content = `<span><strong>${escapeText(release.version || release.name)}</strong></span>`;
           return release === app ? `<li aria-current="true">${content}<small>Đang xem</small></li>` : `<li><a ${appLink(release)} aria-label="Mở phiên bản ${escapeText(release.version || release.name)}">${content}${icon('arrow')}</a></li>`;
         }).join('')}</ul></section>` : ''}
       </aside>
