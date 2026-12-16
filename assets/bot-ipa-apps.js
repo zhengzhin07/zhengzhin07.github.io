@@ -29,7 +29,11 @@
     gestaltx: 'https://raw.githubusercontent.com/huami1314/GestaltX/main/GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png',
     ireloc: 'https://raw.githubusercontent.com/copymuse/iReloc/main/docs/icon.png',
     m7c10: 'https://raw.githubusercontent.com/iOSVNNews/M7C10/main/icons/AppIcon1024.png',
-    wqfiles: 'https://raw.githubusercontent.com/kolbicz/WQFiles/main/icons/AppIcon1024.png'
+    wqfiles: 'https://raw.githubusercontent.com/kolbicz/WQFiles/main/icons/AppIcon1024.png',
+    // DeChe = Đế Chế Rebuild 1, icon.png trong repo chính thức iOSVNNews/DeChe-iOS.
+    deche: 'https://raw.githubusercontent.com/iOSVNNews/DeChe-iOS/main/icon.png',
+    // Exploit (áp dụng patch 3105), ảnh icon thật từ trang IPA NSMOD (IPA EXPLOIT V2.1).
+    exploit: 'https://nsmod.github.io/images/ipa/EXPLOIT.jpg'
   };
 
   // Nhận diện app theo tên file: tên gọn, icon thật, danh mục, họ phiên bản.
@@ -38,10 +42,10 @@
     [/^3105/i, { name: '3105', icon: 'icons/3105-fox.png', typeLabel: 'Ứng dụng iOS', family: '3105' }],
     [/beegram/i, { name: 'Beegram', icon: ICONS.instagram, typeLabel: 'Mạng xã hội' }],
     [/dazz/i, { name: 'Dazz Cam', icon: ICONS.dazz, typeLabel: 'Ứng dụng ảnh' }],
-    [/^deche/i, { name: 'Đế Chế Rebuild 1', icon: 'icons/deche.png', typeLabel: 'Trò chơi', category: 'Games' }],
+    [/^deche/i, { name: 'Đế Chế Rebuild 1', icon: ICONS.deche, typeLabel: 'Trò chơi', category: 'Games' }],
     [/^ens/i, { name: 'Ens', icon: 'icons/ens.jpg', typeLabel: 'Hình nền động' }],
     [/eeveespotify|spotify/i, { name: 'Spotify', icon: 'icons/spotify.png', typeLabel: 'Âm nhạc', family: 'spotify' }],
-    [/^exploit|^ex[-_]/i, { name: 'Exploit', icon: 'icons/exploit.jpg', typeLabel: 'Áp dụng patch 3105', category: 'Công cụ' }],
+    [/^exploit|^ex[-_]/i, { name: 'Exploit', icon: ICONS.exploit, typeLabel: 'Áp dụng patch 3105', category: 'Công cụ' }],
     [/facebook/i, { name: 'Facebook Plus', icon: 'icons/facebook-plus.webp', typeLabel: 'Mạng xã hội', family: 'facebook-plus' }],
     [/filza/i, { name: 'FilzaEscaped', icon: ICONS.filza, typeLabel: 'Quản lý tệp', category: 'Công cụ' }],
     [/gestalt/i, { name: 'GestaltX', icon: ICONS.gestaltx, typeLabel: 'Tùy chỉnh iOS' }],
