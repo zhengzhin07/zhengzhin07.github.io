@@ -555,7 +555,7 @@
   // KV bot gần hết quota ngày: chỉ fetch bootstrap 1 lần, cache sessionStorage 5 phút
   // (không gọi API lặp cho từng thẻ/chi tiết; lỗi mạng thì dùng bản cache cũ nếu có).
   function loadBootstrap() {
-    var KEY = 'zz-public-bootstrap-v1', TTL = 5 * 60 * 1000, cached = null;
+    var KEY = "zz-public-bootstrap-v2", TTL = 60 * 1000, cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (cached && cached.data && Date.now() - cached.at < TTL) return Promise.resolve(cached.data);
     return fetch(API, { headers: { accept: 'application/json' } })
