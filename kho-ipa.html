@@ -19,14 +19,42 @@
   <link rel="stylesheet" href="assets/catalog-pages.css?v=library-20261212">
   <link rel="stylesheet" href="assets/presentation.css?v=scroll-20261207">
   <link rel="stylesheet" href="assets/glass.css?v=library-20261212">
+  <link rel="stylesheet" href="assets/emilia-sync.css?v=emilia-20261216">
+  <script defer src="assets/emilia-sync.js?v=emilia-20261216"></script>
   <script defer src="assets/motion.js?v=reveal-20261207"></script>
 </head>
 <body>
   <header class="site-header"><div class="shell public-catalog-header">
     <a class="brand" href="./"><img class="brand-avatar" src="assets/brand-avatar.webp" width="32" height="32" alt="">ZhengzhinDev</a>
+    <a class="text-link" href="#emilia">Emilia-chan</a>
     <a class="text-link" href="./#library">Mở thư viện</a>
   </div></header>
   <main class="shell public-catalog">
+    <section class="emilia-sync" id="emilia" aria-labelledby="emilia-kho-title" data-emilia-sync data-limit="0">
+      <div class="emilia-card">
+        <div class="emilia-head">
+          <img class="emilia-avatar" src="assets/intro-background.webp" width="64" height="64" alt="Emilia-chan anime">
+          <div class="emilia-head-text">
+            <p class="emilia-eyebrow">Share đồ chùa · Zhengzhin</p>
+            <h2 id="emilia-kho-title">Emilia-chan &amp; kho IPA đồng bộ 🌸</h2>
+            <p>Emilia-chan là trợ lý anime của nhóm <strong>Share đồ chùa</strong>. Danh sách dưới đây đồng bộ trực tiếp từ kho IPA của Emilia-chan — gồm tên file và ghi chú kèm theo — để bạn tra cứu nhanh ngay trên web. Các liên kết tải IPA hiện có của ZhengzhinDev vẫn giữ nguyên.</p>
+            <div class="emilia-meta">
+              <span class="emilia-pill">📦 <strong data-emilia-count>…</strong>&nbsp;IPA trong kho</span>
+              <span class="emilia-pill" data-emilia-updated>Đang đồng bộ…</span>
+            </div>
+          </div>
+        </div>
+        <div class="emilia-search">
+          <label><span aria-hidden="true">🔎</span><input type="search" data-emilia-search placeholder="Tìm IPA theo tên hoặc ghi chú…" aria-label="Tìm IPA trong kho đồng bộ" autocomplete="off"></label>
+          <button class="emilia-retry" type="button" data-emilia-retry hidden>↻ Thử đồng bộ lại</button>
+        </div>
+        <p class="emilia-status" data-emilia-status aria-live="polite">Đang đồng bộ kho IPA từ Emilia-chan… 🌸</p>
+        <ul class="emilia-list" data-emilia-list></ul>
+        <div class="emilia-empty" data-emilia-empty hidden></div>
+      </div>
+    </section>
+
+
     <section class="surface-panel public-catalog-panel">
       <h1>Danh mục IPA cho iPhone và iPad</h1>
       <p>Duyệt danh mục ứng dụng IPA, trò chơi, công cụ iOS và hình nền của ZhengzhinDev.</p>
