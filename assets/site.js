@@ -1,4 +1,6 @@
 'use strict';
+(async () => {
+try { await Promise.race([window.ZZ_BOT_IPA_READY || Promise.resolve(), new Promise(r => setTimeout(r, 3500))]); } catch {}
 
 const $ = selector => document.querySelector(selector);
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -210,9 +212,9 @@ function appCard(app) {
     ${preview ? `<img class="wallpaper-preview" src="${escapeText(preview)}" alt="Xem trước bộ hình nền ${escapeText(app.name)}" loading="lazy" decoding="async" width="400" height="200">` : ''}
     <div class="app-card-header">
       ${appImage(app, 47, 'app-icon')}
-      <div><h3>${escapeText(app.name)}${isNew ? '<span class="new-label">MỚI</span>' : ''}</h3><span class="app-meta">${escapeText([categoryLabels[app.group], app.version].filter(Boolean).join(' · '))}</span></div>
+      <div><h3>${escapeText(app.name)}${isNew ? '<span class="new-label">MỚI</span>' : ''}</h3><span class="app-meta">${escapeText([(app.botFile ? app.typeLabel : categoryLabels[app.group]), app.version, app.hasNote ? '📝' : ''].filter(Boolean).join(' · '))}</span></div>
     </div>
-    ${app.description ? `<p>${escapeText(app.description)}</p>` : ''}
+    ${app.description ? `<p>${escapeText(app.botFile ? String(app.description).replace(/\s+/g,' ').slice(0,180) : app.description)}</p>` : ''}
     ${app.time ? `<time class="app-updated" datetime="${escapeText(app.date)}">${dateFormat.format(app.time)}</time>` : ''}
     <div class="card-actions">
       <a class="text-link app-open" ${appLink(app)} aria-label="Chi tiết ${escapeText(app.name)}">Chi tiết ${icon('arrow')}</a>
@@ -551,7 +553,7 @@ function setDetailPage(app) {
         <div><p class="detail-category">${escapeText(categoryLabels[app.group])}</p><h1 id="detail-title" tabindex="-1">${escapeText(app.name)}</h1></div>
       </div>
       <div class="detail-actions">
-        ${download ? `<a class="button button-primary" ${download}>${languagePack || gameData ? 'Tải IPA' : 'Tải xuống'} ${icon('arrow-down')}</a>` : '<p>Liên kết tải chưa được cập nhật.</p>'}
+        ${download ? `<a class="button button-primary" ${download}>${app.botFile ? 'Vào nhóm Share đồ chùa lấy file' : languagePack || gameData ? 'Tải IPA' : 'Tải xuống'} ${icon('arrow-down')}</a>` : `<p>${escapeText(app.noDownloadText || 'Liên kết tải chưa được cập nhật.')}</p>`}
         <button id="detail-save" class="button button-outline" type="button">${icon('heart')} <span></span></button>
         <button id="detail-copy" class="button button-outline" type="button">${icon('link')} Sao chép liên kết</button>
         ${typeof navigator.share === 'function' ? `<button id="detail-share" class="button button-outline" type="button">${icon('up-right')} Chia sẻ</button>` : ''}
@@ -563,7 +565,7 @@ function setDetailPage(app) {
     <div class="detail-columns">
       <div class="detail-stack detail-overview">
         ${preview ? `<section class="detail-section surface-panel"><h2>Ảnh xem trước</h2>${mediaControl ? `<button type="button" class="detail-media" id="preview-image" aria-label="${escapeText(mediaAlt)}">${previewImage}<span>${icon('expand')} Phóng to</span></button>` : previewImage}</section>` : ''}
-        ${app.description ? `<section class="detail-section surface-panel"><h2>Giới thiệu</h2><p>${escapeText(app.description)}</p></section>` : ''}
+        ${app.description ? `<section class="detail-section surface-panel"><h2>${app.hasNote ? 'Ghi chú 📝' : 'Giới thiệu'}</h2>${String(app.description).split(/\n{2,}/).map(part => `<p>${escapeText(part).replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}</p>`).join('')}</section>` : ''}
       </div>
       <aside class="detail-stack detail-files" aria-label="Tệp và phiên bản">
         ${app.filename || languagePack || gameData ? `<section class="detail-section surface-panel"><h2>Tệp tải xuống</h2>
@@ -1013,3 +1015,4 @@ if (typeof activityPanel.showModal === 'function') {
   document.addEventListener('click', recordDownload);
   document.addEventListener('auxclick', recordDownload);
 }
+})();
