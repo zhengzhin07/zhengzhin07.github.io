@@ -1,7 +1,9 @@
 // Gộp kho IPA của bot Emilia-chan vào chính thư viện web (window.IPA_APPS),
 // để mỗi file trong bot thành một thẻ ứng dụng giống các IPA sẵn có trên web:
 // cùng icon, tên, danh mục/phiên bản, tìm kiếm/lọc và trang chi tiết (?app=...#library).
-// Không có mục đồng bộ riêng, không giveaway/rank, không nút mở bot/Mini App.
+// Gói 2 chợ IPA: sao/lượt tải/yêu thích/đánh giá + Nổi bật/Mới cập nhật/Thành viên tích cực
+// từ API công khai (field mới có thể chưa có: fallback 0, không hiện sao, tự hiện khi API có dữ liệu).
+// Không giveaway, không nút mở bot/Mini App ngoài luồng tải vào nhóm.
 // Nút tải của thẻ IPA mới dẫn vào nhóm Telegram Share đồ chùa (vào nhóm gõ /ipa).
 (function () {
   'use strict';
@@ -134,6 +136,7 @@
       typeLabel: known.typeLabel || 'Ứng dụng iOS',
       releaseFamily: known.family || slug(name),
       botFile: true,
+      market: marketOf(item),
       hasNote: Boolean(note),
       noteDownload: downloadLink(note),
       noDownloadText: 'Vào nhóm Telegram Share đồ chùa rồi gõ /ipa để lấy file này.'
@@ -157,6 +160,7 @@
           existing.description = (existing.description ? existing.description + '\n' : '') + '📝 ' + note;
         }
         existing.hasNote = existing.hasNote || Boolean(note);
+        existing.market = aggregateMarket(existing.market, marketOf(item));
         return;
       }
       var app = toApp(item);
@@ -241,6 +245,7 @@
           winner.description = (winner.description ? winner.description + '\n' : '') + note;
           winner.hasNote = winner.hasNote || old.hasNote;
         }
+        if (old.market) winner.market = aggregateMarket(winner.market, old.market);
       });
     });
     var hiddenSet = {};
@@ -277,7 +282,8 @@
       li.innerHTML = '<a class="public-catalog-card" href="' + esc(href) + '">' +
         '<img src="' + esc(app.icon) + '" width="42" height="42" alt="" loading="lazy">' +
         '<span><strong>' + esc(app.name) + (app.hasNote ? ' 📝' : '') + '</strong>' +
-        '<small>' + esc(app.typeLabel) + ' · ' + esc(app.version) + '</small></span>' +
+        '<small>' + esc(app.typeLabel) + ' · ' + esc(app.version) + '</small>' +
+        (app.market ? '<small class="zz-card-stats">' + esc(statsText(app)) + '</small>' : '') + '</span>' +
         '<span aria-hidden="true">→</span></a>';
       list.appendChild(li);
     });
@@ -303,8 +309,264 @@
     });
   }
 
-  window.ZZ_BOT_IPA_READY = fetch(API, { headers: { accept: 'application/json' } })
-    .then(function (r) { if (!r.ok) throw new Error('api ' + r.status); return r.json(); })
+
+  // ===== Gói 2: chợ IPA (sao / lượt tải / yêu thích / đánh giá) + hồ sơ thành viên =====
+  function num(v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
+  function cleanReviews(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (r) { return r && (r.text || r.stars); }).slice(0, 10).map(function (r) {
+      return {
+        name: String(r.name || 'Thành viên').slice(0, 60),
+        stars: Math.max(0, Math.min(5, Math.round(num(r.stars)))),
+        text: String(r.text || '').slice(0, 600),
+        at: r.at || r.createdAt || r.date || ''
+      };
+    });
+  }
+  // API cũ chưa có các field này -> 0/rỗng; API mới có thì tự hiện.
+  function marketOf(item) {
+    item = item || {};
+    return {
+      appKey: String(item.appKey || ''),
+      downloads: Math.round(num(item.downloads)),
+      favorites: Math.round(num(item.favorites)),
+      ratingAvg: Math.min(5, num(item.ratingAvg)),
+      ratingCount: Math.round(num(item.ratingCount)),
+      reviews: cleanReviews(item.reviews),
+      updatedAt: item.updatedAt || item.addedAt || item.createdAt || item.date || item.at || ''
+    };
+  }
+  // Cùng một app (appKey) có thể xuất hiện ở nhiều file/phiên bản: lấy max thay vì cộng
+  // để không nhân đôi số liệu đã gộp theo app; đánh giá gộp và khử trùng.
+  function aggregateMarket(a, b) {
+    if (!a) return b || null;
+    if (!b) return a;
+    var seen = {}, reviews = [];
+    (a.reviews || []).concat(b.reviews || []).forEach(function (r) {
+      var k = [r.name, r.stars, r.text, r.at].join('|');
+      if (!seen[k]) { seen[k] = true; reviews.push(r); }
+    });
+    reviews.sort(function (x, y) { return String(y.at).localeCompare(String(x.at)); });
+    var ratingFrom = b.ratingCount > a.ratingCount ? b : a;
+    return {
+      appKey: a.appKey || b.appKey,
+      downloads: Math.max(a.downloads, b.downloads),
+      favorites: Math.max(a.favorites, b.favorites),
+      ratingAvg: ratingFrom.ratingAvg,
+      ratingCount: Math.max(a.ratingCount, b.ratingCount),
+      reviews: reviews.slice(0, 10),
+      updatedAt: String(a.updatedAt || '') > String(b.updatedAt || '') ? a.updatedAt : b.updatedAt
+    };
+  }
+  function fmtNum(n) {
+    try { return new Intl.NumberFormat('vi-VN', { notation: n >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(n); }
+    catch (e) { return String(n); }
+  }
+  function fmtRating(v) { return Number(v || 0).toFixed(1).replace('.', ','); }
+  function statsText(app) {
+    var m = app.market || {};
+    var parts = [];
+    if (m.ratingCount > 0 && m.ratingAvg > 0) parts.push('⭐ ' + fmtRating(m.ratingAvg) + ' (' + fmtNum(m.ratingCount) + ')');
+    parts.push('⬇ ' + fmtNum(m.downloads || 0));
+    parts.push('❤ ' + fmtNum(m.favorites || 0));
+    return parts.join('  ·  ');
+  }
+  function starsText(n) {
+    n = Math.max(0, Math.min(5, Math.round(num(n))));
+    return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+  }
+  function timeText(at) {
+    if (!at) return '';
+    var t = Date.parse(at);
+    if (!t) return String(at).slice(0, 30);
+    try {
+      return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(t);
+    } catch (e) { return new Date(t).toLocaleString('vi-VN'); }
+  }
+  function marketApps() {
+    return (Array.isArray(window.IPA_APPS) ? window.IPA_APPS : []).filter(function (a) { return a && a.market; });
+  }
+  function appById(id) {
+    var apps = Array.isArray(window.IPA_APPS) ? window.IPA_APPS : [];
+    for (var i = 0; i < apps.length; i++) if (apps[i].id === id) return apps[i];
+    return null;
+  }
+  function detailHref(app) {
+    var base = /kho-ipa\.html$/.test(location.pathname) ? './' : '';
+    return base + '?app=' + encodeURIComponent(app.id) + '#library';
+  }
+  function injectMarketStyles() {
+    if (document.getElementById('zz-market-style')) return;
+    var st = document.createElement('style');
+    st.id = 'zz-market-style';
+    st.textContent = [
+      '.zz-market{display:grid;gap:18px;margin-block:18px}',
+      '.zz-market[hidden],.zz-market-block[hidden]{display:none}',
+      '.zz-market-block h2{margin:0 0 10px;font-size:clamp(1.05rem,2.4vw,1.4rem);letter-spacing:-.03em}',
+      '.zz-rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:9px}',
+      '.zz-rail-card{display:flex;flex-direction:column;gap:5px;min-width:0;padding:11px;border:1px solid var(--line,#dce5f0);border-radius:14px;background:var(--lift,#f0f5ff);color:inherit;text-decoration:none}',
+      '.zz-rail-card:hover{border-color:var(--accent-line,#bdcff1);background:var(--accent-light,#e9f1ff)}',
+      '.zz-rail-card img{width:46px;height:46px;border-radius:11px;object-fit:cover}',
+      '.zz-rail-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;overflow-wrap:anywhere}',
+      '.zz-rail-card small{color:var(--muted,#4b5d76);font-size:.76rem;line-height:1.35;overflow-wrap:anywhere}',
+      '.zz-card-stats{color:var(--muted,#4b5d76);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}',
+      '.app-card .zz-card-stats{margin-top:6px}',
+      '.zz-profiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:9px;margin:0;padding:0;list-style:none}',
+      '.zz-profile{display:flex;align-items:center;gap:11px;min-width:0;padding:11px;border:1px solid var(--line,#dce5f0);border-radius:14px;background:var(--lift,#f0f5ff)}',
+      '.zz-avatar{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,var(--accent,#1b51ac),#7c5cd6);color:#fff;font-weight:750;font-size:1.05rem}',
+      '.zz-profile div{min-width:0}.zz-profile strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.zz-profile small{display:block;color:var(--muted,#4b5d76);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}',
+      '.zz-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:4px 0 10px}',
+      '.zz-detail-stats>div{padding:9px 11px;border:1px solid var(--line,#dce5f0);border-radius:11px;background:var(--surface,#fff);min-width:0}',
+      '.zz-detail-stats b{display:block;font-size:1rem;overflow-wrap:anywhere}',
+      '.zz-detail-stats span{color:var(--muted,#4b5d76);font-size:.74rem}',
+      '.zz-reviews{margin:0;padding:0;list-style:none;display:grid;gap:0}',
+      '.zz-reviews li{padding:10px 0;border-top:1px solid var(--line,#dce5f0)}',
+      '.zz-reviews .zz-review-head{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:baseline}',
+      '.zz-reviews .zz-stars{color:#e8a100;letter-spacing:1px}',
+      '.zz-reviews time{color:var(--muted,#4b5d76);font-size:.74rem}',
+      '.zz-reviews p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}',
+      '@media(max-width:560px){.zz-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.zz-profiles{grid-template-columns:1fr}.zz-detail-stats b{font-size:.92rem}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+  function railCard(app) {
+    return '<a class="zz-rail-card" href="' + esc(detailHref(app)) + '">' +
+      '<img src="' + esc(app.icon) + '" width="46" height="46" alt="" loading="lazy">' +
+      '<strong>' + esc(app.name) + '</strong>' +
+      '<small>' + esc(app.typeLabel || 'Ứng dụng iOS') + ' · ' + esc(app.version || 'IPA') + '</small>' +
+      '<small class="zz-card-stats">' + esc(statsText(app)) + '</small></a>';
+  }
+  function recentTime(app) {
+    var t = Date.parse(app.market && app.market.updatedAt) || 0;
+    (app.market && app.market.reviews || []).forEach(function (r) { t = Math.max(t, Date.parse(r.at) || 0); });
+    return t || Date.parse(app.date) || 0;
+  }
+  function renderMarketSections(profiles) {
+    var root = document.getElementById('zz-market');
+    if (!root) return;
+    injectMarketStyles();
+    var apps = marketApps();
+    var featured = apps.filter(function (a) {
+      var m = a.market; return m.downloads > 0 || m.favorites > 0 || m.ratingCount > 0;
+    }).sort(function (a, b) {
+      var score = function (x) { var m = x.market; return m.downloads + m.favorites * 3 + m.ratingAvg * m.ratingCount * 2; };
+      return score(b) - score(a) || b.market.downloads - a.market.downloads;
+    }).slice(0, 8);
+    var recent = apps.slice().sort(function (a, b) {
+      return recentTime(b) - recentTime(a) || b.market.downloads - a.market.downloads || String(a.name).localeCompare(String(b.name), 'vi');
+    }).slice(0, 8);
+    var cleanProfiles = (Array.isArray(profiles) ? profiles : []).filter(function (p) { return p && p.name; }).slice(0, 12);
+    function fill(key, html, show) {
+      var block = root.querySelector('[data-zz-block="' + key + '"]');
+      if (!block) return false;
+      block.hidden = !show;
+      if (show) block.querySelector('[data-zz-list]').innerHTML = html;
+      return show;
+    }
+    var any = false;
+    any = fill('featured', featured.map(railCard).join(''), featured.length > 0) || any;
+    any = fill('recent', recent.map(railCard).join(''), recent.length > 0) || any;
+    any = fill('profiles', cleanProfiles.map(function (p) {
+      var name = String(p.name).slice(0, 60);
+      var meta = [p.tier ? String(p.tier).slice(0, 60) : '', p.level ? 'Lv ' + Math.round(num(p.level)) : '',
+        (p.total != null ? Math.round(num(p.total)).toLocaleString('vi-VN') + ' điểm' : '')].filter(Boolean).join(' · ');
+      return '<li class="zz-profile"><span class="zz-avatar" aria-hidden="true">' + esc(name.trim().charAt(0).toUpperCase() || '?') + '</span>' +
+        '<div><strong>' + esc(name) + '</strong>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</div></li>';
+    }).join(''), cleanProfiles.length > 0) || any;
+    root.hidden = !any;
+  }
+  function enhanceCards() {
+    document.querySelectorAll('.app-card').forEach(function (card) {
+      if (card.querySelector('.zz-card-stats')) return;
+      var link = card.querySelector('[data-app-link]');
+      var app = link && appById(link.getAttribute('data-app-link'));
+      if (!app || !app.market) return;
+      var div = document.createElement('div');
+      div.className = 'zz-card-stats';
+      div.textContent = statsText(app);
+      var actions = card.querySelector('.card-actions');
+      if (actions) card.insertBefore(div, actions); else card.appendChild(div);
+    });
+    document.querySelectorAll('.public-catalog-card').forEach(function (card) {
+      if (card.querySelector('.zz-card-stats')) return;
+      var href = card.getAttribute('href') || '';
+      var m = href.match(/[?&]app=([^&#]+)/) || href.match(/ung-dung\/([^/.]+)\.html/);
+      var app = m && appById(decodeURIComponent(m[1]));
+      if (!app || !app.market) return;
+      var host = card.querySelector('span');
+      if (!host) return;
+      var small = document.createElement('small');
+      small.className = 'zz-card-stats';
+      small.textContent = statsText(app);
+      host.appendChild(small);
+    });
+  }
+  function enhanceDetail() {
+    var view = document.getElementById('detail-view');
+    if (!view || !view.querySelector('.detail-hero')) return;
+    var id = new URLSearchParams(location.search).get('app');
+    var app = id && appById(id);
+    if (!app || !app.market) return;
+    if (view.querySelector('[data-zz-detail="' + CSS.escape(app.id) + '"]')) return;
+    var old = view.querySelector('.zz-detail-market');
+    if (old) old.remove();
+    var m = app.market;
+    var ratingHtml = m.ratingCount > 0 && m.ratingAvg > 0
+      ? '<b>⭐ ' + fmtRating(m.ratingAvg) + ' (' + fmtNum(m.ratingCount) + ')</b><span>Đánh giá trung bình</span>'
+      : '<b>⭐ —</b><span>Chưa có đánh giá</span>';
+    var reviewsHtml = m.reviews.length
+      ? '<ul class="zz-reviews">' + m.reviews.map(function (r) {
+          return '<li><div class="zz-review-head"><strong>' + esc(r.name) + '</strong>' +
+            (r.stars ? '<span class="zz-stars" aria-label="' + r.stars + ' sao">' + starsText(r.stars) + '</span>' : '') +
+            (r.at ? '<time>' + esc(timeText(r.at)) + '</time>' : '') + '</div>' +
+            (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '</li>';
+        }).join('') + '</ul>'
+      : '<p class="small">' + (m.ratingCount > 0 ? 'Chưa có bình luận công khai.' : 'Chưa có đánh giá công khai. Vào nhóm Share đồ chùa, gõ /ipa rồi đánh giá app trong bot nhé.') + '</p>';
+    var hasGroupLink = Array.prototype.some.call(view.querySelectorAll('a[href]'), function (a) {
+      return (a.getAttribute('href') || '').indexOf('t.me/+JD6p7CdyhT04Yzc1') !== -1;
+    });
+    var section = document.createElement('section');
+    section.className = 'detail-section surface-panel zz-detail-market';
+    section.setAttribute('data-zz-detail', app.id);
+    section.innerHTML = '<h2>Đánh giá &amp; lượt tải</h2>' +
+      '<div class="zz-detail-stats"><div>' + ratingHtml + '</div>' +
+      '<div><b>⬇ ' + fmtNum(m.downloads) + '</b><span>Lượt tải</span></div>' +
+      '<div><b>❤ ' + fmtNum(m.favorites) + '</b><span>Yêu thích</span></div></div>' +
+      (hasGroupLink ? '' : '<p><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p><p class="small">Vào nhóm rồi gõ /ipa để lấy file này.</p>') +
+      '<h3>Đánh giá từ thành viên</h3>' + reviewsHtml;
+    var overview = view.querySelector('.detail-overview');
+    if (overview) overview.appendChild(section);
+    else view.appendChild(section);
+  }
+  var marketObserver = null, marketTimer = null;
+  function observeMarket() {
+    injectMarketStyles();
+    enhanceCards();
+    enhanceDetail();
+    if (marketObserver || !document.body) return;
+    marketObserver = new MutationObserver(function () {
+      clearTimeout(marketTimer);
+      marketTimer = setTimeout(function () { enhanceCards(); enhanceDetail(); }, 60);
+    });
+    marketObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // KV bot gần hết quota ngày: chỉ fetch bootstrap 1 lần, cache sessionStorage 5 phút
+  // (không gọi API lặp cho từng thẻ/chi tiết; lỗi mạng thì dùng bản cache cũ nếu có).
+  function loadBootstrap() {
+    var KEY = 'zz-public-bootstrap-v1', TTL = 5 * 60 * 1000, cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (cached && cached.data && Date.now() - cached.at < TTL) return Promise.resolve(cached.data);
+    return fetch(API, { headers: { accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('api ' + r.status); return r.json(); })
+      .then(function (data) {
+        try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
+        return data;
+      })
+      .catch(function (err) { if (cached && cached.data) return cached.data; throw err; });
+  }
+  window.ZZ_BOT_IPA_READY = loadBootstrap()
     .then(function (data) {
       var items = data && Array.isArray(data.ipa) ? data.ipa : [];
       var added = merge(items);
@@ -315,6 +577,10 @@
       if (window.ZZ_BOT_IPA_STATS) window.ZZ_BOT_IPA_STATS.hiddenOld = hidden.length;
       renderCatalogPage(added, hidden);
       renderOffline(added, hidden);
+      var profiles = data && Array.isArray(data.profiles) ? data.profiles : [];
+      window.ZZ_MARKET = { profiles: profiles, stats: (data && data.stats) || null };
+      renderMarketSections(profiles);
+      observeMarket();
       return window.ZZ_BOT_IPA_STATS;
     })
     .catch(function () { return null; });
