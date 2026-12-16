@@ -42,8 +42,7 @@
       '<div class="zz-stat"><b data-zz-stat="downloads">…</b><span>Lượt tải qua bot</span></div>' +
       '<div class="zz-stat"><b data-zz-stat="ratings">…</b><span>Đánh giá từ thành viên</span></div></div>' +
       '<div><h2>❤ Yêu thích nhiều</h2><p class="zz-sub">App được thành viên thả tim nhiều nhất trong chợ IPA.</p>' +
-      '<div class="zz-skeleton" data-zz-fav aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>' +
-      '<p style="margin:14px 0 0"><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p>';
+      '<div class="zz-skeleton" data-zz-fav aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>';
     market.parentNode.insertBefore(eco, market.nextSibling);
     return eco;
   }
