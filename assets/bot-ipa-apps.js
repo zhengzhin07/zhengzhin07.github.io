@@ -6,9 +6,9 @@
 (function () {
   'use strict';
   var API = 'https://chatgpt-telegram-workers.tctc52241.workers.dev/api/public/bootstrap';
-  // Link nhóm Share đồ chùa: điền link mời/username công khai James xác nhận tại đây.
-  // Để trống = chưa đăng link mời riêng lên web công khai; trang chi tiết hướng dẫn gõ /ipa trong nhóm.
-  var GROUP_URL = '';
+  // Link mời chính của nhóm Share đồ chùa, lấy từ bot Emilia-chan (James xác nhận đăng lên web).
+  // Nút tải dẫn vào nhóm, vào nhóm gõ /ipa để lấy file.
+  var GROUP_URL = 'https://t.me/+JD6p7CdyhT04Yzc1';
   window.ZZ_GROUP_URL = GROUP_URL;
 
   var MZ = 'https://is1-ssl.mzstatic.com/image/thumb/';
