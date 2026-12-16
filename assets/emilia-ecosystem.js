@@ -18,7 +18,7 @@
   }
   function statsText(app) {
     var m = app.market || {}, parts = [];
-    if (m.ratingCount > 0 && m.ratingAvg > 0) parts.push('⭐ ' + Number(m.ratingAvg).toFixed(1).replace('.', ',') + ' (' + fmt(m.ratingCount) + ')');
+    parts.push(m.ratingCount > 0 && m.ratingAvg > 0 ? '⭐ ' + Number(m.ratingAvg).toFixed(1).replace('.', ',') + ' (' + fmt(m.ratingCount) + ')' : '⭐ — (0)');
     parts.push('⬇ ' + fmt(m.downloads)); parts.push('❤ ' + fmt(m.favorites));
     return parts.join('  ·  ');
   }
@@ -41,8 +41,7 @@
       '<div class="zz-stat"><b data-zz-stat="members">…</b><span>Thành viên tích cực</span></div>' +
       '<div class="zz-stat"><b data-zz-stat="downloads">…</b><span>Lượt tải qua bot</span></div>' +
       '<div class="zz-stat"><b data-zz-stat="ratings">…</b><span>Đánh giá từ thành viên</span></div></div>' +
-      '<div><h2>❤ Yêu thích nhiều</h2><p class="zz-sub">App được thành viên thả tim nhiều nhất trong chợ IPA.</p>' +
-      '<div class="zz-skeleton" data-zz-fav aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>';
+      '<p class="zz-sub" style="margin:0">Mở Thư viện để xem toàn bộ app, đánh giá và lượt tải 🌸</p>';
     market.parentNode.insertBefore(eco, market.nextSibling);
     return eco;
   }
@@ -141,10 +140,17 @@
         .forEach(function (c) { grid.appendChild(c); });
     }, true);
   }
-  function init() {
+  function animations(){
+    var els=document.querySelectorAll('.zz-market-block,.zz-stat,.zz-rail-card,.zz-profile,.app-card,.public-catalog-card,.surface-panel,.feature-slide');
+    els.forEach(function(el,i){ if(!el.classList.contains('zz-reveal')){el.classList.add('zz-reveal'); el.style.setProperty('--zz-d', Math.min(i%8,7)*45+'ms');}});
+    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('zz-in')});return;}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('zz-in');io.unobserve(e.target);}})},{threshold:.08,rootMargin:'0px 0px -4% 0px'});
+    els.forEach(function(e){io.observe(e)});
+  }
+  function init() { animations();
     buildSkeleton(); enhanceSort();
     var ready = window.ZZ_BOT_IPA_READY;
-    var done = function () { renderEco(); profileModal(); enhanceSort(); };
+    var done = function () { renderEco(); profileModal(); enhanceSort(); animations(); };
     if (ready && ready.then) ready.then(done).catch(done); else done();
     // Thẻ thành viên render sau khi API về: gắn modal khi xuất hiện.
     var mo = new MutationObserver(function () { profileModal(); });

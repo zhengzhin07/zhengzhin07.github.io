@@ -304,7 +304,7 @@
         ? '<a href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a>'
         : '<a href="./?app=' + encodeURIComponent(app.id) + '#library">Xem chi tiết</a>';
       li.innerHTML = '<h3>' + esc(app.name) + '</h3><p class="small">' + esc(app.version) + '</p><p>' +
-        esc(String(app.description).slice(0, 160)) + '</p>' + link;
+        esc(String(app.description).slice(0, 160)) + '</p><p class="zz-card-stats">' + esc(statsText(app)) + '</p>' + link;
       list.appendChild(li);
     });
   }
@@ -366,7 +366,7 @@
   function statsText(app) {
     var m = app.market || {};
     var parts = [];
-    if (m.ratingCount > 0 && m.ratingAvg > 0) parts.push('⭐ ' + fmtRating(m.ratingAvg) + ' (' + fmtNum(m.ratingCount) + ')');
+    parts.push(m.ratingCount > 0 && m.ratingAvg > 0 ? '⭐ ' + fmtRating(m.ratingAvg) + ' (' + fmtNum(m.ratingCount) + ')' : '⭐ — (0)');
     parts.push('⬇ ' + fmtNum(m.downloads || 0));
     parts.push('❤ ' + fmtNum(m.favorites || 0));
     return parts.join('  ·  ');
@@ -452,8 +452,8 @@
     }).sort(function (a, b) {
       var score = function (x) { var m = x.market; return m.downloads + m.favorites * 3 + m.ratingAvg * m.ratingCount * 2; };
       return score(b) - score(a) || b.market.downloads - a.market.downloads;
-    }).slice(0, 8);
-    var recent = apps.slice().sort(function (a, b) {
+    }).slice(0, 4);
+    var recent = []; if (false) apps.slice().sort(function (a, b) {
       return recentTime(b) - recentTime(a) || b.market.downloads - a.market.downloads || String(a.name).localeCompare(String(b.name), 'vi');
     }).slice(0, 8);
     var cleanProfiles = (Array.isArray(profiles) ? profiles : []).filter(function (p) { return p && p.name; }).slice(0, 12);
@@ -481,7 +481,7 @@
       if (card.querySelector('.zz-card-stats')) return;
       var link = card.querySelector('[data-app-link]');
       var app = link && appById(link.getAttribute('data-app-link'));
-      if (!app || !app.market) return;
+      if (!app) return; if (!app.market) app.market = marketOf({});
       var div = document.createElement('div');
       div.className = 'zz-card-stats';
       div.textContent = statsText(app);
@@ -493,7 +493,8 @@
       var href = card.getAttribute('href') || '';
       var m = href.match(/[?&]app=([^&#]+)/) || href.match(/ung-dung\/([^/.]+)\.html/);
       var app = m && appById(decodeURIComponent(m[1]));
-      if (!app || !app.market) return;
+      if (!app) { var nm = (card.querySelector('strong')||{}).textContent; app = (window.IPA_APPS||[]).find(function(a){return a.name===String(nm||'').replace(' 📝','').trim();}); }
+      if (!app) return; if (!app.market) app.market = marketOf({});
       var host = card.querySelector('span');
       if (!host) return;
       var small = document.createElement('small');
@@ -507,7 +508,7 @@
     if (!view || !view.querySelector('.detail-hero')) return;
     var id = new URLSearchParams(location.search).get('app');
     var app = id && appById(id);
-    if (!app || !app.market) return;
+    if (!app) return; if (!app.market) app.market = marketOf({});
     if (view.querySelector('[data-zz-detail="' + CSS.escape(app.id) + '"]')) return;
     var old = view.querySelector('.zz-detail-market');
     if (old) old.remove();
@@ -575,6 +576,15 @@
       hidden.forEach(function (a) { hiddenIds[a.id] = true; });
       added = added.filter(function (a) { return !hiddenIds[a.id]; });
       if (window.ZZ_BOT_IPA_STATS) window.ZZ_BOT_IPA_STATS.hiddenOld = hidden.length;
+      window.IPA_APPS.forEach(function(a){ if(!a.market) a.market = marketOf({}); });
+      window.ZZ_API_STATS = (data && data.stats) || null;
+      (function(){ var apps=window.IPA_APPS; function grp(a){var c=String(a.category||'').toLowerCase(); if(/game|trò chơi/.test(c))return'game'; if(/hình nền|tendies|wallpaper/.test(c))return'wallpaper'; if(/công cụ|tool/.test(c))return'tool'; return'ipa';}
+        var counts={},cats={}; apps.forEach(function(a){var g=grp(a);counts[g]=(counts[g]||0)+1;cats[g]=1;});
+        var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+        set('catalog-total', apps.length); set('catalog-ipa-total', counts.ipa||0); set('catalog-category-total', Object.keys(cats).length);
+        var st=document.querySelector('.library-stats'); if(st) st.hidden=false;
+        document.querySelectorAll('.category-count').forEach(function(el){var b=el.closest('[data-category]');var k=b&&b.getAttribute('data-category');el.textContent=k==='all'?apps.length:(counts[k]||0);});
+      })();
       renderCatalogPage(added, hidden);
       renderOffline(added, hidden);
       var profiles = data && Array.isArray(data.profiles) ? data.profiles : [];
