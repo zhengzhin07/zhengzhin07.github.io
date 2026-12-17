@@ -828,7 +828,6 @@ let trackIndex = 0;
 let playRequest = 0;
 let autoplayPending = true;
 let firstInteractionArmed = false;
-let autoplayBlockedNoticeShown = false;
 audio.volume = .55;
 
 const firstInteractionEvents = ['pointerdown', 'touchend', 'keydown', 'click'];
@@ -874,7 +873,7 @@ function syncMusic() {
   musicIndicator.setAttribute('aria-pressed', String(playing));
   musicIndicator.title = playing
     ? 'Nhạc nền đang phát — bấm để tắt'
-    : (autoplayPending ? 'Chạm vào màn hình hoặc bấm để bật nhạc nền' : 'Bấm để bật nhạc nền');
+    : 'Bấm để bật nhạc nền';
   if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
 
@@ -886,12 +885,8 @@ async function startMusic() {
     if (request === playRequest) finishAutoplay();
   } catch (error) {
     if (request === playRequest && error.name === 'NotAllowedError' && autoplayPending) {
-      // Browser autoplay policy: keep the first-touch path armed and say so.
+      // Browser autoplay policy: silently keep the first-touch path armed.
       armFirstInteraction();
-      if (!autoplayBlockedNoticeShown && !document.documentElement.classList.contains('has-arrival')) {
-        autoplayBlockedNoticeShown = true;
-        toast('Chạm vào màn hình để bật nhạc nền.');
-      }
     } else if (request === playRequest && !['NotAllowedError', 'AbortError'].includes(error.name)) {
       toast('Không phát được nhạc nền.');
     }
