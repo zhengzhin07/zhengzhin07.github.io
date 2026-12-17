@@ -120,13 +120,13 @@
     if (/lcsign/i.test(filename)) version = (filename.match(/(\d+\.\d+-\d+)/) || [])[1] || version;
     if (/^ex[-_]/i.test(filename)) version = version.replace(/-b$/i, '');
     if (!item.appName && /vitrine/i.test(filename)) name = 'Spotify Vitrine';
-    if (/spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
-    if (/facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
+    if (!item.version && /spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
+    if (!item.version && /facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
     var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Start bot Emilia-chan, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file.';
     return {
       id: 'bot-' + slug(filename),
       name: name,
-      category: item.category === 'game' ? 'Games' : (known.category === 'Games' && item.category !== 'app' ? 'Games' : (known.category || 'IPA Apps')),
+      category: item.category === 'game' ? 'Games' : 'IPA Apps', // bot-miniapp-web-sync-v2: bot chỉ Game/App, typeLabel giữ chi tiết
       ipaCategory: item.category || (known.category === 'Games' ? 'game' : 'app'),
       groupKey: item.groupKey || item.appKey || '',
       versionCount: item.versionCount || 1,
@@ -165,8 +165,11 @@
         }
         existing.hasNote = existing.hasNote || Boolean(note);
         if (item.icon) existing.icon = item.icon; // icon đồng bộ một nguồn với bot/Mini App
-        existing.market = aggregateMarket(existing.market, marketOf(item));
-        if (item.category) { existing.ipaCategory = item.category; existing.category = item.category === 'game' ? 'Games' : (existing.category === 'Games' ? 'IPA Apps' : existing.category); }
+        existing.market = marketOf(item); // số liệu bot là nguồn chuẩn, không gộp số tĩnh
+        existing.botFile = true; existing.isLatest = !!item.isLatest;
+        existing.url = GROUP_URL; existing.filename = filename;
+        if (item.version) existing.version = item.version;
+        if (item.category) { existing.ipaCategory = item.category; existing.category = item.category === 'game' ? 'Games' : 'IPA Apps'; }
         existing.groupKey = item.groupKey || item.appKey || existing.groupKey;
         existing.versionCount = item.versionCount || existing.versionCount || 1;
         if (item.appName) existing.name = item.appName;
@@ -237,7 +240,11 @@
       var list = groups[f];
       if (list.length < 2) return;
       list.sort(function (a, b) {
-        var d = compareNums(versionNums(b), versionNums(a));
+        var d = (b.botFile && b.isLatest ? 1 : 0) - (a.botFile && a.isLatest ? 1 : 0);
+        if (d) return d;
+        d = (b.botFile ? 1 : 0) - (a.botFile ? 1 : 0);
+        if (d) return d;
+        d = compareNums(versionNums(b), versionNums(a));
         if (d) return d;
         d = variantBonus(b) - variantBonus(a);
         if (d) return d;
@@ -246,8 +253,8 @@
         return (b.botFile ? 1 : 0) - (a.botFile ? 1 : 0);
       });
       var winner = list[0];
-      winner.versions = list.map(function (a) { return { name: a.name, version: a.version, filename: a.filename || '', description: a.description || '', hasNote: !!a.hasNote }; });
-      winner.versionCount = Math.max(winner.versionCount || 1, list.length);
+      if (!winner.versions || !winner.versions.length) winner.versions = list.map(function (a) { return { name: a.name, version: a.version, filename: a.filename || '', description: a.description || '', hasNote: !!a.hasNote }; });
+      winner.versionCount = (winner.botFile && winner.versions && winner.versions.length) ? winner.versions.length : Math.max(winner.versionCount || 1, list.length);
       list.slice(1).forEach(function (old) {
         hidden.push(old);
         // Gộp ghi chú hữu ích của bản cũ vào bản mới nhất.
@@ -570,10 +577,10 @@
   // KV bot gần hết quota ngày: chỉ fetch bootstrap 1 lần, cache sessionStorage 5 phút
   // (không gọi API lặp cho từng thẻ/chi tiết; lỗi mạng thì dùng bản cache cũ nếu có).
   function loadBootstrap() {
-    var KEY = "zz-public-bootstrap-v4-category", TTL = 60 * 1000, cached = null;
+    var KEY = "zz-public-bootstrap-v5-sync", TTL = 15 * 1000, cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (cached && cached.data && Date.now() - cached.at < TTL) return Promise.resolve(cached.data);
-    return fetch(API, { headers: { accept: 'application/json' } })
+    return fetch(API, { cache: 'no-store', headers: { accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error('api ' + r.status); return r.json(); })
       .then(function (data) {
         try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
@@ -584,7 +591,22 @@
   window.ZZ_BOT_IPA_READY = loadBootstrap()
     .then(function (data) {
       var items = data && Array.isArray(data.ipa) ? data.ipa : [];
+      window.ZZ_SYNC = (data && data.sync) || null;
       var added = merge(items);
+      // Phiên bản chi tiết lấy đúng nhóm bot (không lẫn bản tĩnh cũ trên web).
+      var botVersions = {};
+      items.forEach(function (it) { var k = it.groupKey || it.appKey; (botVersions[k] = botVersions[k] || []).push(it); });
+      Object.keys(botVersions).forEach(function (k) {
+        botVersions[k].sort(function (a, b) { return (b.isLatest ? 1 : 0) - (a.isLatest ? 1 : 0); });
+      });
+      window.IPA_APPS.forEach(function (a) {
+        if (a.groupKey && botVersions[a.groupKey]) {
+          a.versions = botVersions[a.groupKey].map(function (v) {
+            return { name: v.appName || a.name, version: v.version, filename: v.name, description: v.note ? '📝 ' + v.note : '', hasNote: !!v.hasNote };
+          });
+          a.versionCount = botVersions[a.groupKey].length;
+        }
+      });
       var hidden = keepLatestOnly(window.IPA_APPS);
       var hiddenIds = {};
       hidden.forEach(function (a) { hiddenIds[a.id] = true; });
