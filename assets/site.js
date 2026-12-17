@@ -827,25 +827,54 @@ const playlist = [
 let trackIndex = 0;
 let playRequest = 0;
 let autoplayPending = true;
+let firstInteractionArmed = false;
+let autoplayBlockedNoticeShown = false;
 audio.volume = .55;
+
+const firstInteractionEvents = ['pointerdown', 'touchend', 'keydown', 'click'];
+
+function disarmFirstInteraction() {
+  firstInteractionArmed = false;
+  for (const type of firstInteractionEvents) {
+    document.removeEventListener(type, startOnFirstInteraction, true);
+  }
+}
+
+function armFirstInteraction() {
+  if (!autoplayPending || firstInteractionArmed) return;
+  firstInteractionArmed = true;
+  for (const type of firstInteractionEvents) {
+    document.addEventListener(type, startOnFirstInteraction, true);
+  }
+}
 
 function finishAutoplay() {
   autoplayPending = false;
-  document.removeEventListener('click', startOnFirstClick);
+  disarmFirstInteraction();
 }
 
-function startOnFirstClick(event) {
-  if (!event.isTrusted) return;
-  finishAutoplay();
+function startOnFirstInteraction(event) {
+  if (!event.isTrusted || !autoplayPending) return;
+  // The music button has its own toggle handler; do not let the same tap
+  // both start playback here and pause it again on click.
+  if (event.target?.closest?.('#music-indicator')) return;
+  // A tap during the intro is held by the intro; music starts when it ends,
+  // or on the first tap after it if the browser blocks autoplay.
+  if (document.documentElement.classList.contains('has-arrival')) return;
+  disarmFirstInteraction();
   if (audio.paused) startMusic();
 }
 
 function syncMusic() {
   const playing = !audio.paused && !audio.ended && !audio.error;
-  const label = playing ? 'Nhạc nền đang phát' : 'Nhạc nền';
+  const label = playing ? 'Tắt nhạc nền' : 'Bật nhạc nền';
   musicIndicator.classList.toggle('is-playing', playing);
+  musicIndicator.classList.toggle('is-pending', autoplayPending && !playing);
   musicIndicator.setAttribute('aria-label', label);
-  musicIndicator.title = label;
+  musicIndicator.setAttribute('aria-pressed', String(playing));
+  musicIndicator.title = playing
+    ? 'Nhạc nền đang phát — bấm để tắt'
+    : (autoplayPending ? 'Chạm vào màn hình hoặc bấm để bật nhạc nền' : 'Bấm để bật nhạc nền');
   if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
 }
 
@@ -856,7 +885,14 @@ async function startMusic() {
     await audio.play();
     if (request === playRequest) finishAutoplay();
   } catch (error) {
-    if (request === playRequest && !['NotAllowedError', 'AbortError'].includes(error.name)) {
+    if (request === playRequest && error.name === 'NotAllowedError' && autoplayPending) {
+      // Browser autoplay policy: keep the first-touch path armed and say so.
+      armFirstInteraction();
+      if (!autoplayBlockedNoticeShown && !document.documentElement.classList.contains('has-arrival')) {
+        autoplayBlockedNoticeShown = true;
+        toast('Chạm vào màn hình để bật nhạc nền.');
+      }
+    } else if (request === playRequest && !['NotAllowedError', 'AbortError'].includes(error.name)) {
       toast('Không phát được nhạc nền.');
     }
   }
@@ -870,7 +906,10 @@ function toggleMusic() {
     ++playRequest;
     audio.pause();
   }
+  syncMusic();
 }
+
+musicIndicator.addEventListener('click', toggleMusic);
 
 function nextTrack() {
   finishAutoplay();
@@ -900,14 +939,22 @@ function startAutoplay() {
   if (document.hidden) {
     document.addEventListener('visibilitychange', () => window.setTimeout(startAutoplay, 0), { once: true });
   } else if (document.documentElement.classList.contains('has-arrival')) {
-    document.addEventListener('zhengzhin-arrival-end', startAutoplay, { once: true });
+    // Intro still running: arm first-touch as a fallback and start the
+    // moment the intro ends.
+    armFirstInteraction();
   } else {
     startMusic();
   }
 }
 
-document.addEventListener('click', startOnFirstClick);
-window.addEventListener('load', startAutoplay, { once: true });
+// This script first awaits bot IPA data, so by the time the music code runs
+// the intro may already have ended and window load may already have fired.
+// Listen for the intro end, and also check the current state immediately
+// instead of relying only on events that may have been missed.
+document.addEventListener('zhengzhin-arrival-end', startAutoplay);
+armFirstInteraction();
+if (document.readyState === 'complete') startAutoplay();
+else window.addEventListener('load', startAutoplay, { once: true });
 syncMusic();
 
 if (String(site.urgent || '').trim()) {

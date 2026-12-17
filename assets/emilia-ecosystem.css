@@ -69,3 +69,8 @@ p{line-height:1.68}
 .app-card:active,.zz-rail-card:active,.public-catalog-card:active{transform:scale(.985)}
 .zz-card-stats{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.zz-reveal{opacity:1;transform:none;transition:none}:is(.app-card,.zz-rail-card,.public-catalog-card,.feature-slide){transition:none}}
+
+/* Nút nhạc nền bấm bật/tắt được (James 17/12) */
+.header-tools .header-button.music-indicator{cursor:pointer;font:inherit}
+.header-tools .header-button.music-indicator.is-pending{box-shadow:inset 0 1px #c0e1ff40,0 0 0 2px #7cc4ff88,0 0 14px #5aa9ff66}
+.header-tools .header-button.music-indicator:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}

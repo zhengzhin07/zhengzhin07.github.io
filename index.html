@@ -44,13 +44,13 @@
   <link rel="stylesheet" href="assets/opening.css?v=intro-fallback-20261209">
   <script defer src="assets/catalog.js?v=bot-community-20261217"></script>
   <script defer src="assets/bot-ipa-apps.js?v=sync-v2-20261217"></script>
-  <script defer src="assets/site.js?v=bot-community-20261217"></script>
+  <script defer src="assets/site.js?v=music-intro-20261217"></script>
   <script defer src="assets/assistant.js?v=music-auto-20261209"></script>
   <script defer src="assets/motion.js?v=sources-20261208"></script>
   <script defer src="assets/explore.js?v=smooth-20261207"></script>
   <script defer src="assets/workspace.js?v=opening-20261207"></script>
   <script type="module" src="assets/animation/transitions.js?v=scroll-20261207"></script>
-  <link rel="stylesheet" href="assets/emilia-ecosystem.css?v=uniform-anim-20261217">
+  <link rel="stylesheet" href="assets/emilia-ecosystem.css?v=music-intro-20261217">
   <script defer src="assets/emilia-ecosystem.js?v=bot-community-20261217"></script>
   <meta property="og:image" content="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp">
   <meta name="twitter:card" content="summary_large_image">
@@ -279,7 +279,7 @@
       <div class="header-tools">
         <button id="activity-toggle" class="header-button" type="button" aria-label="Hoạt động" aria-haspopup="dialog" aria-controls="activity-panel" hidden><svg aria-hidden="true"><use href="#i-activity"/></svg></button>
         <button class="header-button desktop-preferences" type="button" data-preferences aria-label="Tùy chọn giao diện" hidden><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
-        <span id="music-indicator" class="header-button music-widget music-indicator" role="img" aria-label="Nhạc nền" title="Nhạc nền"><svg aria-hidden="true"><use href="#i-music"/></svg><span class="music-beat" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <button id="music-indicator" class="header-button music-widget music-indicator" type="button" aria-label="Bật nhạc nền" aria-pressed="false" title="Bật nhạc nền"><svg aria-hidden="true"><use href="#i-music"/></svg><span class="music-beat" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <button id="menu-toggle" class="header-button menu-toggle" type="button" aria-label="Mở menu" aria-controls="menu-panel" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
       <nav id="menu-panel" class="popover menu-panel" aria-label="Điều hướng trên điện thoại" hidden>
@@ -682,7 +682,7 @@
     <a href="#open-library" data-dock="saved" data-library-saved><svg aria-hidden="true"><use href="#i-heart"/></svg><span>Đã lưu</span></a>
     <button type="button" data-quick-search aria-haspopup="dialog" aria-controls="quick-search" hidden><svg aria-hidden="true"><use href="#i-search"/></svg><span>Tìm nhanh</span></button>
   </nav>
-  <audio id="background-music" preload="none" playsinline></audio>
+  <audio id="background-music" preload="metadata" playsinline></audio>
   <dialog class="activity-panel tool-dialog" id="activity-panel" aria-labelledby="activity-title">
     <div class="dialog-top"><h2 id="activity-title">Hoạt động</h2><form method="dialog"><button type="submit" class="icon-button" aria-label="Đóng hoạt động">×</button></form></div>
     <div class="activity-switch" role="group" aria-label="Loại hoạt động">
