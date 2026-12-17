@@ -284,7 +284,17 @@
       });
     });
     var seen = {};
-    list.querySelectorAll('a').forEach(function (a) { seen[a.getAttribute('href')] = true; });
+    // Một app một ô: gỡ thẻ tĩnh trùng họ app (bản cũ) còn sót trong kho-ipa.html.
+    var seenFamily = {};
+    list.querySelectorAll('a').forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      var m = href.match(/[?&]app=([^&#]+)/) || href.match(/ung-dung\/([^/.]+)\.html/);
+      var app = m && appById(decodeURIComponent(m[1]));
+      var fam = app ? familyOf(app) : '';
+      if (fam && seenFamily[fam]) { var li = a.closest('li'); if (li) li.remove(); return; }
+      if (fam) seenFamily[fam] = true;
+      seen[href] = true;
+    });
     addedApps.forEach(function (app) {
       var href = './?app=' + encodeURIComponent(app.id) + '#library';
       if (seen[href]) return;
@@ -309,7 +319,11 @@
         if (h && sm && h.textContent.trim() === old.name && sm.textContent.trim() === String(old.version)) li.remove();
       });
     });
+    var seenName = {};
+    list.querySelectorAll('li h3').forEach(function (h) { seenName[h.textContent.trim().toLowerCase()] = true; });
     addedApps.forEach(function (app) {
+      if (seenName[String(app.name).toLowerCase()]) return;
+      seenName[String(app.name).toLowerCase()] = true;
       var li = document.createElement('li');
       var link = GROUP_URL
         ? '<a href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a>'
