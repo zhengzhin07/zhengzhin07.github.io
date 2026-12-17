@@ -3,7 +3,7 @@
 // API công khai qua window.ZZ_BOT_IPA_READY (cache 5 phút, tiết kiệm KV).
 (function () {
   'use strict';
-  var GROUP_URL = window.ZZ_GROUP_URL || 'https://t.me/+JD6p7CdyhT04Yzc1';
+  var GROUP_URL = window.ZZ_BOT_URL || 'https://t.me/zhengzhin_bot';
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];

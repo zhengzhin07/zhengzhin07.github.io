@@ -10,8 +10,8 @@
   var API = 'https://chatgpt-telegram-workers.tctc52241.workers.dev/api/public/bootstrap';
   // Link mời chính của nhóm Share đồ chùa, lấy từ bot Emilia-chan (James xác nhận đăng lên web).
   // Nút tải dẫn vào nhóm, vào nhóm gõ /ipa để lấy file.
-  var GROUP_URL = 'https://t.me/+JD6p7CdyhT04Yzc1';
-  window.ZZ_GROUP_URL = GROUP_URL;
+  var GROUP_URL = 'https://t.me/zhengzhin_bot'; // qua bot: start bot -> bot gửi link nhóm + kiểm tra tham gia
+  window.ZZ_BOT_URL = GROUP_URL;
 
   var MZ = 'https://is1-ssl.mzstatic.com/image/thumb/';
   var ICONS = {
@@ -122,7 +122,7 @@
     if (!item.appName && /vitrine/i.test(filename)) name = 'Spotify Vitrine';
     if (/spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
     if (/facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
-    var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Vào nhóm Telegram Share đồ chùa rồi gõ /ipa để lấy file.';
+    var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Start bot Emilia-chan, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file.';
     return {
       id: 'bot-' + slug(filename),
       name: name,
@@ -143,7 +143,7 @@
       market: marketOf(item),
       hasNote: Boolean(note),
       noteDownload: downloadLink(note),
-      noDownloadText: 'Vào nhóm Telegram Share đồ chùa rồi gõ /ipa để lấy file này.'
+      noDownloadText: 'Start bot Emilia-chan để vào nhóm qua bot, rồi gõ /ipa để lấy file này.'
     };
   }
 
@@ -326,7 +326,7 @@
       seenName[String(app.name).toLowerCase()] = true;
       var li = document.createElement('li');
       var link = GROUP_URL
-        ? '<a href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a>'
+        ? '<a href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Mở bot Emilia-chan lấy file</a>'
         : '<a href="./?app=' + encodeURIComponent(app.id) + '#library">Xem chi tiết</a>';
       li.innerHTML = '<h3>' + esc(app.name) + '</h3><p class="small">' + esc(app.version) + '</p><p>' +
         esc(String(app.description).slice(0, 160)) + '</p><p class="zz-card-stats">' + esc(statsText(app)) + '</p>' + link;
@@ -536,9 +536,9 @@
             (r.at ? '<time>' + esc(timeText(r.at)) + '</time>' : '') + '</div>' +
             (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '</li>';
         }).join('') + '</ul>'
-      : '<p class="small">' + (m.ratingCount > 0 ? 'Chưa có bình luận công khai.' : 'Chưa có đánh giá công khai. Vào nhóm Share đồ chùa, gõ /ipa rồi đánh giá app trong bot nhé.') + '</p>';
+      : '<p class="small">' + (m.ratingCount > 0 ? 'Chưa có bình luận công khai.' : 'Chưa có đánh giá công khai. Start bot Emilia-chan để vào nhóm qua bot, gõ /ipa rồi đánh giá app trong bot nhé.') + '</p>';
     var hasGroupLink = Array.prototype.some.call(view.querySelectorAll('a[href]'), function (a) {
-      return (a.getAttribute('href') || '').indexOf('t.me/+JD6p7CdyhT04Yzc1') !== -1;
+      return (a.getAttribute('href') || '').indexOf('t.me/zhengzhin_bot') !== -1;
     });
     var section = document.createElement('section');
     section.className = 'detail-section surface-panel zz-detail-market';
@@ -547,8 +547,8 @@
       '<div class="zz-detail-stats"><div>' + ratingHtml + '</div>' +
       '<div><b>⬇ ' + fmtNum(m.downloads) + '</b><span>Lượt tải</span></div>' +
       '<div><b>❤ ' + fmtNum(m.favorites) + '</b><span>Yêu thích</span></div></div>' +
-      (hasGroupLink ? '' : '<p><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p><p class="small">Vào nhóm rồi gõ /ipa để lấy file này.</p>') +
-      ((app.versions && app.versions.length > 1) ? '<h3>Các phiên bản (' + app.versions.length + ')</h3><ul class="zz-reviews">' + app.versions.map(function (v, i) { return '<li><div class="zz-review-head"><strong>' + (i === 0 ? '⭐ Mới nhất · ' : '') + esc(v.name) + ' ' + esc(v.version) + '</strong></div>' + (v.filename ? '<p class="small">' + esc(v.filename) + '</p>' : '') + '<p><a class="button" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm lấy bản này</a></p></li>'; }).join('') + '</ul><p class="small">Vào nhóm rồi gõ /ipa, chạm tên app để chọn đúng phiên bản.</p>' : '') +
+      (hasGroupLink ? '' : '<p><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Mở bot Emilia-chan lấy file</a></p><p class="small">Start bot, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file này.</p>') +
+      ((app.versions && app.versions.length > 1) ? '<h3>Các phiên bản (' + app.versions.length + ')</h3><ul class="zz-reviews">' + app.versions.map(function (v, i) { return '<li><div class="zz-review-head"><strong>' + (i === 0 ? '⭐ Mới nhất · ' : '') + esc(v.name) + ' ' + esc(v.version) + '</strong></div>' + (v.filename ? '<p class="small">' + esc(v.filename) + '</p>' : '') + '<p><a class="button" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Mở bot lấy bản này</a></p></li>'; }).join('') + '</ul><p class="small">Start bot để vào nhóm qua bot, rồi gõ /ipa, chạm tên app để chọn đúng phiên bản.</p>' : '') +
       '<h3>Đánh giá từ thành viên</h3>' + reviewsHtml;
     var overview = view.querySelector('.detail-overview');
     if (overview) overview.appendChild(section);

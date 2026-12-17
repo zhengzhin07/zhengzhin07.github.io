@@ -4,7 +4,7 @@ window.ZZ_SITE = {
   newDays: 7,   // ứng dụng có "date" trong vòng 7 ngày sẽ có nhãn MỚI
   urgent: '',   // dòng chạy ngang đầu trang (thông báo khẩn); để trống = ẩn
   socials: [
-    { label: 'Telegram @Zhengzhinn', url: 'https://t.me/Zhengzhinn', icon: 'telegram' }
+    { label: 'Bot Emilia-chan @zhengzhin_bot', url: 'https://t.me/zhengzhin_bot', icon: 'telegram' }
     // , { label: 'YouTube', url: 'https://youtube.com/@tenkenh' }
     // , { label: 'TikTok', url: 'https://tiktok.com/@tenkenh' }
   ],
