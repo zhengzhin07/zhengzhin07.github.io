@@ -111,21 +111,25 @@
     var known = knownOf(filename) || {};
     var version = versionOf(filename, note);
     var name = known.name || cleanName(filename);
-    if (/threads/i.test(filename) && /no plugins/i.test(filename)) name = 'Threads (No Plugins)';
-    if (/filzaescaped27/i.test(filename)) name = 'FilzaEscaped27';
-    if (/^ex[-_]/i.test(filename)) name = 'Exploit App';
-    if (/eevee/i.test(filename)) name = 'Spotify Eevee';
-    if (/-d\.ipa$/i.test(filename)) name += ' (bản lớn)';
+    if (item.appName) name = item.appName;
+    if (item.version && item.version !== 'IPA') version = item.version;
+    if (!item.appName && /filzaescaped27/i.test(filename)) name = 'FilzaEscaped27';
+    if (!item.appName && /^ex[-_]/i.test(filename)) name = 'Exploit App';
+    if (!item.appName && /eevee/i.test(filename)) name = 'Spotify Eevee';
+    if (!item.appName && /-d\.ipa$/i.test(filename)) name += ' (bản lớn)';
     if (/lcsign/i.test(filename)) version = (filename.match(/(\d+\.\d+-\d+)/) || [])[1] || version;
     if (/^ex[-_]/i.test(filename)) version = version.replace(/-b$/i, '');
-    if (/vitrine/i.test(filename)) name = 'Spotify Vitrine';
+    if (!item.appName && /vitrine/i.test(filename)) name = 'Spotify Vitrine';
     if (/spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
     if (/facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
     var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Vào nhóm Telegram Share đồ chùa rồi gõ /ipa để lấy file.';
     return {
       id: 'bot-' + slug(filename),
       name: name,
-      category: known.category || 'IPA Apps',
+      category: item.category === 'game' ? 'Games' : (known.category === 'Games' && item.category !== 'app' ? 'Games' : (known.category || 'IPA Apps')),
+      ipaCategory: item.category || (known.category === 'Games' ? 'game' : 'app'),
+      groupKey: item.groupKey || item.appKey || '',
+      versionCount: item.versionCount || 1,
       version: version,
       description: desc,
       icon: item.icon || known.icon || 'icons/tool-patch.webp',
@@ -162,6 +166,10 @@
         existing.hasNote = existing.hasNote || Boolean(note);
         if (item.icon) existing.icon = item.icon; // icon đồng bộ một nguồn với bot/Mini App
         existing.market = aggregateMarket(existing.market, marketOf(item));
+        if (item.category) { existing.ipaCategory = item.category; existing.category = item.category === 'game' ? 'Games' : (existing.category === 'Games' ? 'IPA Apps' : existing.category); }
+        existing.groupKey = item.groupKey || item.appKey || existing.groupKey;
+        existing.versionCount = item.versionCount || existing.versionCount || 1;
+        if (item.appName) existing.name = item.appName;
         return;
       }
       var app = toApp(item);
@@ -238,6 +246,8 @@
         return (b.botFile ? 1 : 0) - (a.botFile ? 1 : 0);
       });
       var winner = list[0];
+      winner.versions = list.map(function (a) { return { name: a.name, version: a.version, filename: a.filename || '', description: a.description || '', hasNote: !!a.hasNote }; });
+      winner.versionCount = Math.max(winner.versionCount || 1, list.length);
       list.slice(1).forEach(function (old) {
         hidden.push(old);
         // Gộp ghi chú hữu ích của bản cũ vào bản mới nhất.
@@ -370,6 +380,7 @@
     parts.push(m.ratingCount > 0 && m.ratingAvg > 0 ? '⭐ ' + fmtRating(m.ratingAvg) + ' (' + fmtNum(m.ratingCount) + ')' : '⭐ — (0)');
     parts.push('⬇ ' + fmtNum(m.downloads || 0));
     parts.push('❤ ' + fmtNum(m.favorites || 0));
+    if ((app.versionCount || 1) > 1) parts.push('🗂 ' + app.versionCount + ' phiên bản');
     return parts.join('  ·  ');
   }
   function starsText(n) {
@@ -523,6 +534,7 @@
       '<div><b>⬇ ' + fmtNum(m.downloads) + '</b><span>Lượt tải</span></div>' +
       '<div><b>❤ ' + fmtNum(m.favorites) + '</b><span>Yêu thích</span></div></div>' +
       (hasGroupLink ? '' : '<p><a class="button button-primary" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm Share đồ chùa lấy file</a></p><p class="small">Vào nhóm rồi gõ /ipa để lấy file này.</p>') +
+      ((app.versions && app.versions.length > 1) ? '<h3>Các phiên bản (' + app.versions.length + ')</h3><ul class="zz-reviews">' + app.versions.map(function (v, i) { return '<li><div class="zz-review-head"><strong>' + (i === 0 ? '⭐ Mới nhất · ' : '') + esc(v.name) + ' ' + esc(v.version) + '</strong></div>' + (v.filename ? '<p class="small">' + esc(v.filename) + '</p>' : '') + '<p><a class="button" href="' + esc(GROUP_URL) + '" target="_blank" rel="noopener noreferrer">Vào nhóm lấy bản này</a></p></li>'; }).join('') + '</ul><p class="small">Vào nhóm rồi gõ /ipa, chạm tên app để chọn đúng phiên bản.</p>' : '') +
       '<h3>Đánh giá từ thành viên</h3>' + reviewsHtml;
     var overview = view.querySelector('.detail-overview');
     if (overview) overview.appendChild(section);
@@ -544,7 +556,7 @@
   // KV bot gần hết quota ngày: chỉ fetch bootstrap 1 lần, cache sessionStorage 5 phút
   // (không gọi API lặp cho từng thẻ/chi tiết; lỗi mạng thì dùng bản cache cũ nếu có).
   function loadBootstrap() {
-    var KEY = "zz-public-bootstrap-v3-icon", TTL = 60 * 1000, cached = null;
+    var KEY = "zz-public-bootstrap-v4-category", TTL = 60 * 1000, cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (cached && cached.data && Date.now() - cached.at < TTL) return Promise.resolve(cached.data);
     return fetch(API, { headers: { accept: 'application/json' } })
