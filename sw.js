@@ -1,9 +1,9 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-native-portrait-and-lean-opening-v2`;
+const cacheName = `${cachePrefix}2026-12-18-portrait-blink-and-shards`;
 const scope = new URL(self.registration.scope);
-const portraitVideo = 'assets/home/portrait-motion.mp4';
+const portraitVideo = 'assets/home/portrait-live.mp4';
 const media = new Set(['assets/home/intro-light.mp4', portraitVideo]);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([
@@ -13,7 +13,7 @@ const core = new Set([
   'assets/favicon.svg', 'assets/animation/transitions.js', 'assets/emilia-ecosystem.css', 'assets/purple-theme.css', 'assets/apple-v3.css', 'assets/apple-v3.js', 'assets/emilia-ecosystem.js', 'assets/bot-ipa-apps.js',
   'assets/support.css', 'assets/support.js',
   ...media, 'assets/home/intro-poster.jpg', 'assets/home/emilia-cover.webp', 'assets/home/emilia-avatar.webp',
-  'assets/home/shattered-portrait.jpg', 'assets/home/library.css?v=9', 'assets/home/explore.js?v=7',
+  'assets/home/shattered-portrait.jpg', 'assets/home/library.css?v=10', 'assets/home/explore.js?v=7',
   'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png',
   ...['3012', '3105', 'instagram-plus', 'dau-truong-chan-ly', 'de-che', 'efootball-china', 'ens',
     'exploit', 'facebook-plus', 'filza', 'gta-v', 'hotd0g', 'zalo', 'youtube', 'xiaophim', 'wink',

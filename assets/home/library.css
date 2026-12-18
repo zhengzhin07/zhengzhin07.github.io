@@ -248,11 +248,12 @@
   height: 75%;
 }
 
-.character.motion-visible .character-art img { visibility: hidden; }
+.character.motion-visible .character-art video { z-index: 2; }
 
 .character-motion:not([hidden]) {
   display: block;
   position: absolute;
+  z-index: 3;
   inset: auto 12px 12px auto;
   min-height: 44px;
   padding: 6px 13px;
