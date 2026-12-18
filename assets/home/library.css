@@ -453,12 +453,37 @@ body.library-page #top > :not(#library) { display: none; }
 }
 
 #intro .in-name-wrap { z-index: 1; transition: opacity .45s ease, transform .76s cubic-bezier(.2,.72,.26,1); }
-#intro .in-name { animation: none; }
-#intro .in-name span {
-  display: inline-block;
-  animation: introWord .75s .58s cubic-bezier(.2,.8,.2,1) both;
+#intro .in-name {
+  animation: introNameFloat 2.35s .55s ease-in-out infinite;
 }
-#intro .in-name span + span { color: #d1b5f6; animation-delay: .79s; }
+#intro .in-name span {
+  --intro-direction: -22px;
+  --intro-delay: .17s;
+  --intro-sheen-delay: .61s;
+  position: relative;
+  display: inline-block;
+  animation: introWord .68s var(--intro-delay) cubic-bezier(.22,.8,.24,1) both;
+}
+#intro .in-name span + span {
+  --intro-direction: 20px;
+  --intro-delay: .31s;
+  --intro-sheen-delay: .73s;
+  color: #d1b5f6;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  #intro .in-name span::after {
+    content: attr(data-name);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    text-shadow: none;
+    opacity: 0;
+    background: linear-gradient(112deg, transparent 39%, #92ddff 47%, #f1fcff 51%, #9ac7ff 55%, transparent 63%) 125% 0 / 280% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: introNameSheen 2.55s var(--intro-sheen-delay) ease-in-out infinite;
+  }
+}
 #intro .in-name-wrap::after {
   display: block;
   width: 68px;
@@ -481,7 +506,18 @@ body.library-page #top > :not(#library) { display: none; }
 #intro.leaving .in-name-wrap { opacity: 0; transform: translateY(-24px) scale(.96); }
 
 @keyframes introWord {
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translate3d(var(--intro-direction), 20px, 0) scale(.88); }
+  72% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.027); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes introNameFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  43% { transform: translate3d(0, -8px, 0) scale(1.033); }
+}
+@keyframes introNameSheen {
+  0%, 8% { opacity: 0; background-position: 125% 0; }
+  22%, 49% { opacity: .86; }
+  69%, 100% { opacity: 0; background-position: -22% 0; }
 }
 @keyframes introLine {
   from { opacity: 0; transform: scaleX(.2); }
