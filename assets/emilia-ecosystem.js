@@ -92,14 +92,30 @@
         .forEach(function (c) { grid.appendChild(c); });
     }, true);
   }
-  function animations(){
-    var els=document.querySelectorAll('.zz-market-block,.zz-stat,.zz-rail-card,.app-card,.public-catalog-card,.surface-panel,.feature-slide');
-    els.forEach(function(el,i){ if(!el.classList.contains('zz-reveal')){el.classList.add('zz-reveal'); el.style.setProperty('--zz-d', Math.min(i%8,7)*45+'ms');}});
-    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('zz-in')});return;}
-    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('zz-in');io.unobserve(e.target);}})},{threshold:.08,rootMargin:'0px 0px -4% 0px'});
-    els.forEach(function(e){io.observe(e)});
+  var lite = matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    (navigator.connection && navigator.connection.saveData) ||
+    (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2;
+  if (lite) document.documentElement.classList.add('zz-lite');
+  function progress(){
+    if (lite || document.getElementById('zz-progress')) return;
+    var bar=document.createElement('div'); bar.id='zz-progress'; document.body.appendChild(bar);
+    var tick=false;
+    addEventListener('scroll',function(){
+      if(tick) return; tick=true;
+      requestAnimationFrame(function(){
+        var h=document.documentElement, max=h.scrollHeight-innerHeight;
+        bar.style.transform='scaleX('+(max>0?Math.min(1,scrollY/max):0)+')'; tick=false;
+      });
+    },{passive:true});
   }
-  function init() { animations();
+  function animations(){
+    var els=document.querySelectorAll('.zz-market-block,.zz-stat,.zz-rail-card,.app-card,.public-catalog-card,.surface-panel,.feature-slide,.section-heading,.community,.terms-card,.zz-feature,.footer-content');
+    els.forEach(function(el,i){ if(!el.classList.contains('zz-reveal')){el.classList.add('zz-reveal'); el.style.setProperty('--zz-d', lite?'0ms':Math.min(i%8,7)*40+'ms');}});
+    if(lite || !('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('zz-in')});return;}
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('zz-in');io.unobserve(e.target);}})},{threshold:.06,rootMargin:'0px 0px -4% 0px'});
+    els.forEach(function(e){if(!e.classList.contains('zz-in'))io.observe(e)});
+  }
+  function init() { progress(); animations(); setTimeout(animations,900);
     buildSkeleton(); enhanceSort();
     var ready = window.ZZ_BOT_IPA_READY;
     var done = function () { renderEco(); enhanceSort(); animations(); };
