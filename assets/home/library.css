@@ -193,7 +193,42 @@
 
 .explore-dots button[aria-pressed="true"]::before { width: 13px; background: var(--accent); }
 
-.character { position: relative; }
+.character { position: relative; scroll-margin-top: 92px; }
+
+.character-art {
+  position: absolute;
+  inset: -9% 0 auto;
+  pointer-events: none;
+}
+
+.character-art img { display: block; width: 100%; height: auto; }
+
+.character-layer {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: url("./shattered-portrait.jpg") center / 100% 100% no-repeat;
+}
+
+.character-hair {
+  --hair-mask:
+    radial-gradient(ellipse 16% 16% at 44% 22%, #000 38%, transparent 100%),
+    radial-gradient(ellipse 9% 17% at 20% 36%, #000 32%, transparent 100%);
+  -webkit-mask-image: var(--hair-mask);
+  mask-image: var(--hair-mask);
+  transform-origin: 48% 11%;
+}
+
+.character-glass {
+  /* The repeated vertices keep the separate shard outlines disconnected. */
+  clip-path: polygon(evenodd,
+    0 0, 31% 0, 36.6% 7.8%, 34.5% 11%, 32.7% 15%, 23.3% 23.7%,
+    20.9% 23.8%, 2.2% 18.7%, 0 18.8%, 0 0,
+    89.8% 0, 100% 0, 100% 17%, 81.5% 22%, 89.8% 0, 0 0,
+    42% 59%, 50% 44%, 61% 32.6%, 71% 24%, 100% 26%, 100% 46%,
+    42% 59%, 0 0
+  );
+}
 
 #library[hidden] { display: none; }
 body.library-page #top > :not(#library) { display: none; }
@@ -416,18 +451,24 @@ body.library-page #top > :not(#library) { display: none; }
 @keyframes introLine {
   from { opacity: 0; transform: scaleX(.2); }
 }
-@keyframes characterPan {
-  to { transform: scale(1.09) translate3d(-1.4%, 1.1%, 0); }
+@keyframes characterHair {
+  from { transform: translate3d(-.22%, 0, 0) rotate(-.65deg); }
+  to { transform: translate3d(.65%, .19%, 0) rotate(.9deg); }
+}
+@keyframes characterGlass {
+  from { transform: translate3d(-.3%, -.12%, 0); }
+  to { transform: translate3d(.55%, .18%, 0); }
 }
 @keyframes surfaceIn {
   from { opacity: 0; translate: 0 8px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .character .hero-img {
-    animation: characterPan 9s ease-in-out infinite alternate paused;
-  }
-  .character.in-view .hero-img { animation-play-state: running; }
+  .character-layer { display: block; }
+  .character-hair { animation: characterHair 4.3s ease-in-out infinite alternate paused; }
+  .character-glass { animation: characterGlass 6.5s ease-in-out infinite alternate paused; }
+  .character.in-view .character-layer { animation-play-state: running; }
+  body.intro-on .character .character-layer { animation-play-state: paused; }
   #library:not([hidden]), dialog.sync-dialog[open] { animation: surfaceIn .32s ease-out both; }
   #appList .arrived { animation: surfaceIn .32s ease-out both; }
   #appList .arrived:nth-child(even) { animation-delay: 45ms; }
