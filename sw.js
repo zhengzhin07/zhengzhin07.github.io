@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-home-media`;
+const cacheName = `${cachePrefix}2026-12-18-explore-library-v3`;
 const scope = new URL(self.registration.scope);
 const introVideo = 'assets/home/intro.mp4';
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
@@ -12,6 +12,7 @@ const core = new Set([
   'assets/favicon.svg', 'assets/animation/transitions.js', 'assets/emilia-ecosystem.css', 'assets/purple-theme.css', 'assets/apple-v3.css', 'assets/apple-v3.js', 'assets/emilia-ecosystem.js', 'assets/bot-ipa-apps.js',
   'assets/support.css', 'assets/support.js',
   introVideo, 'assets/home/intro-poster.jpg', 'assets/home/emilia-cover.webp', 'assets/home/emilia-avatar.webp',
+  'assets/home/library.css', 'assets/home/explore.js',
   'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
 ]);
 
@@ -71,7 +72,8 @@ self.addEventListener('fetch', event => {
   cacheKey.search = url.search;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    const cached = await cache.match(cacheKey);
+    const cached = await cache.match(cacheKey) ||
+      (appNavigation && url.search ? await cache.match(new URL(relative || 'index.html', scope)) : undefined);
     const network = fetch(request).then(response => {
       if (response.ok && response.type === 'basic' && !response.redirected) {
         cache.put(cacheKey, response.clone()).catch(() => {});
