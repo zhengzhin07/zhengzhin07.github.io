@@ -24,7 +24,7 @@
   }
   function railCard(app) {
     return '<a class="zz-rail-card" href="' + esc(detailHref(app)) + '">' +
-      '<img src="' + esc(app.icon) + '" width="46" height="46" alt="" loading="lazy" onerror="this.src=\'icons/tool-patch.webp\'">' +
+      '<img src="' + esc(app.icon) + '" width="46" height="46" alt="" loading="lazy" decoding="async" onerror="this.src=\'icons/tool-patch.webp\'">' +
       '<strong>' + esc(app.name) + (app.hasNote ? ' 📝' : '') + '</strong>' +
       '<small>' + esc(app.typeLabel || 'Ứng dụng iOS') + ' · ' + esc(app.version || 'IPA') + '</small>' +
       '<small class="zz-card-stats">' + esc(statsText(app)) + '</small></a>';

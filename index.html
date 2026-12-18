@@ -15,6 +15,8 @@
   <meta name="apple-mobile-web-app-title" content="ZhengzhinDev">
   <title>ZhengzhinDev – Kho ứng dụng IPA cho iPhone và iPad</title>
   <link rel="canonical" href="https://zhengzhin07.github.io/">
+  <link rel="preconnect" href="https://chatgpt-telegram-workers.tctc52241.workers.dev" crossorigin>
+  <link rel="preload" as="image" href="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple" fetchpriority="high">
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -43,16 +45,16 @@
   <link rel="stylesheet" href="assets/glass.css?v=library-20261212">
   <link rel="stylesheet" href="assets/opening.css?v=intro-fallback-20261209">
   <script defer src="assets/catalog.js?v=bot-community-20261217"></script>
-  <script defer src="assets/bot-ipa-apps.js?v=sync-v2-20261217"></script>
+  <script defer src="assets/bot-ipa-apps.js?v=purple-perf-20261218"></script>
   <script defer src="assets/site.js?v=music-silent-20261217"></script>
   <script defer src="assets/assistant.js?v=music-auto-20261209"></script>
   <script defer src="assets/motion.js?v=sources-20261208"></script>
   <script defer src="assets/explore.js?v=smooth-20261207"></script>
   <script defer src="assets/workspace.js?v=opening-20261207"></script>
   <script type="module" src="assets/animation/transitions.js?v=scroll-20261207"></script>
-  <link rel="stylesheet" href="assets/emilia-ecosystem.css?v=music-silent-20261217">
-  <script defer src="assets/emilia-ecosystem.js?v=bot-community-20261217"></script>
-  <meta property="og:image" content="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp">
+  <link rel="stylesheet" href="assets/emilia-ecosystem.css?v=purple-perf-20261218">
+  <script defer src="assets/emilia-ecosystem.js?v=purple-perf-20261218"></script>
+  <meta property="og:image" content="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple">
   <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
@@ -148,7 +150,7 @@
 
       async function selectFilm() {
         const connection = navigator.connection;
-        const slowLink = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+        const slowLink = connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) || innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4; // purple-perf: lite intro on phones
         const pixelWidth = Math.min(innerWidth, innerHeight * 9 / 16) * devicePixelRatio;
         const wideLayout = matchMedia('(min-width: 1150px)').matches;
         const fallback = slowLink || (wideLayout && pixelWidth <= 720) ? film.dataset.srcLite : film.dataset.src;
@@ -267,7 +269,7 @@
   </aside>
   <header class="site-header">
     <div class="shell masthead">
-      <a class="brand" href="#home" aria-label="ZhengzhinDev, trang chủ"><img class="brand-avatar" src="assets/brand-avatar.webp" alt="" width="32" height="32"><span>ZhengzhinDev</span></a>
+      <a class="brand" href="#home" aria-label="ZhengzhinDev, trang chủ"><img class="brand-avatar" src="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/brand-avatar.webp?v=20261218purple" alt="" width="32" height="32"><span>ZhengzhinDev</span></a>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <a href="#open-library">Thư viện</a>
         <a href="#tien-ich">Tiện ích iOS</a>
@@ -307,7 +309,7 @@
         </div>
         <div class="hero-cover">
           <div class="hero-glass" aria-hidden="true"><img src="assets/zhengzhin-cover.jpg" width="1280" height="511" alt="" fetchpriority="high" decoding="async"></div>
-          <img class="hero-avatar" src="assets/brand-avatar.webp" width="64" height="64" alt="">
+          <img class="hero-avatar" src="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/brand-avatar.webp?v=20261218purple" width="64" height="64" alt="">
         </div>
         <div class="hero-info">
         <h1 id="hero-title">Kho ứng dụng IPA <span>cho iPhone và iPad</span></h1>
@@ -518,7 +520,7 @@
         </article>
         <article class="feature-slide feature-community">
           <div class="feature-copy"><h3>Cộng đồng Zhengzhin</h3><p>Start bot Emilia-chan, bot gửi link nhóm và kiểm tra tham gia.</p><a class="button" href="https://t.me/zhengzhin_bot" target="_blank" rel="noopener noreferrer">Mở bot Emilia-chan <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-          <div class="feature-art feature-community-art" aria-hidden="true"><img src="assets/brand-avatar.webp" alt="" loading="lazy" width="96" height="96"></div>
+          <div class="feature-art feature-community-art" aria-hidden="true"><img src="https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/brand-avatar.webp?v=20261218purple" alt="" loading="lazy" width="96" height="96"></div>
         </article>
       </div>
       <div class="feature-pagination" role="group" aria-label="Chọn trang nội dung nổi bật" hidden></div>

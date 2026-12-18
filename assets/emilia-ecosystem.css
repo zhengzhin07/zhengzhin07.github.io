@@ -1,7 +1,7 @@
 /* Emilia-chan ecosystem — đồng bộ theme Mini App (Emilia tuyết, tím/hồng, glass) */
-:root{--zz-snow:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp")}
+:root{--zz-snow:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple")}
 .hero{position:relative;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,14,40,.18),rgba(10,14,40,.55)),var(--zz-snow) center 18%/cover no-repeat;filter:saturate(1.05)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(38,16,64,.10),rgba(38,16,64,.34)),var(--zz-snow) center 12%/cover no-repeat}
 .hero .hero-cover img{object-position:center 12%}
 .zz-eco{display:grid;gap:26px;margin-block:22px}
 .zz-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
@@ -30,8 +30,8 @@
 /* === Nền Emilia tuyết cố định + thẻ kính trượt trên nền + typography (James 17/12) === */
 html{background:#101736}
 body{background:transparent;font-family:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:15.5px;line-height:1.65;letter-spacing:.002em}
-body::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-2;background:var(--zz-snow) center 16%/cover no-repeat;transform:translateZ(0);will-change:transform;pointer-events:none}
-body::after{content:"";position:fixed;inset:0;height:100lvh;z-index:-1;background:linear-gradient(180deg,rgba(226,234,255,.34),rgba(196,206,246,.46) 45%,rgba(168,178,232,.55));pointer-events:none}
+body::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-2;background:var(--zz-snow) center 12%/cover no-repeat;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;height:100lvh;z-index:-1;background:linear-gradient(180deg,rgba(243,232,255,.40),rgba(216,180,254,.44) 45%,rgba(168,85,247,.34));pointer-events:none}
 :root[data-theme="dark"] body::after{background:linear-gradient(180deg,rgba(8,12,36,.42),rgba(10,14,44,.58) 55%,rgba(14,12,48,.7))}
 .hero::before{background:linear-gradient(180deg,rgba(10,14,40,.05),rgba(10,14,40,.28))}
 h1,h2,h3{font-family:"Lexend",system-ui,sans-serif;font-weight:720;letter-spacing:-.018em;text-wrap:balance}
@@ -45,19 +45,19 @@ p{line-height:1.68}
 .zz-eco .zz-sub{color:#3d4f68;line-height:1.6}
 :root[data-theme="dark"] .zz-eco .zz-sub{color:#b9c6e2}
 :is(.surface-panel,.tool-directory,.terms-card,.announcements,.community,.about-hero,.detail-hero,.hero-media .hero-links,.zz-feature,.zz-empty,.public-catalog-panel){
-  background:rgba(249,252,255,.62);-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
+  background:rgba(250,245,255,.88);-webkit-backdrop-filter:none;backdrop-filter:none;
   border:1px solid rgba(255,255,255,.65);box-shadow:inset 0 1px rgba(255,255,255,.75),0 14px 36px rgba(28,36,96,.16)}
 :is(.app-card,.hero-link-grid a,.public-catalog-card,.overview-grid .quick-link,.collection-card,.zz-rail-card){
-  background:rgba(250,252,255,.58);-webkit-backdrop-filter:blur(10px) saturate(1.3);backdrop-filter:blur(10px) saturate(1.3);
+  background:rgba(250,245,255,.86);-webkit-backdrop-filter:none;backdrop-filter:none;
   border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px rgba(255,255,255,.7),0 8px 24px rgba(28,36,96,.12)}
 :root[data-theme="dark"] :is(.surface-panel,.tool-directory,.terms-card,.announcements,.community,.about-hero,.detail-hero,.hero-media .hero-links,.zz-feature,.zz-empty,.public-catalog-panel,.app-card,.hero-link-grid a,.public-catalog-card,.overview-grid .quick-link,.collection-card){
-  background:rgba(18,26,56,.58);border-color:rgba(168,190,255,.28);box-shadow:inset 0 1px rgba(190,210,255,.22),0 14px 36px rgba(2,6,28,.4)}
-.site-header,.mobile-dock{-webkit-backdrop-filter:blur(18px) saturate(1.45);backdrop-filter:blur(18px) saturate(1.45)}
+  background:rgba(30,16,54,.88);border-color:rgba(168,190,255,.28);box-shadow:inset 0 1px rgba(190,210,255,.22),0 14px 36px rgba(2,6,28,.4)}
+.site-header,.mobile-dock{background-color:rgba(250,245,255,.82);-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2)}
 @media(max-width:560px){
   body{font-size:15px}
   .hero h1{font-size:clamp(2rem,10.5vw,2.6rem)}
   .hero-description{font-size:.98rem;line-height:1.68}
-  :is(.surface-panel,.app-card,.public-catalog-card){-webkit-backdrop-filter:blur(11px) saturate(1.3);backdrop-filter:blur(11px) saturate(1.3)}
+  :is(.surface-panel,.app-card,.public-catalog-card){-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media(prefers-reduced-motion:reduce){body::before{will-change:auto}}
 
@@ -74,3 +74,9 @@ p{line-height:1.68}
 .header-tools .header-button.music-indicator{cursor:pointer;font:inherit}
 .header-tools .header-button.music-indicator.is-pending{box-shadow:inset 0 1px #c0e1ff40,0 0 0 2px #7cc4ff88,0 0 14px #5aa9ff66}
 .header-tools .header-button.music-indicator:focus-visible{outline:3px solid #7cc4ff;outline-offset:2px}
+
+/* purple-perf-20261218: smooth scrolling, no per-card blur */
+.brand-avatar,.hero-avatar{object-fit:cover}
+:is(.app-card,.public-catalog-card,.zz-feature,.zz-rail-card){content-visibility:auto;contain-intrinsic-size:auto 170px}
+@media(max-width:900px){.hero::before{background-image:linear-gradient(180deg,rgba(38,16,64,.08),rgba(38,16,64,.30))}}
+@media(prefers-reduced-motion:reduce){.zz-skeleton i{animation:none}}

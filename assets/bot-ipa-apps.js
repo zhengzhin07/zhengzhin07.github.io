@@ -308,7 +308,7 @@
       var li = document.createElement('li');
       li.setAttribute('data-motion-reveal', '');
       li.innerHTML = '<a class="public-catalog-card" href="' + esc(href) + '">' +
-        '<img src="' + esc(app.icon) + '" width="42" height="42" alt="" loading="lazy">' +
+        '<img src="' + esc(app.icon) + '" width="42" height="42" alt="" loading="lazy" decoding="async">' +
         '<span><strong>' + esc(app.name) + (app.hasNote ? ' 📝' : '') + '</strong>' +
         '<small>' + esc(app.typeLabel) + ' · ' + esc(app.version) + '</small>' +
         (app.market ? '<small class="zz-card-stats">' + esc(statsText(app)) + '</small>' : '') + '</span>' +
@@ -460,7 +460,7 @@
   }
   function railCard(app) {
     return '<a class="zz-rail-card" href="' + esc(detailHref(app)) + '">' +
-      '<img src="' + esc(app.icon) + '" width="46" height="46" alt="" loading="lazy">' +
+      '<img src="' + esc(app.icon) + '" width="46" height="46" alt="" loading="lazy" decoding="async">' +
       '<strong>' + esc(app.name) + '</strong>' +
       '<small>' + esc(app.typeLabel || 'Ứng dụng iOS') + ' · ' + esc(app.version || 'IPA') + '</small>' +
       '<small class="zz-card-stats">' + esc(statsText(app)) + '</small></a>';
@@ -577,7 +577,7 @@
   // KV bot gần hết quota ngày: chỉ fetch bootstrap 1 lần, cache sessionStorage 5 phút
   // (không gọi API lặp cho từng thẻ/chi tiết; lỗi mạng thì dùng bản cache cũ nếu có).
   function loadBootstrap() {
-    var KEY = "zz-public-bootstrap-v5-sync", TTL = 15 * 1000, cached = null;
+    var KEY = "zz-public-bootstrap-v5-sync", TTL = 5 * 60 * 1000, cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (cached && cached.data && Date.now() - cached.at < TTL) return Promise.resolve(cached.data);
     return fetch(API, { cache: 'no-store', headers: { accept: 'application/json' } })

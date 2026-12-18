@@ -1,15 +1,14 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-12-library-xiaophim`;
+const cacheName = `${cachePrefix}2026-12-18-purple-perf`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([
   'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html', 'manifest.webmanifest', 'favicon.png',
   'assets/site.css', 'assets/motion.css', 'assets/explore.css', 'assets/studio.css', 'assets/store.css', 'assets/catalog-pages.css', 'assets/presentation.css', 'assets/glass.css', 'assets/opening.css',
   'assets/catalog.js', 'assets/site.js', 'assets/assistant.js', 'assets/motion.js', 'assets/explore.js', 'assets/preferences.js', 'assets/workspace.js',
-  'assets/brand-avatar.webp', 'assets/avatar.webp', 'assets/favicon.svg', 'assets/zhengzhin-cover.jpg', 'assets/vietqr-support.png', 'assets/hero-atmosphere.webp',
-  'assets/animation/intro.js', 'assets/animation/transitions.js', 'assets/intro-background.webp',
+  'assets/favicon.svg', 'assets/animation/transitions.js', 'assets/emilia-ecosystem.css', 'assets/emilia-ecosystem.js', 'assets/bot-ipa-apps.js',
   'assets/support.css', 'assets/support.js',
   'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
 ]);
@@ -37,17 +36,21 @@ self.addEventListener('fetch', event => {
   if (!appNavigation && !core.has(relative) && !displayAsset) return;
 
   const cacheKey = new URL(relative || 'index.html', scope);
+  cacheKey.search = url.search;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    try {
-      const response = await fetch(request);
+    const cached = await cache.match(cacheKey);
+    const network = fetch(request).then(response => {
       if (response.ok && response.type === 'basic' && !response.redirected) {
-        await cache.put(cacheKey, response.clone()).catch(() => {});
+        cache.put(cacheKey, response.clone()).catch(() => {});
       }
       return response;
-    } catch {
-      const fallback = await cache.match(cacheKey);
-      return fallback || Response.error();
+    });
+    // purple-perf: navigations network-first, assets stale-while-revalidate
+    if (appNavigation || !cached) {
+      try { return await network; } catch { return cached || Response.error(); }
     }
+    network.catch(() => {});
+    return cached;
   })());
 });
