@@ -404,11 +404,11 @@ dialog.sync-dialog::backdrop{background:rgba(3,0,12,.72)}
 .footer-links a,.footer-links button{color:var(--sub);font-size:14px;font-weight:700}
 .preview-img{width:100%;border-radius:18px;margin:10px 0}
 
-/* notes-links-ratings-v1: danh gia/luot tai noi ro */
-.app-rating{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:7px;padding:6px 11px;border-radius:999px;background:linear-gradient(90deg,rgba(245,197,66,.22),rgba(236,72,153,.20));border:1px solid rgba(245,197,66,.55);color:#fff;font-size:13.5px;font-weight:800;line-height:1.35;box-shadow:0 2px 14px rgba(245,197,66,.18)}
-.app-rating .ui-icon{width:16px;height:16px;color:#ffd34d;flex:0 0 auto}
-.app-rating.rated{background:linear-gradient(90deg,rgba(245,197,66,.34),rgba(236,72,153,.28));border-color:rgba(255,211,77,.85);font-size:14px}
-.detail-head .app-rating{font-size:14.5px;padding:8px 13px}
+/* no-yellow-rating-v1: chu danh gia/luot tai noi gon, khong o vang */
+.app-rating{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px;padding:0;border-radius:0;background:none;border:0;color:#ffe08a;font-size:13px;font-weight:800;line-height:1.35;box-shadow:none}
+.app-rating .ui-icon{width:15px;height:15px;color:#ffd34d;flex:0 0 auto}
+.app-rating.rated{background:none;border:0;font-size:13.5px}
+.detail-head .app-rating{font-size:14.5px;padding:0}
 </style>
 <style id="tabs-old-intro-v2">
 /* Tab/muc gon nhu web cu: tung o liquid glass rieng, khong pill to gradient */
@@ -917,9 +917,9 @@ function appRating(a){
  if(a.cat==='wallpaper')return '';
  var count=Number(a.ratingCount),average=Number(a.ratingAvg);
  var dl=Math.max(0,Number(a.downloads)||0),fav=Math.max(0,Number(a.favorites)||0);
- var stats=homeIcon('download')+dl.toLocaleString('vi-VN')+' lượt tải · '+homeIcon('heart')+fav.toLocaleString('vi-VN');
+ var stats=homeIcon('download')+dl.toLocaleString('vi-VN')+' tải · '+homeIcon('heart')+fav.toLocaleString('vi-VN');
  if(!Number.isInteger(count)||count<=0||!(average>0&&average<=5))
-  return '<span class="app-rating">'+(ratingsLoaded||a.keyword?'Chưa có đánh giá':'Chưa có dữ liệu đánh giá')+' · '+stats+'</span>';
+  return '<span class="app-rating">'+(ratingsLoaded||a.keyword?'Chưa đánh giá':'Chưa đánh giá')+' · '+stats+'</span>';
  return '<span class="app-rating rated">'+homeIcon('star')+ratingNumber.format(average)+' / 5 · '+count.toLocaleString('vi-VN')+' đánh giá · '+stats+'</span>';
 }
 function persistSaved(){saveStore('zhengzhin-v31-favorites',Object.keys(saved));}
