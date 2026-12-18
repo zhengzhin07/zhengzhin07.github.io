@@ -91,7 +91,53 @@ html[data-glass="off"] .site-header,html[data-glass="off"] .mobile-dock,html[dat
 .zz-glass-scale{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
 main{padding-top:110px}.hero{margin-top:-110px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-.hero-copy,.hero-info,.library-stats{background:none!important;border:0!important;box-shadow:none!important}
-.hero-link-grid a{background:rgba(255,255,255,.08)!important}
-.mobile-dock a[aria-current]{background:linear-gradient(135deg,#9333ea,#db2777)!important;color:#fff!important}
-.hero-glass{opacity:1!important;filter:none!important}
+
+/* ===== v5 fix: hết chồng lớp/che chữ trên mobile ===== */
+/* Dialog/panel/menu: nền đục, không xuyên chữ phía sau */
+dialog,.tool-dialog,.activity-panel,.quick-search,#media-dialog,.zz-glass-panel,.menu-panel,.popover{
+ background:linear-gradient(160deg,#221243,#150b2e 60%,#1d0f3d)!important;color:var(--ink)!important;
+ border:1px solid rgba(255,255,255,.28)!important;border-radius:28px!important;
+ box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.35)!important;
+ max-width:min(560px,calc(100vw - 24px))!important;max-height:calc(100dvh - 40px)!important;overflow:auto!important}
+dialog::backdrop{background:rgba(4,2,10,.72)!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dialog-top h2{font-size:26px!important;margin:0}
+.icon-button{width:44px;height:44px;flex:0 0 44px;border-radius:14px!important;background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important;font-size:22px}
+.activity-switch{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.activity-switch button{flex:1 1 auto;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#e9d5ff;font-weight:700;font-size:14px}
+.activity-switch button[aria-pressed="true"]{background:linear-gradient(135deg,#9333ea,#db2777);color:#fff}
+.activity-footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.activity-footer .button{flex:1 1 200px;justify-content:center}
+/* Header/dock: đục hơn, không đọc lẫn chữ sau lưng; chừa khoảng cuộn */
+.site-header{background:linear-gradient(135deg,rgba(43,24,84,.88),rgba(24,13,52,.88))!important;z-index:90}
+.mobile-dock{background:linear-gradient(135deg,rgba(43,24,84,.92),rgba(24,13,52,.92))!important;z-index:90;bottom:calc(12px + env(safe-area-inset-bottom))}
+.mobile-dock a,.mobile-dock button{padding:10px 11px;border-radius:20px;font-size:12.5px;font-weight:700;color:#d9cdf5!important;text-decoration:none;display:flex;gap:6px;align-items:center;white-space:nowrap;background:none;border:0;cursor:pointer}
+.mobile-dock button[aria-current]{background:linear-gradient(135deg,#9333ea,#db2777);color:#fff!important}
+body{padding-bottom:104px!important}
+section,[id]{scroll-margin-top:96px}
+.zz-glass-fab{background:linear-gradient(135deg,rgba(43,24,84,.92),rgba(24,13,52,.92))!important;bottom:calc(88px + env(safe-area-inset-bottom));right:14px;padding:10px 16px;font-size:13px;z-index:89}
+.zz-glass-panel{bottom:calc(140px + env(safe-area-inset-bottom));right:14px;z-index:97}
+@media(max-width:480px){
+ .brand{font-size:0!important;gap:0}.brand-avatar{width:36px!important;height:36px!important}
+ .masthead{gap:10px;padding:7px 8px!important}
+ .header-button{width:38px;height:38px}
+ .mobile-dock{left:10px;right:10px;transform:none;justify-content:space-between;max-width:none}
+ .mobile-dock a,.mobile-dock button{padding:10px 8px;font-size:12px}
+ .shell{padding-left:16px!important;padding-right:16px!important}
+ h1,#hero-title{font-size:clamp(42px,13vw,64px)!important}
+ .library-stats>div{min-width:calc(50% - 6px);padding:14px 10px}
+ .app-grid,.catalog-list,.directory-list{grid-template-columns:1fr!important}
+ .zz-rail{grid-template-columns:repeat(2,1fr)}
+}
+/* Intro: bỏ nền anime cũ + logo Z xanh, dùng ảnh tím */
+.arrival{background:#06030d!important}
+.arrival-picture,.arrival-film,.arrival-backdrop{opacity:0!important}
+.arrival::before{content:"";position:absolute;inset:0;background:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple") center 18%/cover no-repeat;opacity:.85}
+.arrival::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,3,13,.25),rgba(6,3,13,.88))}
+.arrival-identity{position:relative;z-index:2}
+.arrival-plate{background:linear-gradient(150deg,rgba(147,51,234,.85),rgba(219,39,119,.75))!important;border:1px solid rgba(255,255,255,.45)!important}
+.arrival-orbit svg *{stroke:#e9d5ff!important}
+.arrival-wordmark{color:#fff!important}
+/* Thẻ app: icon/tên không đè nhau */
+.app-card,.directory-item,.zz-card{overflow:hidden}
+.app-card img,.directory-item img{max-width:100%}
