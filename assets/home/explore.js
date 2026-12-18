@@ -6,13 +6,30 @@
   const slides = [...track.children];
   const dots = [...document.querySelectorAll('#exploreDots button')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const connection = navigator.connection;
+  let introFinished = !document.getElementById('intro');
+
+  function loadArtwork(container) {
+    container.querySelectorAll('img[data-src]').forEach(image => {
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    });
+  }
+
   const ads = document.getElementById('quang-cao');
-  ads.querySelectorAll('[data-marquee]').forEach(row => {
-    row.append(...[...row.children].map(item => item.cloneNode(true)));
-    row.classList.add('is-looping');
-  });
+  let adsLoaded = false;
+  function showAds() {
+    if (!introFinished || adsLoaded || !ads.classList.contains('in-view')) return;
+    adsLoaded = true;
+    ads.querySelectorAll('[data-marquee]').forEach(row => {
+      row.append(...[...row.children].map(item => item.cloneNode(true)));
+      row.classList.add('is-looping');
+    });
+    loadArtwork(ads);
+  }
   const adsViewport = new IntersectionObserver(([entry]) => {
     ads.classList.toggle('in-view', entry.isIntersecting);
+    showAds();
   });
   adsViewport.observe(ads);
 
@@ -26,23 +43,26 @@
   let timer;
   let scrollFrame = 0;
   let visible = false;
+  let artworkNear = false;
 
   function activate(index) {
     current = index;
     slides.forEach((slide, position) => slide.classList.toggle('is-current', position === index));
     loopStart.classList.toggle('is-current', index === 0);
     dots.forEach((dot, position) => dot.setAttribute('aria-pressed', String(position === index)));
+    showExploreArtwork();
   }
 
   function schedule() {
     clearTimeout(timer);
     const active = document.activeElement;
     const keyboardFocus = section.contains(active) && active.matches(':focus-visible');
-    if (!visible || document.hidden || reducedMotion.matches || keyboardFocus) return;
+    if (!introFinished || !visible || document.hidden || reducedMotion.matches || keyboardFocus) return;
     timer = setTimeout(() => goTo(current + 1), 5200);
   }
 
   function goTo(index) {
+    if (introFinished && artworkNear) loadArtwork(trackSlides[index]);
     track.scrollTo({
       left: trackSlides[index].offsetLeft - slides[0].offsetLeft,
       behavior: reducedMotion.matches ? 'instant' : 'smooth'
@@ -53,9 +73,21 @@
   activate(0);
   const viewport = new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .15;
+    showExploreArtwork();
     schedule();
   }, { threshold: .15 });
   viewport.observe(track);
+  const artworkViewport = new IntersectionObserver(([entry]) => {
+    artworkNear = entry.isIntersecting;
+    showExploreArtwork();
+  }, { rootMargin: '230px 0px' });
+  artworkViewport.observe(section);
+
+  function showExploreArtwork() {
+    if (!introFinished || !artworkNear) return;
+    loadArtwork(slides[current]);
+    if (visible && !connection?.saveData) loadArtwork(trackSlides[current + 1]);
+  }
 
   track.addEventListener('scroll', () => {
     if (scrollFrame) return;
@@ -91,15 +123,59 @@
   reducedMotion.addEventListener('change', schedule);
 
   const portrait = document.querySelector('.character');
+  const video = document.getElementById('characterVideo');
+  const portraitMotion = document.getElementById('characterMotion');
+  let portraitVisible = false;
+  let manualMotion = false;
+  let autoplayBlocked = false;
+  let videoFailed = false;
+
+  function updatePortrait() {
+    if (videoFailed) return;
+    const requiresTap = reducedMotion.matches || connection?.saveData || autoplayBlocked;
+    const wantsMotion = !requiresTap || manualMotion;
+    portraitMotion.hidden = !requiresTap;
+    portraitMotion.textContent = manualMotion ? 'Dừng chuyển động' : 'Phát chuyển động';
+    if (!introFinished || !portraitVisible || document.hidden || !wantsMotion) {
+      if (!video.paused) video.pause();
+      if (!wantsMotion) portrait.classList.remove('motion-visible');
+      return;
+    }
+    if (!video.hasAttribute('src')) video.src = video.dataset.src;
+    if (video.paused) {
+      video.play()?.catch(error => {
+        if (error.name !== 'NotAllowedError') return;
+        autoplayBlocked = true;
+        manualMotion = false;
+        portraitMotion.hidden = false;
+        portraitMotion.textContent = 'Phát chuyển động';
+      });
+    }
+  }
+
+  video.addEventListener('playing', () => portrait.classList.add('motion-visible'));
+  video.addEventListener('error', () => {
+    videoFailed = true;
+    portrait.classList.remove('motion-visible');
+    portraitMotion.hidden = true;
+  });
   const portraitViewport = new IntersectionObserver(([entry]) => {
-    portrait.classList.toggle('in-view', entry.intersectionRatio >= .22);
+    portraitVisible = entry.intersectionRatio >= .22;
+    updatePortrait();
   }, { threshold: .22 });
   portraitViewport.observe(portrait);
-
-  const portraitMotion = document.getElementById('characterMotion');
-  portraitMotion.hidden = false;
   portraitMotion.addEventListener('click', () => {
-    const playing = portrait.classList.toggle('motion-enabled');
-    portraitMotion.textContent = playing ? 'Dừng chuyển động' : 'Phát chuyển động';
+    manualMotion = !manualMotion;
+    updatePortrait();
   });
+  document.addEventListener('visibilitychange', updatePortrait);
+  reducedMotion.addEventListener('change', updatePortrait);
+  connection?.addEventListener?.('change', updatePortrait);
+  document.addEventListener('zz:intro-finished', () => {
+    introFinished = true;
+    showAds();
+    showExploreArtwork();
+    updatePortrait();
+    schedule();
+  }, { once: true });
 })();
