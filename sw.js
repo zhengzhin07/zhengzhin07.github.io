@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-apple-v7`;
+const cacheName = `${cachePrefix}2026-12-18-apple-v8`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([
@@ -14,7 +14,7 @@ const core = new Set([
 ]);
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...core].map(path => new Request(new URL(path, scope), { cache: 'reload' })))));
+  event.waitUntil(self.skipWaiting().then(() => caches.open(cacheName)).then(cache => cache.addAll([...core].map(path => new Request(new URL(path, scope), { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', event => {
