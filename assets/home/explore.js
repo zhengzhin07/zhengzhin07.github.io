@@ -95,4 +95,11 @@
     portrait.classList.toggle('in-view', entry.intersectionRatio >= .22);
   }, { threshold: .22 });
   portraitViewport.observe(portrait);
+
+  const portraitMotion = document.getElementById('characterMotion');
+  portraitMotion.hidden = false;
+  portraitMotion.addEventListener('click', () => {
+    const playing = portrait.classList.toggle('motion-enabled');
+    portraitMotion.textContent = playing ? 'Dừng chuyển động' : 'Phát chuyển động';
+  });
 })();

@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-shattered-portrait`;
+const cacheName = `${cachePrefix}2026-12-18-independent-hair-liquid-glass-v2`;
 const scope = new URL(self.registration.scope);
 const introVideo = 'assets/home/intro.mp4';
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
@@ -12,7 +12,7 @@ const core = new Set([
   'assets/favicon.svg', 'assets/animation/transitions.js', 'assets/emilia-ecosystem.css', 'assets/purple-theme.css', 'assets/apple-v3.css', 'assets/apple-v3.js', 'assets/emilia-ecosystem.js', 'assets/bot-ipa-apps.js',
   'assets/support.css', 'assets/support.js',
   introVideo, 'assets/home/intro-poster.jpg', 'assets/home/emilia-cover.webp', 'assets/home/emilia-avatar.webp',
-  'assets/home/shattered-portrait.jpg', 'assets/home/library.css?v=5', 'assets/home/explore.js?v=4',
+  'assets/home/shattered-portrait.jpg', 'assets/home/library.css?v=8', 'assets/home/explore.js?v=5',
   'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
 ]);
 

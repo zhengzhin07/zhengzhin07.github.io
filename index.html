@@ -30,8 +30,8 @@
   --sub-2:#aa9ebc;
   --accent:#cbb6f6;
   --accent-fill:#644b9e;
-  --glass-bg:rgba(27,23,37,.94);
-  --glass-blur:14px;
+  --glass-bg:var(--panel);
+  --glass-blur:18px;
   --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   color-scheme:dark;
 }
@@ -460,7 +460,7 @@ h2{font-size:clamp(22px,6vw,28px)!important}
   .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
-<link rel="stylesheet" href="assets/home/library.css?v=5">
+<link rel="stylesheet" href="assets/home/library.css?v=8">
 </head>
 <body>
 <svg class="home-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -499,6 +499,7 @@ h2{font-size:clamp(22px,6vw,28px)!important}
     intro.classList.add('leaving');
     setTimeout(function () {
       intro.remove();
+      document.body.classList.remove('app-in');
       document.dispatchEvent(new Event('zz:intro-finished'));
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900);
   }
@@ -562,11 +563,14 @@ h2{font-size:clamp(22px,6vw,28px)!important}
     </div>
 
     <figure class="character reveal" id="anh-nhan-vat">
-      <div class="character-art">
+      <div class="character-art" id="characterArt">
         <img src="assets/home/shattered-portrait.jpg" width="1000" height="1778" decoding="async" alt="Nhân vật tóc tím phản chiếu qua những mảnh kính vỡ">
-        <span class="character-layer character-hair" aria-hidden="true"></span>
-        <span class="character-layer character-glass" aria-hidden="true"></span>
+        <span class="character-layer character-hair character-hair-fringe" aria-hidden="true"></span>
+        <span class="character-layer character-hair character-hair-side" aria-hidden="true"></span>
+        <span class="character-layer character-glass character-glass-corner" aria-hidden="true"></span>
+        <span class="character-layer character-glass character-glass-reflection" aria-hidden="true"></span>
       </div>
+      <button type="button" class="character-motion" id="characterMotion" aria-controls="characterArt" hidden>Phát chuyển động</button>
     </figure>
   </div>
 
@@ -776,7 +780,7 @@ h2{font-size:clamp(22px,6vw,28px)!important}
 
   <div class="set-group">
     <h3>Liquid Glass</h3>
-    <p>Hiệu ứng kính mờ cho thanh trên, thanh dưới và bảng cài đặt. Nền vẫn đủ đục để chữ phía sau không xuyên qua.</p>
+    <p>Chọn độ trong và độ mờ của thanh điều hướng và bảng cài đặt.</p>
     <div class="segmented" id="glassSeg" role="group" aria-label="Chế độ Liquid Glass">
       <button type="button" data-glass="off">Tắt kính</button>
       <button type="button" data-glass="light">Nhẹ</button>
@@ -784,10 +788,10 @@ h2{font-size:clamp(22px,6vw,28px)!important}
     </div>
     <div class="blur-row">
       <label for="blurRange">Độ mờ kính</label>
-      <span class="blur-val" id="blurVal">14px</span>
+      <span class="blur-val" id="blurVal">18px</span>
     </div>
-    <input type="range" id="blurRange" min="0" max="30" step="1" value="14" aria-label="Độ mờ kính từ 0 đến 30 pixel">
-    <div class="blur-scale"><span>0px · trong</span><span>30px · mờ đục</span></div>
+    <input type="range" id="blurRange" min="0" max="30" step="1" value="18" aria-label="Độ mờ kính từ 0 đến 30 pixel">
+    <div class="blur-scale"><span>0px · tắt</span><span>30px · mờ nhiều</span></div>
     <div class="preview-bar"><b>ZhengzhinDev</b><span>Xem trước kính</span></div>
   </div>
 </div>
@@ -1317,21 +1321,25 @@ else startMusicAfterIntro();
 /* sheet / glass */
 var sheet=document.getElementById('settingsSheet'),backdrop=document.getElementById('sheetBackdrop');
 var segBtns=document.querySelectorAll('#glassSeg button'),blurRange=document.getElementById('blurRange'),blurVal=document.getElementById('blurVal');
-var GLASS_KEY='zhengzhin-liquid-glass',PRESETS={off:0,light:12,liquid:24};
+var GLASS_KEY='zhengzhin-liquid-glass',PRESETS={off:0,light:12,liquid:18};
 function applyGlass(mode,blur,persist){blur=Math.max(0,Math.min(30,Math.round(blur)));
  document.documentElement.style.setProperty('--glass-blur',blur+'px');
  document.documentElement.dataset.glass=mode;
  blurRange.value=String(blur);blurVal.textContent=blur+'px';
- segBtns.forEach(function(b){b.classList.toggle('active',b.getAttribute('data-glass')===mode);});
+ segBtns.forEach(function(b){
+  var selected=b.getAttribute('data-glass')===mode;
+  b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
+ });
  if(persist)saveStore(GLASS_KEY,{mode:mode,blur:blur});}
 (function(){var d=store(GLASS_KEY,null);
  if(d&&PRESETS.hasOwnProperty(d.mode))applyGlass(d.mode,typeof d.blur==='number'?d.blur:PRESETS[d.mode],false);
- else applyGlass('light',14,false);})();
+ else applyGlass('liquid',PRESETS.liquid,false);})();
 segBtns.forEach(function(b){b.addEventListener('click',function(){
  var mode=b.getAttribute('data-glass');applyGlass(mode,PRESETS[mode],true);
  showToast(mode==='off'?'Đã tắt kính — thanh trên/dưới nền đặc':mode==='light'?'Kính nhẹ — mờ '+PRESETS.light+'px':'Liquid Glass — mờ '+PRESETS.liquid+'px ✨');});});
 blurRange.addEventListener('input',function(){var blur=parseInt(blurRange.value,10)||0;
- applyGlass(blur===0?'off':(blur>=20?'liquid':'light'),blur,true);});
+ var mode=document.documentElement.dataset.glass;
+ applyGlass(blur===0?'off':(mode==='off'?'liquid':mode),blur,true);});
 function openSheet(){sheet.classList.add('open');backdrop.classList.add('open');sheet.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
 function closeSheet(){sheet.classList.remove('open');backdrop.classList.remove('open');sheet.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 document.getElementById('menuBtn').addEventListener('click',openSheet);
@@ -1348,6 +1356,6 @@ window.__zzApps=function(){return APPS;};
 </script>
 
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
-<script defer src="assets/home/explore.js?v=4"></script>
+<script defer src="assets/home/explore.js?v=5"></script>
 </body>
 </html>

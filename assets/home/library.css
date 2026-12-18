@@ -16,6 +16,44 @@
   stroke-linejoin: round;
 }
 
+:root[data-glass="light"] {
+  --glass-tint: rgb(33 26 44 / 72%);
+  --glass-reflection: rgb(240 226 255 / 13%);
+  --glass-rim: rgb(220 203 249 / 26%);
+  --glass-saturation: 1.2;
+}
+
+:root[data-glass="liquid"] {
+  --glass-tint: rgb(37 27 51 / 43%);
+  --glass-reflection: rgb(240 225 255 / 25%);
+  --glass-rim: rgb(231 213 255 / 39%);
+  --glass-saturation: 1.55;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:is([data-glass="light"], [data-glass="liquid"]) :is(.header-pill, .dock button, .sheet, .preview-bar) {
+    background:
+      radial-gradient(ellipse 85% 120% at 12% -35%, var(--glass-reflection), transparent 80%),
+      linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 48%, rgb(8 5 14 / 13%)),
+      var(--glass-tint);
+    border-color: var(--glass-rim);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    box-shadow: inset 0 1px 0 rgb(255 243 255 / 24%), inset 0 -1px 0 rgb(218 195 255 / 9%), 0 6px 22px rgb(9 5 16 / 25%);
+  }
+
+  :root:is([data-glass="light"], [data-glass="liquid"]) .dock button.active {
+    background: linear-gradient(150deg, rgb(166 120 234 / 49%), rgb(60 38 92 / 58%)), var(--glass-tint);
+    color: #f8efff;
+  }
+
+  :root:is([data-glass="light"], [data-glass="liquid"]) :is(.header-brand, .dock button) {
+    text-shadow: 0 1px 4px rgb(12 7 22 / 75%);
+  }
+
+  :root[data-glass="liquid"] .sheet-backdrop { background: rgb(3 1 9 / 51%); }
+}
+
 .quick { gap: 9px; }
 
 .quick a {
@@ -193,7 +231,9 @@
 
 .explore-dots button[aria-pressed="true"]::before { width: 13px; background: var(--accent); }
 
-.character { position: relative; scroll-margin-top: 92px; }
+.character { position: relative; scroll-margin-top: 92px; --character-play: paused; }
+.character.in-view { --character-play: running; }
+body.intro-on .character { --character-play: paused; }
 
 .character-art {
   position: absolute;
@@ -207,27 +247,73 @@
   display: none;
   position: absolute;
   inset: 0;
-  background: url("./shattered-portrait.jpg") center / 100% 100% no-repeat;
 }
 
 .character-hair {
-  --hair-mask:
-    radial-gradient(ellipse 16% 16% at 44% 22%, #000 38%, transparent 100%),
-    radial-gradient(ellipse 9% 17% at 20% 36%, #000 32%, transparent 100%);
   -webkit-mask-image: var(--hair-mask);
   mask-image: var(--hair-mask);
-  transform-origin: 48% 11%;
 }
 
-.character-glass {
-  /* The repeated vertices keep the separate shard outlines disconnected. */
-  clip-path: polygon(evenodd,
-    0 0, 31% 0, 36.6% 7.8%, 34.5% 11%, 32.7% 15%, 23.3% 23.7%,
-    20.9% 23.8%, 2.2% 18.7%, 0 18.8%, 0 0,
-    89.8% 0, 100% 0, 100% 17%, 81.5% 22%, 89.8% 0, 0 0,
-    42% 59%, 50% 44%, 61% 32.6%, 71% 24%, 100% 26%, 100% 46%,
-    42% 59%, 0 0
-  );
+.character-hair-fringe {
+  --hair-mask:
+    radial-gradient(ellipse 14% 13% at 44% 21%, #000 56%, transparent 100%),
+    radial-gradient(ellipse 6% 8% at 54% 31%, #000 38%, transparent 100%);
+}
+
+.character-hair-side {
+  --hair-mask: radial-gradient(ellipse 11% 19% at 20% 33%, #000 54%, transparent 100%);
+}
+
+.character-hair::before,
+.character-glass-reflection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.character-hair::before, .character-glass {
+  background: url("./shattered-portrait.jpg") center / 100% 100% no-repeat;
+}
+
+.character-hair-fringe::before {
+  --character-animation: characterHair 3.8s ease-in-out infinite;
+  transform-origin: 47% 10%;
+}
+
+.character-hair-side::before {
+  --character-animation: characterSideHair 4.6s ease-in-out -.6s infinite;
+  transform-origin: 27% 16%;
+}
+
+.character-glass-corner {
+  --character-animation: characterCorner 4.8s ease-in-out infinite;
+  clip-path: polygon(0 0, 31% 0, 36.6% 7.8%, 34.5% 11%, 32.7% 15%, 23.3% 23.7%, 20.9% 23.8%, 2.2% 18.7%, 0 18.8%);
+  transform-origin: 15% 12%;
+}
+
+.character-glass-reflection {
+  --character-animation: characterGlass 5.4s ease-in-out infinite;
+  clip-path: polygon(42% 59%, 50% 44%, 61% 32.6%, 71% 24%, 100% 26%, 100% 46%);
+  transform-origin: 42% 59%;
+}
+
+.character-glass-reflection::after {
+  --character-animation: characterGlint 5.4s ease-in-out infinite;
+  background: linear-gradient(116deg, transparent 44%, rgb(241 229 255 / 12%) 49%, rgb(250 241 255 / 26%) 52%, transparent 59%);
+}
+
+.character-motion {
+  display: none;
+  position: absolute;
+  inset: auto 12px 12px auto;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid rgb(233 217 255 / 48%);
+  border-radius: 13px;
+  background: rgb(27 19 39 / 92%);
+  color: #f5efff;
+  font-size: 13px;
+  font-weight: 650;
 }
 
 #library[hidden] { display: none; }
@@ -452,12 +538,26 @@ body.library-page #top > :not(#library) { display: none; }
   from { opacity: 0; transform: scaleX(.2); }
 }
 @keyframes characterHair {
-  from { transform: translate3d(-.22%, 0, 0) rotate(-.65deg); }
-  to { transform: translate3d(.65%, .19%, 0) rotate(.9deg); }
+  0%, 100% { transform: translate3d(-.52%, -.17%, 0) rotate(2.1deg); }
+  40% { transform: translate3d(.8%, .45%, 0) rotate(-2.35deg); }
+  72% { transform: translate3d(.2%, .08%, 0) rotate(-.45deg); }
+}
+@keyframes characterSideHair {
+  0%, 100% { transform: translate3d(-.65%, .12%, 0) rotate(2.65deg); }
+  47% { transform: translate3d(.6%, -.25%, 0) rotate(-1.95deg); }
+}
+@keyframes characterCorner {
+  0%, 100% { transform: translate3d(-1.6%, -.5%, 0) rotate(-.8deg); }
+  44% { transform: translate3d(1.05%, .55%, 0) rotate(.9deg); }
 }
 @keyframes characterGlass {
-  from { transform: translate3d(-.3%, -.12%, 0); }
-  to { transform: translate3d(.55%, .18%, 0); }
+  0%, 100% { transform: translate3d(-.64%, -.33%, 0) rotate(-.8deg); }
+  48% { transform: translate3d(.95%, .25%, 0) rotate(.65deg); }
+}
+@keyframes characterGlint {
+  0%, 10% { opacity: 0; transform: translate3d(-48%, 0, 0); }
+  23%, 48% { opacity: .85; }
+  76%, 100% { opacity: 0; transform: translate3d(46%, 0, 0); }
 }
 @keyframes surfaceIn {
   from { opacity: 0; translate: 0 8px; }
@@ -465,15 +565,23 @@ body.library-page #top > :not(#library) { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .character-layer { display: block; }
-  .character-hair { animation: characterHair 4.3s ease-in-out infinite alternate paused; }
-  .character-glass { animation: characterGlass 6.5s ease-in-out infinite alternate paused; }
-  .character.in-view .character-layer { animation-play-state: running; }
-  body.intro-on .character .character-layer { animation-play-state: paused; }
+  .character-glass, .character-hair::before, .character-glass-reflection::after {
+    animation: var(--character-animation) var(--character-play);
+  }
   #library:not([hidden]), dialog.sync-dialog[open] { animation: surfaceIn .32s ease-out both; }
   #appList .arrived { animation: surfaceIn .32s ease-out both; }
   #appList .arrived:nth-child(even) { animation-delay: 45ms; }
   .explore-art { transition: scale .65s cubic-bezier(.2,.7,.28,1), opacity .48s ease; }
   .explore-slide:not(.is-current) .explore-art { scale: .97; opacity: .67; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-motion:not([hidden]), .character.motion-enabled .character-layer { display: block; }
+  .character.motion-enabled .character-glass,
+  .character.motion-enabled .character-hair::before,
+  .character.motion-enabled .character-glass-reflection::after {
+    animation: var(--character-animation) var(--character-play) !important;
+  }
 }
 
 @media (max-width: 359px) {
