@@ -1,4 +1,4 @@
-/* Emilia-chan ecosystem — đồng bộ theme Mini App (Emilia tuyết, tím/hồng, glass) */
+/* Alya ecosystem — đồng bộ theme Mini App (Alya tuyết, tím/hồng, glass) */
 :root{--zz-snow:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple")}
 .hero{position:relative;isolation:isolate}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(38,16,64,.10),rgba(38,16,64,.34)),var(--zz-snow) center 12%/cover no-repeat}
@@ -27,7 +27,7 @@
 @media(max-width:380px){.zz-features{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.zz-feature,.zz-skeleton i{transition:none;animation:none}}
 
-/* === Nền Emilia tuyết cố định + thẻ kính trượt trên nền + typography (James 17/12) === */
+/* === Nền Alya tuyết cố định + thẻ kính trượt trên nền + typography (James 17/12) === */
 html{background:#101736}
 body{background:transparent;font-family:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:15.5px;line-height:1.65;letter-spacing:.002em}
 body::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-2;background:var(--zz-snow) center 12%/cover no-repeat;pointer-events:none}

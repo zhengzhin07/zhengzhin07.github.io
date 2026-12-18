@@ -551,7 +551,7 @@ function setDetailPage(app) {
         <div><p class="detail-category">${escapeText(categoryLabels[app.group])}</p><h1 id="detail-title" tabindex="-1">${escapeText(app.name)}</h1></div>
       </div>
       <div class="detail-actions">
-        ${download ? `<a class="button button-primary" ${download}>${app.botFile ? 'Mở bot Emilia-chan lấy file' : languagePack || gameData ? 'Tải IPA' : 'Tải xuống'} ${icon('arrow-down')}</a>` : `<p>${escapeText(app.noDownloadText || 'Liên kết tải chưa được cập nhật.')}</p>`}
+        ${download ? `<a class="button button-primary" ${download}>${app.botFile ? 'Mở bot Alya lấy file' : languagePack || gameData ? 'Tải IPA' : 'Tải xuống'} ${icon('arrow-down')}</a>` : `<p>${escapeText(app.noDownloadText || 'Liên kết tải chưa được cập nhật.')}</p>`}
         ${app.botFile ? '<p class="small">Start bot, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file này.</p>' : ''}
         <button id="detail-save" class="button button-outline" type="button">${icon('heart')} <span></span></button>
         <button id="detail-copy" class="button button-outline" type="button">${icon('link')} Sao chép liên kết</button>

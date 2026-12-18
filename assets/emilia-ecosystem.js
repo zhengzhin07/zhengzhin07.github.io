@@ -1,4 +1,4 @@
-// Hệ sinh thái Emilia-chan trên web: đi đôi bot/Mini App (thống kê, yêu thích nhiều,
+// Hệ sinh thái Alya trên web: đi đôi bot/Mini App (thống kê, yêu thích nhiều,
 // sắp xếp chợ IPA). Dữ liệu thật từ
 // API công khai qua window.ZZ_BOT_IPA_READY (cache 5 phút, tiết kiệm KV).
 (function () {
@@ -34,7 +34,7 @@
     if (!market || document.getElementById('zz-eco')) return null;
     var eco = document.createElement('section');
     eco.className = 'shell zz-eco'; eco.id = 'zz-eco';
-    eco.setAttribute('aria-label', 'Hệ sinh thái Emilia-chan');
+    eco.setAttribute('aria-label', 'Hệ sinh thái Alya');
     eco.innerHTML =
       '<div class="zz-stats" data-zz-stats aria-label="Thống kê kho và cộng đồng">' +
       '<div class="zz-stat"><b data-zz-stat="ipa">…</b><span>File IPA trong kho</span></div>' +
