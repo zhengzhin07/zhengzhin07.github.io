@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-apple-v5`;
+const cacheName = `${cachePrefix}2026-12-18-apple-v6`;
 const scope = new URL(self.registration.scope);
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
 const core = new Set([

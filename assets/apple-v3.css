@@ -141,3 +141,146 @@ section,[id]{scroll-margin-top:96px}
 /* Thẻ app: icon/tên không đè nhau */
 .app-card,.directory-item,.zz-card{overflow:hidden}
 .app-card img,.directory-item img{max-width:100%}
+
+/* ===== v6 fix hoàn chỉnh mobile: hết chồng lớp/xuyên chữ/tràn ===== */
+[hidden]{display:none!important}
+html,body{overflow-x:clip!important;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
+img,video,svg{max-width:100%}
+main{padding-top:92px!important}
+.hero{margin-top:0!important;padding-top:34px!important}
+/* Header: pill rộng, nền đục, không đọc lẫn chữ sau lưng */
+.site-header{left:12px!important;right:12px!important;transform:none!important;width:auto!important;max-width:1120px!important;margin-inline:auto;
+ background:linear-gradient(135deg,rgba(38,20,78,.96),rgba(20,10,44,.96))!important}
+html[data-glass="full"] .site-header,html[data-glass="full"] .mobile-dock{background:linear-gradient(135deg,rgba(48,26,96,.90),rgba(24,12,54,.90))!important}
+html[data-glass="off"] .site-header,html[data-glass="off"] .mobile-dock{background:linear-gradient(135deg,#241545,#150b2e)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.masthead{justify-content:space-between;width:100%}
+.brand{min-width:0}.brand span{overflow:hidden;text-overflow:ellipsis}
+.header-tools{flex:0 0 auto;align-items:center}
+.header-button{display:grid;place-items:center;flex:0 0 auto}
+.header-button svg{width:20px;height:20px}
+.public-catalog-header{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px 8px 14px!important}
+.public-catalog-header .text-link{flex:0 0 auto;padding:9px 14px;border-radius:980px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);color:#fff!important;text-decoration:none;font-weight:700;font-size:13.5px}
+/* Menu: cố định trong màn hình, không tràn trái */
+.menu-panel{position:fixed!important;top:calc(74px + env(safe-area-inset-top))!important;left:12px!important;right:12px!important;
+ width:auto!important;min-width:0!important;max-width:460px!important;margin-left:auto;z-index:96!important;
+ max-height:calc(100dvh - 190px)!important;overflow:auto!important;padding:8px!important}
+.menu-panel a,.menu-panel button{align-items:center;gap:12px;text-align:left;cursor:pointer}
+.menu-panel svg{width:20px;height:20px;flex:0 0 20px}
+/* Intro nhân vật chuyển động: phủ trên hết, ẩn header/dock khi intro chạy */
+.arrival{position:fixed!important;inset:0!important;z-index:300!important}
+html.has-arrival .site-header,html.has-arrival .mobile-dock,html.is-arrival-preparing .site-header,html.is-arrival-preparing .mobile-dock{visibility:hidden!important}
+/* Dock: 5 mục đều nhau, nền đục, không che đọc lẫn nội dung */
+.mobile-dock{left:10px!important;right:10px!important;transform:none!important;max-width:640px!important;margin-inline:auto;
+ display:grid!important;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px!important;
+ background:linear-gradient(135deg,rgba(38,20,78,.97),rgba(20,10,44,.97))!important}
+.mobile-dock a,.mobile-dock button{justify-content:center;padding:11px 2px!important;font-size:12px!important;min-width:0}
+.mobile-dock a span,.mobile-dock button span{overflow:hidden;text-overflow:ellipsis}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+.site-footer{padding-bottom:40px!important}
+.toast{bottom:calc(104px + env(safe-area-inset-bottom))!important;z-index:120!important}
+/* Bỏ nút Liquid Glass nổi (đã vào Tùy chọn giao diện) */
+.zz-glass-fab,.zz-glass-panel{display:none!important}
+/* Thống kê: 3 ô đều hàng, không lệch */
+.library-stats{display:grid!important;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px}
+.library-stats>div{min-width:0!important;padding:16px 8px!important;align-items:center;text-align:center}
+.library-stats dd{font-size:30px}.library-stats dt{font-size:12.5px}
+/* Feature/bento: icon không đè chữ */
+.feature-slide{position:relative;overflow:hidden;gap:18px}
+.feature-copy{min-width:0;max-width:100%}
+.feature-art{position:static!important;margin-top:auto}
+.feature-icons{flex-wrap:wrap}
+.feature-icons img{width:54px;height:54px;flex:0 0 auto}
+.feature-wallpapers .feature-art img{width:100%;height:190px;object-fit:cover;display:block}
+.feature-community-art img{width:76px;height:76px}
+/* Thư viện: heading/controls không tràn */
+.catalog-heading{flex-wrap:wrap}
+.library-directory-link{flex:0 0 auto;padding:9px 16px;border-radius:980px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);color:#fff!important;text-decoration:none;font-weight:700;font-size:14px}
+.library-controls{display:flex!important;flex-direction:column;gap:12px;margin-top:20px}
+.search-control{width:100%;min-width:0}
+.search-control input{min-width:0}
+.search-control kbd{display:none}
+.catalog-views{display:flex;gap:8px;justify-content:flex-end}
+.catalog-views .icon-button[aria-pressed="true"]{background:linear-gradient(135deg,#9333ea,#db2777)!important}
+.category-tabs{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.category-tabs::-webkit-scrollbar{display:none}
+.category-tabs button{flex:0 0 auto;padding:10px 16px!important;font-size:14.5px;display:inline-flex;align-items:center;gap:7px}
+.category-tabs svg{width:17px;height:17px}
+.library-personal{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.library-personal .button{flex:1 1 140px;justify-content:center;padding:13px 16px!important;font-size:15.5px!important;
+ background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:none!important}
+.library-personal .button[aria-pressed="true"]{background:linear-gradient(135deg,#9333ea,#db2777)!important}
+.library-personal svg{width:18px;height:18px}
+.version-filter{margin-top:14px}
+.version-filter summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:#e9d5ff;padding:10px 16px;border-radius:980px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+.version-filter summary svg{width:18px;height:18px}
+.filter-fields{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.filter-fields label{display:flex;flex-direction:column;gap:6px;color:var(--sub);font-size:13.5px;font-weight:600}
+.filter-fields select,.filter-fields input{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.2);border-radius:12px;color:#fff;padding:10px 12px;font-size:15px}
+/* Thẻ app/danh mục/tiện ích: chữ/icon không đè, nền tối rõ chữ */
+.app-card,.directory-item,.quick-link,.public-catalog-card{min-width:0;overflow:hidden}
+.app-card h3,.directory-item strong,.quick-link strong{overflow-wrap:break-word}
+.directory-list,.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.directory-item,.quick-link{display:flex!important;align-items:center;gap:14px;padding:20px!important;text-decoration:none;
+ background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(168,85,247,.10))!important}
+.directory-item>span,.quick-link>span{min-width:0}
+.directory-item small,.quick-link small{display:block;color:var(--sub);margin-top:3px;line-height:1.45}
+.directory-item>svg,.quick-link>svg,.quick-link .external-mark{flex:0 0 auto;width:20px;height:20px;margin-left:auto}
+.quick-icon{flex:0 0 48px;width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16)}
+.quick-icon svg{width:24px;height:24px}
+.public-catalog-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.public-catalog-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;text-decoration:none;color:#fff!important;
+ background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(168,85,247,.09));border:1px solid rgba(255,255,255,.15)}
+.public-catalog-card img{width:46px;height:46px;border-radius:12px;flex:0 0 auto}
+.public-catalog-card span{min-width:0}.public-catalog-card small{display:block;color:var(--sub)}
+.public-catalog-card>span:last-child{margin-left:auto;flex:0 0 auto}
+.collection-track{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.collection-track::-webkit-scrollbar{display:none}
+.collection-card{flex:0 0 min(280px,82vw)}
+.zz-rail>*{min-width:0}
+/* Dialog + cài đặt giao diện (nơi chứa Liquid Glass) */
+dialog{width:min(560px,calc(100vw - 24px))!important;margin:auto;padding:24px!important}
+.preferences-dialog .tool-field{display:block;margin:18px 0 8px;font-weight:700;color:#fff;font-size:15px}
+.preferences-dialog select{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.22);border-radius:14px;color:#fff;padding:12px 14px;font-size:16px}
+.preferences-dialog .motion-setting{display:flex;align-items:center;gap:10px;margin-top:16px;color:#e9d5ff;font-size:15px;cursor:pointer}
+.preferences-dialog .motion-setting input{width:20px;height:20px;accent-color:#c026d3;flex:0 0 auto}
+.zz-glass-settings{margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.16)}
+.zz-glass-settings h3{margin:0 0 6px;font-size:18px}
+.zz-glass-settings p{margin:0 0 14px;font-size:14px;line-height:1.55}
+.zz-glass-opts{display:flex;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:4px;gap:4px}
+.zz-glass-opts button{flex:1;border:0;background:transparent;padding:11px 2px;border-radius:12px;font-size:13.5px;font-weight:700;color:#cbb8ef;cursor:pointer;min-width:0}
+.zz-glass-opts button[aria-pressed="true"]{background:linear-gradient(135deg,#9333ea,#db2777);color:#fff}
+.zz-glass-settings label{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-weight:600;margin-top:18px}
+.zz-glass-settings input[type=range]{width:100%;accent-color:#e879f9;height:30px}
+.zz-glass-scale{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.icon-button:focus-visible,.header-button:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #e879f9;outline-offset:2px}
+/* Trang phụ */
+.about-hero,.support-panel,.public-catalog-panel{padding:28px!important}
+.about-photo img{border-radius:28px;width:100%;height:auto;display:block}
+@media(max-width:760px){
+ main{padding-top:84px!important}
+ .brand{font-size:15px!important}
+ .shell{padding-left:16px!important;padding-right:16px!important}
+ h1,#hero-title{font-size:clamp(40px,11.5vw,58px)!important}
+ .section-heading h2{font-size:clamp(28px,8vw,40px)!important}
+ .featured .section-heading h2,.zz-market h2,.catalog-section h2,.hub h2{font-size:clamp(30px,9vw,44px)!important}
+ .hero-description{font-size:17.5px!important}
+ .button-row .button{flex:1 1 100%;justify-content:center}
+ .library-stats dd{font-size:25px}.library-stats dt{font-size:11.5px}
+ .hero-cover{margin-top:40px;border-radius:30px}
+ .hero-glass img{height:52vh!important}
+ .hero-avatar{width:60px!important;height:60px!important;left:18px;bottom:18px;border-radius:19px!important}
+ .library-panel,.hero-links,.surface-panel{padding:20px!important;border-radius:26px!important}
+ .catalog-heading{flex-direction:column;align-items:flex-start!important;gap:12px}
+ .directory-list,.overview-grid{grid-template-columns:1fr}
+ .feature-slide{padding:24px!important;min-height:0}
+ .app-grid,.catalog-list{grid-template-columns:1fr!important}
+ .zz-rail{grid-template-columns:repeat(2,1fr)}
+ dialog{padding:20px!important;border-radius:24px!important}
+ .activity-footer .button{flex:1 1 100%}
+}
+@media(max-width:380px){
+ .mobile-dock a,.mobile-dock button{font-size:11px!important}
+ .brand span{display:none}
+ .library-stats dt{font-size:10.5px}
+}
