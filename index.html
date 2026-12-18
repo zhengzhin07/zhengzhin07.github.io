@@ -403,6 +403,12 @@ dialog.sync-dialog::backdrop{background:rgba(3,0,12,.72)}
 .footer-links{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin-bottom:10px}
 .footer-links a,.footer-links button{color:var(--sub);font-size:14px;font-weight:700}
 .preview-img{width:100%;border-radius:18px;margin:10px 0}
+
+/* notes-links-ratings-v1: danh gia/luot tai noi ro */
+.app-rating{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:7px;padding:6px 11px;border-radius:999px;background:linear-gradient(90deg,rgba(245,197,66,.22),rgba(236,72,153,.20));border:1px solid rgba(245,197,66,.55);color:#fff;font-size:13.5px;font-weight:800;line-height:1.35;box-shadow:0 2px 14px rgba(245,197,66,.18)}
+.app-rating .ui-icon{width:16px;height:16px;color:#ffd34d;flex:0 0 auto}
+.app-rating.rated{background:linear-gradient(90deg,rgba(245,197,66,.34),rgba(236,72,153,.28));border-color:rgba(255,211,77,.85);font-size:14px}
+.detail-head .app-rating{font-size:14.5px;padding:8px 13px}
 </style>
 <style id="tabs-old-intro-v2">
 /* Tab/muc gon nhu web cu: tung o liquid glass rieng, khong pill to gradient */
@@ -896,6 +902,14 @@ function subOf(a){
  if(a.version&&a.version!=='IPA')labels.push(a.version);
  return labels.join(' · ');
 }
+
+/* notes-links-ratings-v1: xoa link khoi ghi chu/mo ta app */
+function cleanNote(t){return String(t||'')
+ .replace(/https?:\/\/[^\s<>"')\]]+/gi,'')
+ .replace(/\bwww\.[^\s<>"')\]]+/gi,'')
+ .replace(/\bt\.me\/[^\s<>"')\]]+/gi,'')
+ .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)+\.(?:com|vn|net|io|me|org|dev|online|site|xyz|app)(?:\/[^\s<>"')\]]*)?/gi,'')
+ .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/[ \t]{2,}/g,' ').trim();}
 function homeIcon(name){return '<svg class="ui-icon" aria-hidden="true"><use href="#home-'+name+'"/></svg>';}
 var ratingNumber=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
 /* sync-ratings-v1: sao + luot tai + yeu thich dong bo tu bot, hien dong deu moi app */
@@ -960,7 +974,7 @@ function renderApps(){
   var title=document.createElement('div');
   title.innerHTML='<h3 class="app-title">'+esc(a.name)+'</h3><span class="app-meta">'+esc(subOf(a))+'</span>'+appRating(a);
   heading.append(ic,title);
-  var desc=document.createElement('p');desc.className='app-desc';desc.textContent=a.desc||'';
+  var desc=document.createElement('p');desc.className='app-desc';desc.textContent=cleanNote(a.desc);
   var actions=document.createElement('div');actions.className='app-actions';
   var more=document.createElement('button');more.type='button';more.className='app-more';
   more.textContent='Chi tiết';more.setAttribute('aria-label','Xem chi tiết '+a.name);
@@ -1051,9 +1065,9 @@ function openDetail(a){
  detailDialog.innerHTML='<button class="x" type="button" data-close-dialog aria-label="Đóng">✕</button>'
  +'<div class="detail-head">'+(a.icon?'<img src="'+esc(a.icon)+'" alt="">':'')+'<div><h2 id="detailName">'+esc(a.name)+'</h2><p style="color:var(--sub)">'+esc(subOf(a))+'</p>'+appRating(a)+'</div></div>'
  +(a.preview?'<img class="preview-img" src="'+esc(a.preview)+'" alt="Xem trước '+esc(a.name)+'" data-preview="'+esc(a.preview)+'">':'')
- +(a.desc?'<p>'+esc(a.desc)+'</p>':'')
+ +(cleanNote(a.desc)?'<p>'+esc(cleanNote(a.desc))+'</p>':'')
  +(a.keyword?'<div class="detail-note">Gõ <b>'+esc(a.keyword)+'</b> trong bot Emilia-chan để lấy file mới nhất.</div>':'')
- +(a.note?'<div class="detail-note">'+esc(a.note)+'</div>':'')
+ +(cleanNote(a.note)?'<div class="detail-note">'+esc(cleanNote(a.note))+'</div>':'')
  +'<div class="detail-actions">'
  +(a.bot?'<a href="'+BOT+'" target="_blank" rel="noopener" data-dl>Mở bot Emilia-chan lấy file</a>'
        :'<a href="'+esc(a.url)+'" target="_blank" rel="noopener" data-dl>'+(a.gameDataUrl||a.languagePackUrl?'Tải IPA':'Tải xuống')+'</a>')

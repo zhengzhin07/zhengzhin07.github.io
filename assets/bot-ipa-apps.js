@@ -105,6 +105,14 @@
     return '';
   }
 
+
+  /* notes-links-ratings-v1: xoa link khoi ghi chu hien thi */
+  function cleanNote(t){return String(t||'')
+    .replace(/https?:\/\/[^\s<>"')\]]+/gi,'')
+    .replace(/\bwww\.[^\s<>"')\]]+/gi,'')
+    .replace(/\bt\.me\/[^\s<>"')\]]+/gi,'')
+    .replace(/\b[a-z0-9-]+(?:\.[a-z0-9-]+)+\.(?:com|vn|net|io|me|org|dev|online|site|xyz|app)(?:\/[^\s<>"')\]]*)?/gi,'')
+    .replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').replace(/[ \t]{2,}/g,' ').trim();}
   function toApp(item) {
     var filename = String(item.name || '').trim();
     var note = String(item.note || '').trim();
@@ -122,7 +130,7 @@
     if (!item.appName && /vitrine/i.test(filename)) name = 'Spotify Vitrine';
     if (!item.version && /spotify|eevee/i.test(filename)) { var sv = filename.match(/(\d+\.\d+\.\d+)/g); if (sv) version = sv[sv.length - 1]; }
     if (!item.version && /facebook/i.test(filename)) { var fv = filename.match(/(\d+\.\d+\.\d+)/g); if (fv) version = fv[fv.length - 1]; }
-    var desc = note ? '📝 ' + note : 'File IPA trong kho Share đồ chùa. Start bot Emilia-chan, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file.';
+    var desc = note ? '📝 ' + cleanNote(note) : 'File IPA trong kho Share đồ chùa. Start bot Emilia-chan, bot gửi link nhóm và kiểm tra tham gia; vào nhóm rồi gõ /ipa để lấy file.';
     return {
       id: 'bot-' + slug(filename),
       name: name,
@@ -161,7 +169,7 @@
         stats.merged++;
         var note = String(item.note || '').trim();
         if (note && String(existing.description || '').indexOf(note.slice(0, 40)) === -1) {
-          existing.description = (existing.description ? existing.description + '\n' : '') + '📝 ' + note;
+          existing.description = (existing.description ? existing.description + '\n' : '') + '📝 ' + cleanNote(note);
         }
         existing.hasNote = existing.hasNote || Boolean(note);
         if (item.icon) existing.icon = item.icon; // icon đồng bộ một nguồn với bot/Mini App
@@ -442,11 +450,11 @@
       '.zz-rail-card img{width:46px;height:46px;border-radius:11px;object-fit:cover}',
       '.zz-rail-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25;overflow-wrap:anywhere}',
       '.zz-rail-card small{color:var(--muted,#4b5d76);font-size:.76rem;line-height:1.35;overflow-wrap:anywhere}',
-      '.zz-card-stats{color:var(--muted,#4b5d76);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}',
+      '.zz-card-stats{display:inline-block;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,rgba(245,197,66,.28),rgba(236,72,153,.22));border:1px solid rgba(245,197,66,.65);color:inherit;font-size:.86rem;font-weight:800;line-height:1.4;overflow-wrap:anywhere}',
       '.app-card .zz-card-stats{margin-top:6px}',
       '.zz-detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:4px 0 10px}',
-      '.zz-detail-stats>div{padding:9px 11px;border:1px solid var(--line,#dce5f0);border-radius:11px;background:var(--surface,#fff);min-width:0}',
-      '.zz-detail-stats b{display:block;font-size:1rem;overflow-wrap:anywhere}',
+      '.zz-detail-stats>div{padding:11px 13px;border:1px solid rgba(245,197,66,.6);border-radius:13px;background:linear-gradient(135deg,rgba(245,197,66,.20),rgba(236,72,153,.14));min-width:0}',
+      '.zz-detail-stats b{display:block;font-size:1.18rem;font-weight:900;overflow-wrap:anywhere}',
       '.zz-detail-stats span{color:var(--muted,#4b5d76);font-size:.74rem}',
       '.zz-reviews{margin:0;padding:0;list-style:none;display:grid;gap:0}',
       '.zz-reviews li{padding:10px 0;border-top:1px solid var(--line,#dce5f0)}',
@@ -602,7 +610,7 @@
       window.IPA_APPS.forEach(function (a) {
         if (a.groupKey && botVersions[a.groupKey]) {
           a.versions = botVersions[a.groupKey].map(function (v) {
-            return { name: v.appName || a.name, version: v.version, filename: v.name, description: v.note ? '📝 ' + v.note : '', hasNote: !!v.hasNote };
+            return { name: v.appName || a.name, version: v.version, filename: v.name, description: v.note ? '📝 ' + cleanNote(v.note) : '', hasNote: !!v.hasNote };
           });
           a.versionCount = botVersions[a.groupKey].length;
         }
