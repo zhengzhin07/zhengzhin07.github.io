@@ -6,6 +6,16 @@
   const slides = [...track.children];
   const dots = [...document.querySelectorAll('#exploreDots button')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const ads = document.getElementById('quang-cao');
+  ads.querySelectorAll('[data-marquee]').forEach(row => {
+    row.append(...[...row.children].map(item => item.cloneNode(true)));
+    row.classList.add('is-looping');
+  });
+  const adsViewport = new IntersectionObserver(([entry]) => {
+    ads.classList.toggle('in-view', entry.isIntersecting);
+  });
+  adsViewport.observe(ads);
+
   const loopStart = slides[0].cloneNode(true);
   loopStart.removeAttribute('id');
   loopStart.setAttribute('aria-hidden', 'true');
@@ -42,9 +52,9 @@
 
   activate(0);
   const viewport = new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .5;
+    visible = entry.intersectionRatio >= .15;
     schedule();
-  }, { threshold: .5 });
+  }, { threshold: .15 });
   viewport.observe(track);
 
   track.addEventListener('scroll', () => {

@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-18-explore-library-v3`;
+const cacheName = `${cachePrefix}2026-12-18-home-ads-and-app-ratings`;
 const scope = new URL(self.registration.scope);
 const introVideo = 'assets/home/intro.mp4';
 const pages = new Set(['', 'index.html', 'about.html', 'ung-ho.html', 'kho-ipa.html']);
@@ -12,7 +12,7 @@ const core = new Set([
   'assets/favicon.svg', 'assets/animation/transitions.js', 'assets/emilia-ecosystem.css', 'assets/purple-theme.css', 'assets/apple-v3.css', 'assets/apple-v3.js', 'assets/emilia-ecosystem.js', 'assets/bot-ipa-apps.js',
   'assets/support.css', 'assets/support.js',
   introVideo, 'assets/home/intro-poster.jpg', 'assets/home/emilia-cover.webp', 'assets/home/emilia-avatar.webp',
-  'assets/home/library.css', 'assets/home/explore.js',
+  'assets/home/library.css?v=4', 'assets/home/explore.js?v=4',
   'icons/ens.jpg', 'icons/xiaophim.png', 'icons/zhengzhin-192.png', 'icons/zhengzhin-512.png'
 ]);
 
@@ -66,7 +66,7 @@ self.addEventListener('fetch', event => {
   }
   const appNavigation = request.mode === 'navigate' && (pages.has(relative) || /^ung-dung\/[a-z0-9-]+\.html$/.test(relative));
   const displayAsset = /^(?:icons|wallpapers|assets\/fonts)\/[a-z0-9_.-]+\.(?:woff2|webp|png|jpe?g|svg)$/i.test(relative);
-  if (!appNavigation && !core.has(relative) && !displayAsset) return;
+  if (!appNavigation && !core.has(relative) && !core.has(relative + url.search) && !displayAsset) return;
 
   const cacheKey = new URL(relative || 'index.html', scope);
   cacheKey.search = url.search;
