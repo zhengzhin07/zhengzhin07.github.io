@@ -1,5 +1,5 @@
 /* Alya ecosystem — đồng bộ theme Mini App (Alya tuyết, tím/hồng, glass) */
-:root{--zz-snow:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/emilia-snow.webp?v=20261218purple")}
+:root{--zz-snow:url("https://chatgpt-telegram-workers.tctc52241.workers.dev/miniapp/alya-snow.webp?v=20261218purple")}
 .hero{position:relative;isolation:isolate}
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(38,16,64,.10),rgba(38,16,64,.34)),var(--zz-snow) center 12%/cover no-repeat}
 .hero .hero-cover img{object-position:center 12%}
