@@ -1,7 +1,7 @@
 'use strict';
 
 const cachePrefix = 'zhengzhindev-shell-';
-const cacheName = `${cachePrefix}2026-12-20-bg-music-v1`;
+const cacheName = `${cachePrefix}2026-12-20-tools-compact-icons-v1`;
 const scope = new URL(self.registration.scope);
 const portraitVideo = 'assets/home/portrait-live-v2.mp4';
 const media = new Set(['assets/home/intro-light.mp4', portraitVideo]);
