@@ -1357,16 +1357,24 @@ document.getElementById('aiBtn').addEventListener('click',function(){
  closeSheet();bindDialogClose(aiDialog);
  if(!aiLog.children.length)aiSay('Xin chào! Mình là trợ lý AI của Zhengzhin. Mình có thể tìm ứng dụng, kiểm tra thông tin phiên bản và giúp bạn liên hệ Zhengzhin.');
  if(aiDialog.showModal)aiDialog.showModal();});
-/* music: playlist cu, tu thu phat sau intro / cham dau tien */
+/* music: bai anh gui 2026-12-20, tu thu phat sau intro / cham dau tien */
 var musicBtn=document.getElementById('musicBtn'),bgMusic=document.getElementById('background-music');
-var playlist=['music/track-01.m4a','music/laviem-jerk-drill-remix.mp3','music/sao-minh-chua-nam-tay-drill.mp3','music/nhu-mot-nguoi-dung-jerk-drill.mp3'];
-var trackIndex=0,musicWanted=true;
-bgMusic.volume=.55;
+var playlist=['music/bg-2026-12-20.b64'];
+var trackIndex=0,musicWanted=true,musicLoading=false;
+bgMusic.volume=.55;bgMusic.loop=true;
 function syncMusicBtn(){var on=!bgMusic.paused&&!bgMusic.ended;
  musicBtn.classList.toggle('playing',on);musicBtn.setAttribute('aria-pressed',on?'true':'false');}
-function playMusic(){if(!bgMusic.getAttribute('src'))bgMusic.src=playlist[trackIndex];
+function loadMusic(cb){if(bgMusic.getAttribute('src')){cb&&cb();return;}
+ if(musicLoading)return;musicLoading=true;
+ fetch(playlist[trackIndex]).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+ .then(function(t){var bin=atob(t.replace(/\s/g,'')),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  bgMusic.src=URL.createObjectURL(new Blob([bytes],{type:'audio/mp4'}));
+  musicLoading=false;cb&&cb();})
+ .catch(function(){musicLoading=false;});}
+function playMusic(){if(!bgMusic.getAttribute('src')){loadMusic(function(){if(musicWanted)playMusic();});return;}
  var p=bgMusic.play();if(p&&p.catch)p.catch(function(){});setTimeout(syncMusicBtn,80);}
-bgMusic.addEventListener('ended',function(){trackIndex=(trackIndex+1)%playlist.length;bgMusic.src=playlist[trackIndex];if(musicWanted)playMusic();});
+bgMusic.addEventListener('ended',function(){bgMusic.currentTime=0;if(musicWanted)playMusic();});
 bgMusic.addEventListener('play',syncMusicBtn);bgMusic.addEventListener('pause',syncMusicBtn);
 musicBtn.addEventListener('click',function(){
  if(bgMusic.paused){musicWanted=true;playMusic();showToast('Đang phát nhạc nền ♪');}
