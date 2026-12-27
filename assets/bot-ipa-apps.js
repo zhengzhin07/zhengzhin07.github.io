@@ -39,7 +39,9 @@
     // TruyenMU: James chốt lấy logo Manchester United làm icon, logo thật từ Premier League CDN.
     manutd: 'https://resources.premierleague.com/premierleague/badges/t1.png',
     // Lara F2: icon thật lara.png trong repo chính thức Ping-2o/lara-f2 (bản lara-f2.ipa).
-    laraf2: 'https://raw.githubusercontent.com/Ping-2o/lara-f2/main/lara.png'
+    laraf2: 'https://raw.githubusercontent.com/Ping-2o/lara-f2/main/lara.png',
+    // KIPAS FC: bản FC Mobile, icon thật EA SPORTS FC Mobile trên App Store (ID 1094930513).
+    kipasfc: MZ + 'Purple221/v4/bf/c1/ae/bfc1ae78-4a0e-13ff-de0e-a3d998e782c4/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.jpg'
   };
 
   // Nhận diện app theo tên file: tên gọn, icon thật, danh mục, họ phiên bản.
@@ -58,6 +60,7 @@
     [/gta/i, { name: 'GTA V RP VN', icon: 'icons/gta-v.webp', typeLabel: 'Trò chơi', category: 'Games' }],
     [/gtok/i, { name: 'TikTok (gtok)', icon: 'icons/gtok.webp', typeLabel: 'Mạng xã hội', family: 'gtok' }],
     [/ireloc/i, { name: 'iReloc', icon: ICONS.ireloc, typeLabel: 'Fake vị trí' }],
+    [/kipas[-_ ]?fc/i, { name: 'KIPAS FC', icon: ICONS.kipasfc, typeLabel: 'Trò chơi bóng đá', family: 'kipas-fc' }],
     [/lara[-_ ]?f2/i, { name: 'Lara F2', icon: ICONS.laraf2, typeLabel: 'Tùy chỉnh iOS', family: 'lara-f2' }],
     [/lcsign/i, { name: 'LCSign', icon: 'icons/lcsign.png', typeLabel: 'Công cụ ký IPA', family: 'lcsign' }],
     [/locket/i, { name: 'Locket', icon: 'icons/locket.webp', typeLabel: 'Mạng xã hội', family: 'locket' }],
