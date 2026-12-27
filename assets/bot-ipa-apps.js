@@ -37,7 +37,9 @@
     // Exploit (áp dụng patch 3105), ảnh icon thật từ trang IPA NSMOD (IPA EXPLOIT V2.1).
     exploit: 'https://nsmod.github.io/images/ipa/EXPLOIT.jpg',
     // TruyenMU: James chốt lấy logo Manchester United làm icon, logo thật từ Premier League CDN.
-    manutd: 'https://resources.premierleague.com/premierleague/badges/t1.png'
+    manutd: 'https://resources.premierleague.com/premierleague/badges/t1.png',
+    // Lara F2: icon thật lara.png trong repo chính thức Ping-2o/lara-f2 (bản lara-f2.ipa).
+    laraf2: 'https://raw.githubusercontent.com/Ping-2o/lara-f2/main/lara.png'
   };
 
   // Nhận diện app theo tên file: tên gọn, icon thật, danh mục, họ phiên bản.
@@ -56,6 +58,7 @@
     [/gta/i, { name: 'GTA V RP VN', icon: 'icons/gta-v.webp', typeLabel: 'Trò chơi', category: 'Games' }],
     [/gtok/i, { name: 'TikTok (gtok)', icon: 'icons/gtok.webp', typeLabel: 'Mạng xã hội', family: 'gtok' }],
     [/ireloc/i, { name: 'iReloc', icon: ICONS.ireloc, typeLabel: 'Fake vị trí' }],
+    [/lara[-_ ]?f2/i, { name: 'Lara F2', icon: ICONS.laraf2, typeLabel: 'Tùy chỉnh iOS', family: 'lara-f2' }],
     [/lcsign/i, { name: 'LCSign', icon: 'icons/lcsign.png', typeLabel: 'Công cụ ký IPA', family: 'lcsign' }],
     [/locket/i, { name: 'Locket', icon: 'icons/locket.webp', typeLabel: 'Mạng xã hội', family: 'locket' }],
     [/^m7c10/i, { name: 'M7C10', icon: ICONS.m7c10, typeLabel: 'Ứng dụng iOS' }],
@@ -119,7 +122,7 @@
     var known = knownOf(filename) || {};
     var version = versionOf(filename, note);
     var name = known.name || cleanName(filename);
-    if (item.appName) name = item.appName;
+    if (item.appName) name = (known.name && known.name.toLowerCase() === String(item.appName).toLowerCase()) ? known.name : item.appName;
     if (item.version && item.version !== 'IPA') version = item.version;
     if (!item.appName && /filzaescaped27/i.test(filename)) name = 'FilzaEscaped27';
     if (!item.appName && /^ex[-_]/i.test(filename)) name = 'Exploit App';
@@ -140,7 +143,7 @@
       versionCount: item.versionCount || 1,
       version: version,
       description: desc,
-      icon: item.icon || known.icon || 'icons/tool-patch.webp',
+      icon: (item.icon && item.icon.indexOf('tool-patch') === -1) ? item.icon : (known.icon || item.icon || 'icons/tool-patch.webp'), // icon fallback không đè icon thật đã biết
       // Nút tải dẫn vào nhóm Share đồ chùa theo chốt của James; chưa có link nhóm
       // công khai được xác nhận thì để trống, trang chi tiết hướng dẫn gõ /ipa.
       url: GROUP_URL || '',
@@ -172,7 +175,9 @@
           existing.description = (existing.description ? existing.description + '\n' : '') + '📝 ' + cleanNote(note);
         }
         existing.hasNote = existing.hasNote || Boolean(note);
-        if (item.icon) existing.icon = item.icon; // icon đồng bộ một nguồn với bot/Mini App
+        var knownExisting = knownOf(filename) || {};
+        if (item.icon && item.icon.indexOf('tool-patch') === -1) existing.icon = item.icon; // icon đồng bộ một nguồn với bot/Mini App
+        else if (knownExisting.icon) existing.icon = knownExisting.icon; // bot còn fallback thì dùng icon thật đã biết
         existing.market = marketOf(item); // số liệu bot là nguồn chuẩn, không gộp số tĩnh
         existing.botFile = true; existing.isLatest = !!item.isLatest;
         existing.url = GROUP_URL; existing.filename = filename;
@@ -180,7 +185,7 @@
         if (item.category) { existing.ipaCategory = item.category; existing.category = item.category === 'game' ? 'Games' : 'IPA Apps'; }
         existing.groupKey = item.groupKey || item.appKey || existing.groupKey;
         existing.versionCount = item.versionCount || existing.versionCount || 1;
-        if (item.appName) existing.name = item.appName;
+        if (item.appName) existing.name = (knownExisting.name && knownExisting.name.toLowerCase() === String(item.appName).toLowerCase()) ? knownExisting.name : item.appName;
         return;
       }
       var app = toApp(item);
