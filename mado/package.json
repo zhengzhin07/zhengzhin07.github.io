@@ -1,20 +1,85 @@
 {
-  "id":"vn.zhengzhin.mado",
-  "name":"Mado",
-  "version":"3.0.0",
-  "author":"Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
-  "section":"Multitasking",
-  "description":"Kéo tay nắm để hiện dải biểu tượng. Chọn ứng dụng rồi bảng mới trượt vào. Nhấn giữ tay nắm để đổi app, kéo ra cạnh để cất.",
-  "prefs":[
-    {"kind":"note","title":"Kéo từ tay nắm vào trong để chọn ứng dụng. Dấu … mở danh sách đầy đủ. Nhấn ☆ để ghim lên dải icon."},
-    {"key":"left","kind":"switch","title":"Đặt tay nắm bên trái","default":false},
-    {"key":"railCount","kind":"slider","title":"Số biểu tượng trên dải","default":5,"min":3,"max":8,"step":1},
-    {"key":"panelWidth","kind":"slider","title":"Chiều rộng bảng (%)","default":80,"min":56,"max":86,"step":2},
-    {"key":"pull","kind":"slider","title":"Độ dài thao tác kéo (pt)","default":24,"min":12,"max":60,"step":2},
-    {"key":"mint","kind":"switch","title":"Tay nắm màu xanh bạc hà","default":false},
-    {"key":"autoNubSec","kind":"slider","title":"Thu tay nắm khi nghỉ (giây, 0 để tắt)","default":5,"min":0,"max":30,"step":1},
-    {"key":"iconMenu","kind":"switch","title":"Thêm mục Mado khi nhấn giữ icon màn hình chính","default":true},
-    {"key":"quickMode","kind":"choice","title":"Mục mở khi bấm …","default":"Tất cả","options":["Gần đây","Đã ghim","Tất cả"]},
-    {"key":"favorites","kind":"text","title":"App ghim sẵn (Bundle ID cách nhau dấu phẩy)","default":"com.apple.mobilesafari, com.apple.mobilenotes, com.apple.calculator"}
+  "id": "vn.zhengzhin.mado",
+  "name": "Mado",
+  "version": "3.1.0",
+  "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
+  "section": "Multitasking",
+  "description": "Giữ thẻ cạnh, rê dọc để phóng to icon và thả để mở bảng trượt. Kéo icon đến tên lửa để mở app toàn màn hình.",
+  "prefs": [
+    {
+      "kind": "note",
+      "title": "Giữ thẻ cạnh và rê lên xuống để chọn. Thả để mở bảng, vuốt thẻ ra cạnh để cất. Nút bốn ô mở danh sách ghim app."
+    },
+    {
+      "key": "left",
+      "kind": "switch",
+      "title": "Đặt tay nắm bên trái",
+      "default": false
+    },
+    {
+      "key": "railCount",
+      "kind": "slider",
+      "title": "Số biểu tượng trên dải",
+      "default": 6,
+      "min": 3,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "key": "panelWidth",
+      "kind": "slider",
+      "title": "Chiều rộng bảng (%)",
+      "default": 87,
+      "min": 56,
+      "max": 90,
+      "step": 1
+    },
+    {
+      "key": "pull",
+      "kind": "slider",
+      "title": "Độ dài thao tác kéo (pt)",
+      "default": 24,
+      "min": 12,
+      "max": 60,
+      "step": 2
+    },
+    {
+      "key": "mint",
+      "kind": "switch",
+      "title": "Tay nắm màu xanh bạc hà",
+      "default": false
+    },
+    {
+      "key": "autoNubSec",
+      "kind": "slider",
+      "title": "Thu tay nắm khi nghỉ (giây, 0 để tắt)",
+      "default": 5,
+      "min": 0,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "iconMenu",
+      "kind": "switch",
+      "title": "Thêm mục Mado khi nhấn giữ icon màn hình chính",
+      "default": true
+    },
+    {
+      "key": "quickMode",
+      "kind": "choice",
+      "title": "Mục mở khi bấm nút bốn ô",
+      "default": "Tất cả",
+      "options": [
+        "Gần đây",
+        "Đã ghim",
+        "Tất cả"
+      ]
+    },
+    {
+      "key": "favorites",
+      "kind": "text",
+      "title": "App ghim sẵn (Bundle ID cách nhau dấu phẩy)",
+      "default": "com.apple.mobilesafari, com.apple.mobilenotes, com.apple.calculator"
+    }
   ]
 }

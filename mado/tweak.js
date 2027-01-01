@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.0.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.1.0 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
-// Modified for a single slide-in app, an icon-first edge rail and a compact app picker.
+// Modified for a single slide-in app, a sliding icon selector and a compact app picker.
 // Only user-selected applications. No AppData requests. Standard layer validation.
 // Corresponding source and license https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado
 // Provided without warranty. See LICENSE for conditions.
@@ -139,7 +139,7 @@
   let screen = [Number(device && device.width) || 393, Number(device && device.height) || 852];
   if (screen[0] > screen[1]) screen = [screen[1], screen[0]];
 
-  let handleYRatio = 0.46;
+  let handleYRatio = 0.72;
   let leftSide = false;
   let isNubbed = false;
   let nubTurn = 0;
@@ -1161,12 +1161,12 @@
   let railWin=null, railRoot=null, railOpen=false, railIds=[];
   const railTargets=[];
   let pan=null;
-  const slotWidth=48;
-  function animate(yes,fn) {
+  const slotWidth=50;
+  function animate(yes,fn,seconds=.23) {
     if(!yes) return fn();
     const V=cls("UIView");
     V.beginAnimations_context_(null,null);
-    V.setAnimationDuration_(.23);
+    V.setAnimationDuration_(seconds);
     if(has(V,"setAnimationBeginsFromCurrentState:")) V.setAnimationBeginsFromCurrentState_(true);
     try {fn();} finally {V.commitAnimations();}
   }
@@ -1174,36 +1174,47 @@
     const [W,H]=screen;
     const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
       ? sess.nativeSize[1]/sess.nativeSize[0] : H/W;
-    const width=Math.floor(Math.min(W*roundedSetting("panelWidth",80,56,86)/100,
-      W-slotWidth-12,(H-112)/ratio));
+    const width=Math.floor(Math.min(W*roundedSetting("panelWidth",87,56,90)/100,
+      W-slotWidth,(H-106)/ratio));
     const height=Math.round(width*ratio);
-    const top=Math.max(56,Math.round((H-height)/2));
-    const x=(leftSide?-width:W)+(leftSide?1:-1)*(width+6)*travel;
+    const top=Math.round((H-height)/2);
+    const x=(leftSide?-width:W)+(leftSide?1:-1)*width*travel;
     return [Math.round(x),top,width,height];
   }
+  let handleImage=null,handleBid="",panelDim=null;
   function layoutHandle(animated) {
     if(!handleWin) return;
     const [W,H]=screen;
     const sess=sessions.get(focusedBid);
     const [x,y,w,h]=positionFor(sess);
-    // On opening, the handle slides to the leading edge of the app.
     const bx=clamp(leftSide?x+w:x-slotWidth,0,W-slotWidth);
     const center=clamp(76+(H-152)*handleYRatio,76,H-76);
-    const side=leftSide?1:-1;
     const off=isNubbed && !travel && !railOpen && !menuOpen;
-    const pw=off?14:27;
-    const px=leftSide ? (off?0:4) : slotWidth-pw-(off?0:4);
-    const open=!!sess && !windowsStashed;
-    handleGlyph.setText_((open?-side:side)>0?"›":"‹");
+    const bid=focusedBid||pinnedBid||(!covered && enabled && allFavorites()[0])||"";
+    if(handleBid!==bid){
+      handleBid=bid;
+      const image=bid && canList(bid)?appIconFor(bid):null;
+      handleImage.setImage_(image||null);
+      handleGlyph.setHidden_(!!image);
+      if(has(handleTouchBox,"setAccessibilityLabel:"))
+        handleTouchBox.setAccessibilityLabel_(image?"Mado · "+appNameFor(bid):"Mado");
+    }
+    handleGlyph.setText_(leftSide===!!travel?"‹":"›");
     handleGlyph.setTextColor_(accents());
+    handlePill.setBackgroundColor_(pref("mint")
+      ?cls("UIColor").colorWithRed_green_blue_alpha_(.06,.27,.23,.97):ink());
+    const px=leftSide?-17:0;
+    const ix=leftSide?30:14;
     animate(animated,()=>{
-      handleWin.setFrame_([Math.round(bx),Math.round(center-36),slotWidth,72]);
-      handleTouchBox.setFrame_([0,0,slotWidth,72]);
-      handlePill.setFrame_([px,4,pw,64]);
-      handlePill.layer().setCornerRadius_(pw/2);
-      handlePill.setAlpha_(off ? .67 : .97);
-      handleGlyph.setFrame_([0,0,pw,62]);
+      handleWin.setFrame_([Math.round(bx),Math.round(center-23),slotWidth,46]);
+      handleTouchBox.setFrame_([0,0,slotWidth,46]);
+      handlePill.setFrame_([px+(off?(leftSide?-39:39):0),6,slotWidth+17,34]);
+      handlePill.layer().setCornerRadius_(17);
+      handlePill.setAlpha_(railOpen ? 0 : off ? .78 : 1);
+      handleGlyph.setFrame_([ix,0,22,32]);
+      handleImage.setFrame_([ix,6,22,22]);
       if(sess && panelWin) panelWin.setFrame_([x,y,w,h]);
+      if(panelDim) panelDim.setAlpha_(.48*travel);
     });
   }
   function scheduleAutoNub() {
@@ -1219,6 +1230,15 @@
   function ensurePanelWindow() {
     const sc=updateScreenMetrics();
     if(!sc) return false;
+    if(!panelDim) {
+      panelDim=cls("UIWindow").alloc().initWithWindowScene_(sc);
+      panelDim.setWindowLevel_(1049);
+      panelDim.setBackgroundColor_(color("blackColor"));
+      panelDim.setUserInteractionEnabled_(false);
+      panelDim.setAlpha_(0);
+      whenGone(panelDim,"setHidden:",1);
+    } else if(!sc.isEqual_(panelDim.windowScene())) panelDim.setWindowScene_(sc);
+    panelDim.setFrame_([0,0,screen[0],screen[1]]);
     if(panelWin){
       if(!sc.isEqual_(panelWin.windowScene())) panelWin.setWindowScene_(sc);
       return true;
@@ -1229,7 +1249,7 @@
     panelWin.setHidden_(true);
     panelWin.setUserInteractionEnabled_(false);
     panelWin.setClipsToBounds_(true);
-    panelWin.layer().setCornerRadius_(27);
+    panelWin.layer().setCornerRadius_(17);
     panelWin.setBackgroundColor_(color("blackColor"));
     panelVC=cls("UIViewController").alloc().init();
     panelWin.setRootViewController_(panelVC);
@@ -1239,6 +1259,7 @@
   }
   function syncPanelVisibility() {
     const visible=enabled && !covered && sessions.size>0 && !windowsStashed;
+    if(panelDim)panelDim.setHidden_(!visible);
     if(panelWin){
       panelWin.setUserInteractionEnabled_(visible);
       panelWin.setHidden_(!visible);
@@ -1372,9 +1393,15 @@
       safe("Mado",()=>activateSessionScene(sess));
     }
   }
+  // A finger can stay on the original handle for the whole gesture.
+  // Track it in screen coordinates even as the handle or the panel moves.
+  const step=34, railWidth=50, bubbleWidth=90;
+  const ink=()=>cls("UIColor").colorWithWhite_alpha_(.105,1);
+  let railScene=null, railBar=null, railRows=[], railSide=false, railTop=0;
+  let selection=-1, armed=false, tracking=null, rocket=null, grid=null;
   function railList() {
     const front=frontmostBundleID();
-    const count=Math.min(roundedSetting("railCount",5,3,8),Math.floor((screen[1]-164)/54));
+    const count=Math.min(roundedSetting("railCount",6,3,8),Math.floor((screen[1]-140)/step));
     const ids=[];
     for(const bid of [...allFavorites(),pinnedBid,...recentBundleIDs()]){
       if(ids.length>=count) break;
@@ -1383,39 +1410,165 @@
     return ids;
   }
   function closeRail() {
+    tracking=null;
     if(!railOpen) return;
     railOpen=false;
     railWin.setHidden_(true);
     clearTargetPool(railTargets);
-    for(const view of toArray(railRoot.subviews())) view.removeFromSuperview();
-    railIds=[];
+    for(const v of toArray(railScene.subviews())) v.removeFromSuperview();
+    railIds=[];railRows=[];selection=-1;armed=false;
+    railRoot=railBar=grid=null;
+    layoutHandle(false);
     scheduleAutoNub();
+  }
+  function chooseApp(bid,external) {
+    if(!railOpen) return;
+    closeRail();
+    if(!enabled || covered || locked() || !canList(bid)) return;
+    if(!external) return openFloatingWindow(bid);
+    // Only an explicit drop on the center target requests a regular app launch.
+    const application=app();
+    if(!has(application,"launchApplicationWithIdentifier:suspended:")) return openFloatingWindow(bid);
+    closeAllFloatingWindows();
+    pinnedBid=bid;saveState();layoutHandle(false);
+    safe("Mado launch",()=>application.launchApplicationWithIdentifier_suspended_(bid,false));
   }
   function placeRail(slide) {
     if(!railOpen) return;
-    const [hx,hy,hw,hh]=handleWin.frame();
-    const height=(railIds.length+1)*54+10, width=64;
-    const x=hx<screen[0]/2 ? hx+hw+2 : hx-width-2;
-    const y=clamp(Math.round(hy+hh/2-height/2),54,screen[1]-height-40);
-    railRoot.setFrame_([0,0,width,height]);
+    const [W,H]=screen, [hx,hy,hw,hh]=handleWin.frame();
+    const height=railIds.length*step;
+    railSide=hx+hw/2<W/2;
+    railTop=clamp(Math.round(hy+hh/2-step/2),60,H-height-46);
+    const x=railSide?0:W-bubbleWidth;
+    railWin.setFrame_([0,0,W,H]);
+    railScene.setFrame_([0,0,W,H]);
+    railBar.setFrame_([railSide?-16:bubbleWidth-railWidth,0,railWidth+16,height]);
+    grid.setFrame_([railSide?W-48:0,Math.round(H*.47)-22,48,44]);
     if(slide) {
-      railWin.setFrame_([x+(hx<screen[0]/2?-24:24),y,width,height]);
-      railRoot.setAlpha_(0);
+      railRoot.setFrame_([x+(railSide?-22:22),railTop,bubbleWidth,height]);
+      railScene.setAlpha_(0);
       railWin.setHidden_(false);
     }
     animate(slide,()=>{
-      railWin.setFrame_([x,y,width,height]);
-      railRoot.setAlpha_(1);
+      railRoot.setFrame_([x,railTop,bubbleWidth,height]);
+      railScene.setAlpha_(1);
     });
+  }
+  function pointOnScreen(g,view) {
+    const coords=handleWin.windowScene().screen().fixedCoordinateSpace();
+    return view.convertPoint_toCoordinateSpace_(g.locationInView_(view),coords);
+  }
+  function highlight(index,over=false,initial=false) {
+    if(!railOpen || (!initial && index===selection && over===armed)) return;
+    selection=index;armed=over;
+    if(index>=0) railRoot.bringSubviewToFront_(railRows[index].button);
+    animate(!initial,()=>{
+      for(let i=0;i<railRows.length;i++){
+        const {button,icon}=railRows[i], active=i===index;
+        const s=active?36:18, width=active?bubbleWidth:railWidth;
+        const h=active?66:step;
+        // Keep each hit region at the same height as its row.
+        button.setFrame_([railSide?0:bubbleWidth-width,i*step,width,step]);
+        const bubble=railRows[i].bubble;
+        bubble.setFrame_([railSide?-step:0,(step-h)/2,width+step,h]);
+        bubble.layer().setCornerRadius_(h/2);
+        bubble.setAlpha_(active?1:0);
+        const center=active?32:17;
+        icon.setFrame_([(railSide?width-center:center)-s/2,(step-s)/2,s,s]);
+        icon.layer().setCornerRadius_(s*.235);
+      }
+      rocket.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1,over ? .31 : .045));
+      rocket.setTransform_(over?[1.14,0,0,1.14,0,0]:[1,0,0,1,0,0]);
+    },.09);
+  }
+  function startTracking(x,y,source) {
+    if(!railOpen) return;
+    tracking={x,y,source,moved:source==="rail",index:-1,dragged:-1};
+    if(source==="rail") trackPoint(x,y);
+  }
+  function trackPoint(x,y) {
+    const t=tracking;
+    if(!t || !railOpen) return;
+    const [W,H]=screen;
+    const d=railSide?x:W-x;
+    const row=Math.floor((y-railTop)/step);
+    if(Math.abs(y-t.y)>=9) t.moved=true;
+    // Preserve the last selected icon while dragging it toward the rocket.
+    const over=Math.abs(x-W/2)<=50 && Math.abs(y-H/2)<=50;
+    const inward=(x-t.x)*(railSide?1:-1);
+    if(inward<10 || (d<=bubbleWidth && Math.abs(x-t.lastX)<2 && Math.abs(y-t.lastY)>4)) {t.dragged=-1;t.x=x;}
+    else if(inward>18 && t.dragged<0 && t.index>=0) t.dragged=t.index;
+    t.lastX=x;t.lastY=y;
+    if(over && t.index>=0 && (t.moved||t.source==="hold")) {
+      t.moved=true;
+      highlight(t.dragged>=0?t.dragged:t.index,true);
+    } else if(d<=bubbleWidth+10 && d>=-5 && row>=0 && row<railIds.length) {
+      t.index=row;
+      highlight(row);
+    } else highlight(-1);
+  }
+  function endTracking(cancel) {
+    const t=tracking;
+    tracking=null;
+    if(!railOpen || !t) return;
+    if(cancel) return closeRail();
+    if(!t.moved) return highlight(-1);
+    if(selection<0) return closeRail();
+    chooseApp(railIds[selection],armed);
+  }
+  function slideOnRail(g) {
+    if(!railOpen)return;
+    const state=Number(g.state());
+    if(state===4||state===5)return endTracking(true);
+    const [x,y]=pointOnScreen(g,railRoot);
+    if(state===1){
+      const [dx,dy]=g.translationInView_(railRoot);
+      startTracking(x-dx,y-dy,"rail");
+    }
+    trackPoint(x,y);
+    if(state===3) endTracking(false);
+  }
+  function actionButton(host,label,action) {
+    const b=cls("UIButton").buttonWithType_(0);
+    b.setClipsToBounds_(false);
+    if(has(b,"setAccessibilityLabel:"))b.setAccessibilityLabel_(label);
+    b.addTarget_action_forControlEvents_(makeTarget(action,railTargets),TARGET_SEL,64);
+    host.addSubview_(b);
+    return b;
+  }
+  function decoration(host,frame,bg,radius=0) {
+    const v=cls("UIView").alloc().initWithFrame_(frame);
+    v.setUserInteractionEnabled_(false);v.setBackgroundColor_(bg);
+    if(radius)v.layer().setCornerRadius_(radius);
+    host.addSubview_(v);
+    return v;
+  }
+  function makeRocket(host) {
+    const [w,h]=screen,white=color("whiteColor");
+    const box=decoration(host,[(w-100)/2,(h-100)/2,100,100],color("clearColor"));
+    // Short dashes around the target, without a dependency on a particular symbol font.
+    const edge=cls("UIColor").colorWithWhite_alpha_(1,.72);
+    for(let p=0;p<100;p+=10){
+      for(const y of [0,99])decoration(box,[p,y,6,1],edge);
+      for(const x of [0,99])decoration(box,[x,p,1,6],edge);
+    }
+    const body=decoration(box,[37,37,26,26],color("clearColor"));
+    decoration(body,[3,13,20,9],white,4);
+    decoration(body,[7,0,12,22],white,6);
+    decoration(body,[10,6,6,6],ink(),3);
+    decoration(body,[11,23,4,5],white,2);
+    body.setTransform_([.707,.707,-.707,.707,0,0]);
+    return box;
   }
   function showRail() {
     if(!enabled || covered || locked() || !ensureHandleWindow()) return;
     ++pendingLaunch;
-    closeMenu();
-    closeRail();
+    closeMenu();closeRail();
     isNubbed=false;
     ++nubTurn;
     layoutHandle(false);
+    railIds=railList();
+    if(!railIds.length)return openMenu();
     const sc=handleWin.windowScene();
     if(!railWin) {
       railWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
@@ -1424,41 +1577,48 @@
       railWin.setBackgroundColor_(color("clearColor"));
       const root=cls("UIViewController").alloc().init();
       railWin.setRootViewController_(root);
-      railRoot=root.view();
-      railRoot.setClipsToBounds_(true);
-      railRoot.layer().setCornerRadius_(28);
-      railRoot.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.105,.09,.17,.96));
+      railScene=root.view();
+      railScene.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0,.47));
       whenGone(railWin,"setHidden:",1);
     } else if(!sc.isEqual_(railWin.windowScene())) railWin.setWindowScene_(sc);
-    railIds=railList();
     railOpen=true;
-    [...railIds,null].forEach((bid,i)=>{
-      const b=cls("UIButton").buttonWithType_(0);
-      b.setFrame_([5,5+54*i,54,54]);
-      b.layer().setCornerRadius_(19);
-      if(bid===focusedBid) b.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1,.19));
-      const name=bid?appNameFor(bid):"Chọn ứng dụng khác";
-      if(has(b,"setAccessibilityLabel:")) b.setAccessibilityLabel_(name);
-      const image=bid?appIconFor(bid):null;
-      if(image) {
-        const v=cls("UIImageView").alloc().initWithFrame_([6,6,42,42]);
-        v.setUserInteractionEnabled_(false);
-        v.setClipsToBounds_(true);
-        v.layer().setCornerRadius_(10);
-        v.setImage_(image);b.addSubview_(v);
-      } else {
-        b.setTitle_forState_(bid?(Array.from(name)[0]||"☆").toUpperCase():"•••",0);
-        b.setTitleColor_forState_(accents(),0);
-        b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(18));
+    const [W,H]=screen;
+    actionButton(railScene,"Đóng dải ứng dụng",closeRail).setFrame_([0,0,W,H]);
+    if(!rocket) rocket=makeRocket(railScene);
+    else {
+      rocket.setTransform_([1,0,0,1,0,0]);
+      rocket.setFrame_([(W-100)/2,(H-100)/2,100,100]);
+      railScene.addSubview_(rocket);
+    }
+    grid=actionButton(railScene,"Tất cả ứng dụng",()=>{closeRail();openMenu();});
+    const left=handleWin.frame()[0]+slotWidth/2<W/2;
+    decoration(grid,[left?4:-17,5,61,34],ink(),17);
+    for(const x of [15,25])for(const y of [13,23])decoration(grid,[x,y,8,8],color("whiteColor"),1.5);
+    railRoot=cls("UIView").alloc().initWithFrame_([0,0,bubbleWidth,step*railIds.length]);
+    railRoot.setClipsToBounds_(false);
+    railScene.addSubview_(railRoot);
+    railBar=decoration(railRoot,[0,0,0,0],ink(),16);
+    for(const bid of railIds){
+      const name=appNameFor(bid);
+      const button=actionButton(railRoot,name,()=>chooseApp(bid,false));
+      const bubble=decoration(button,[0,0,0,0],ink());
+      const image=appIconFor(bid);
+      const icon=cls(image?"UIImageView":"UILabel").alloc().initWithFrame_([0,0,18,18]);
+      icon.setUserInteractionEnabled_(false);icon.setClipsToBounds_(true);
+      if(image)icon.setImage_(image);
+      else {
+        icon.setText_((Array.from(name)[0]||"☆").toUpperCase());
+        icon.setTextAlignment_(1);icon.setTextColor_(accents());
+        icon.setFont_(cls("UIFont").boldSystemFontOfSize_(14));
       }
-      b.addTarget_action_forControlEvents_(makeTarget(()=>{
-        if(!railOpen || locked()) return;
-        if(bid) openFloatingWindow(bid);
-        else {closeRail();openMenu();}
-      },railTargets),TARGET_SEL,64);
-      railRoot.addSubview_(b);
-    });
+      button.addSubview_(icon);
+      railRows.push({button,bubble,icon});
+    }
+    const scrub=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(slideOnRail,railTargets),TARGET_SEL);
+    railRoot.addGestureRecognizer_(scrub);
     placeRail(true);
+    highlight(-1,false,true);
+    layoutHandle(false);
   }
   function handleTap() {
     if(!enabled || covered || locked()) return;
@@ -1466,6 +1626,22 @@
     if(railOpen) return closeRail();
     if(focusedBid && !windowsStashed) return collapse();
     showRail();
+  }
+  function handleHold(g){
+    const st=Number(g.state());
+    if(st===4||st===5)return endTracking(true);
+    if(st===1) {
+      showRail();
+      if(!railOpen)return;
+      const [x,y]=pointOnScreen(g,handleTouchBox);
+      startTracking(x,y,"hold");
+      trackPoint(x,y);
+      return;
+    }
+    if(!tracking || tracking.source!=="hold")return;
+    const [x,y]=pointOnScreen(g,handleTouchBox);
+    trackPoint(x,y);
+    if(st===3)endTracking(false);
   }
   function handleDrag(g) {
     const st=Number(g.state());
@@ -1476,32 +1652,41 @@
       ++nubTurn;
     }
     if(!pan) return;
-    const coords=handleWin.windowScene().screen().fixedCoordinateSpace();
-    const [px,py]=handleTouchBox.convertPoint_toCoordinateSpace_(g.locationInView_(handleTouchBox),coords);
+    const cancelled=st===4 || st===5;
+    if(cancelled && pan.picking){pan=null;return endTracking(true);}
+    const [px,py]=pointOnScreen(g,handleTouchBox);
     if(st===1){
       const d=g.translationInView_(handleTouchBox);
       pan.x=px-d[0];pan.y=py-d[1];
-      return;
     }
     const dx=(px-pan.x)*(leftSide?1:-1),dy=py-pan.y;
+    const threshold=roundedSetting("pull",24,12,60);
     if(!pan.axis && Math.max(Math.abs(dx),Math.abs(dy))>6) pan.axis=Math.abs(dy)>Math.abs(dx)?"y":"x";
-    const cancelled=st===4 || st===5;
+    if(!cancelled && pan.axis==="x" && !pan.open && dx>=threshold && !pan.picking && !menuOpen){
+      showRail();
+      if(!railOpen){pan=null;return;}
+      pan.picking=true;
+      startTracking(pan.x,pan.y,"pull");
+    }
+    if(pan.picking) {
+      trackPoint(px,py);
+      if(st===3){pan=null;endTracking(false);}
+      return;
+    }
     if(pan.axis==="y"){
       handleYRatio=cancelled?pan.ratio:clamp(pan.ratio+dy/(screen[1]-152),0,1);
-      isNubbed=false;layoutHandle(false);placeRail(false);
-      if(menuOpen) layoutMenu();
-    } else if(pan.axis==="x" && pan.open && !railOpen && !menuOpen && focusedBid){
+      isNubbed=false;layoutHandle(false);
+      if(menuOpen)layoutMenu();
+    } else if(pan.axis==="x" && pan.open && !menuOpen && focusedBid){
       const w=positionFor(sessions.get(focusedBid))[2];
-      travel=clamp(1+dx/(w+6),0,1);
+      travel=clamp(1+dx/w,0,1);
       layoutHandle(false);
     }
     if(st!==3 && !cancelled) return;
     const finished=pan;
     pan=null;
-    const threshold=roundedSetting("pull",24,12,60);
     if(!cancelled && finished.axis==="x" && dx<=-threshold){
       if(menuOpen) return closeMenu();
-      if(railOpen) return closeRail();
       if(finished.open) return collapse();
     }
     travel=focusedBid && !windowsStashed?1:0;
@@ -1529,7 +1714,9 @@
     whenGone(handleWin,"setHidden:",1);
     handleTouchBox=handleVC.view();
     handleTouchBox.setBackgroundColor_(color("clearColor"));
-    handlePill=cls("UIView").alloc().initWithFrame_([0,0,27,64]);
+    handleTouchBox.setClipsToBounds_(true);
+    handleWin.setClipsToBounds_(true);
+    handlePill=cls("UIView").alloc().initWithFrame_([0,0,67,34]);
     handlePill.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.14,.12,.23,.96));
     handlePill.setUserInteractionEnabled_(false);
     handleTouchBox.addSubview_(handlePill);
@@ -1537,11 +1724,14 @@
     handleGlyph.setTextAlignment_(1);
     handleGlyph.setFont_(cls("UIFont").boldSystemFontOfSize_(26));
     handlePill.addSubview_(handleGlyph);
+    handleImage=cls("UIImageView").alloc().initWithFrame_([14,6,22,22]);
+    handleImage.setUserInteractionEnabled_(false);
+    handleImage.setClipsToBounds_(true);
+    handleImage.layer().setCornerRadius_(5);
+    handlePill.addSubview_(handleImage);
     const tap=cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleTap),TARGET_SEL);
-    const hold=cls("UILongPressGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g=>{
-      if(Number(g.state())===1) showRail();
-    }),TARGET_SEL);
-    hold.setMinimumPressDuration_(.30);
+    const hold=cls("UILongPressGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleHold),TARGET_SEL);
+    hold.setMinimumPressDuration_(.22);
     const drag=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleDrag),TARGET_SEL);
     tap.requireGestureRecognizerToFail_(hold);
     tap.requireGestureRecognizerToFail_(drag);
@@ -1870,6 +2060,9 @@
         if(handleWin)handleWin.setHidden_(true);
         syncPanelVisibility();
         closeAllFloatingWindows();
+        handleImage && handleImage.setImage_(null);
+        handleBid="";
+        if(handleGlyph)handleGlyph.setHidden_(false);
         iconCache.clear();
         nameCache.clear();
         cachedUserApps=null;
@@ -1907,7 +2100,7 @@
   onPrefs(()=>{
     leftSide=!!pref("left");
     if(!enabled || covered || locked())return;
-    pan=null;
+    pan=null;tracking=null;
     isNubbed=false;
     travel=focusedBid&&!windowsStashed?1:0;
     if(focusedBid)layoutSessionWindow(sessions.get(focusedBid),true);
@@ -1929,7 +2122,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.0.0 ready · iOS "+sysMajor);
+      log("Mado 3.1.0 ready · iOS "+sysMajor);
     }
   });
 })();
