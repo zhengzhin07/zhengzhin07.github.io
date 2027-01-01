@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.4.2 • Zhengzhin, modified 2027-01-01.
+// Mado 3.5.0 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
 // Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
@@ -379,9 +379,10 @@
   }
   function cancelGestures(mode){
     if(resizeDrag){
-      sizeByMode[mode]=resizeDrag.old;
+      resizeDrag.layout.widths[resizeDrag.index]=resizeDrag.old;
+      resizeDrag.layout.chat=resizeDrag.chat;
       offsets[mode]=resizeDrag.offset;
-      expanded=resizeDrag.large;fitLandscape=resizeDrag.fit;
+      expanded=resizeDrag.large;
     }else if(dragTitle){
       offsets[mode]=dragTitle.old;
       dragTitle.session.focusY=dragTitle.focusY;
@@ -722,24 +723,72 @@
     return best;
   }
 
-  function configureHostedPhoneSettings(mut, refW, refH) {
+  // Read orientation declarations from the selected app's bundle. Keep
+  // metadata lookup out of the picker and the periodic layout callbacks.
+  function supportedAppOrientations(bid) {
+    return safe("app orientation declarations",()=>{
+      const proxies=cls("LSApplicationProxy"), bundles=cls("NSBundle");
+      if(!has(proxies,"applicationProxyForIdentifier:") || !bundles)return [];
+      const proxy=proxies.applicationProxyForIdentifier_(bid);
+      const url=has(proxy,"bundleURL")?proxy.bundleURL():null;
+      let bundle=url && has(bundles,"bundleWithURL:")?bundles.bundleWithURL_(url):null;
+      if(!bundle && has(url,"path") && has(bundles,"bundleWithPath:"))bundle=bundles.bundleWithPath_(url.path());
+      if(!has(bundle,"objectForInfoDictionaryKey:"))return [];
+      const D=cls("UIDevice"),phone=has(D,"currentDevice")?D.currentDevice():null;
+      const pad=has(phone,"userInterfaceIdiom") && Number(phone.userInterfaceIdiom())===1;
+      const key="UISupportedInterfaceOrientations";
+      const platform=toArray(bundle.objectForInfoDictionaryKey_(key+(pad?"~ipad":"~iphone")));
+      const declared=platform.length?platform:toArray(bundle.objectForInfoDictionaryKey_(key));
+      const names={
+        UIInterfaceOrientationPortrait:1,
+        UIInterfaceOrientationPortraitUpsideDown:2,
+        UIInterfaceOrientationLandscapeRight:3,
+        UIInterfaceOrientationLandscapeLeft:4
+      };
+      return [...new Set(declared.map(value=>names[String(value)]).filter(value=>[1,2,3,4].includes(value)))];
+    },[]);
+  }
+
+  function hostedFrame(settings) {
+    const frame=has(settings,"frame")?safe("hosted frame",()=>settings.frame()):null;
+    return Array.isArray(frame) && frame.length>=4 && frame.slice(0,4).every(Number.isFinite) &&
+      frame[2]>100 && frame[3]>100 ? frame : null;
+  }
+
+  function hostedGeometry(sess,scene,settings=null) {
+    const st=settings || (has(scene,"settings")?safe("hosted settings",()=>scene.settings()):null);
+    const client=has(scene,"clientSettings")?safe("hosted client settings",()=>scene.clientSettings()):null;
+    const clientDirection=readDirection(client);
+    const serverDirection=readDirection(st);
+    const frame=hostedFrame(st);
+    const supported=sess.supportedOrientations;
+    const frameDirection=frame && frame[2]>frame[3] ? (isWide(orientation)?orientation:3) : 0;
+    const accepts=direction=>direction && (!supported.length || supported.includes(direction));
+    // A running app reports its actual orientation through its client settings.
+    // A valid landscape frame is a useful fallback if the server only reports portrait.
+    const direction=[clientDirection,isWide(serverDirection)?serverDirection:0,frameDirection,
+      serverDirection,1,orientation,supported[0]].find(accepts) || 1;
+    const [w,h]=frame && frame[2]!==frame[3]?frame.slice(2,4):canonicalDisplaySize(st);
+    const size=(w>h)===isWide(direction)?[w,h]:[h,w];
+    return {direction,size};
+  }
+
+  function configureHostedPhoneSettings(mut, geometry, initializing=false) {
     if (!mut) return;
     if (has(mut, "setForeground:")) mut.setForeground_(true);
     if (has(mut, "setBackgrounded:")) mut.setBackgrounded_(false);
-
     if (has(mut, "setDeviceOrientationEventsEnabled:")) mut.setDeviceOrientationEventsEnabled_(true);
 
-    const curOrient = has(mut, "interfaceOrientation") ? Number(safe("io", () => mut.interfaceOrientation(), 0)) : 0;
-    const targetOrient = curOrient >= 1 && curOrient <= 4 ? curOrient : 1;
-    if (has(mut, "setDeviceOrientation:") && curOrient < 1) mut.setDeviceOrientation_(1);
-    if (has(mut, "setInterfaceOrientation:") && curOrient < 1) mut.setInterfaceOrientation_(targetOrient);
-
-    if (has(mut, "setFrame:")) {
-      const curF = has(mut, "frame") ? safe("curF", () => mut.frame()) : null;
-      const validCur = Array.isArray(curF) && curF[2] > 100 && curF[3] > 100;
-      if (!validCur) mut.setFrame_([0, 0, refW, refH]);
+    const current=readDirection(mut);
+    const {direction,size}=geometry;
+    if((initializing || !current) && current!==direction && has(mut,"setInterfaceOrientation:")){
+      if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(direction);
+      mut.setInterfaceOrientation_(direction);
     }
-
+    const frame=hostedFrame(mut);
+    if(has(mut,"setFrame:") && (!frame || (initializing && (frame[2]>frame[3])!==isWide(direction)))){
+      mut.setFrame_([frame?.[0]??0,frame?.[1]??0,...size]);
+    }
     if (sysMajor >= 27) {
       if (has(mut, "setInterfaceOrientationMapResolver:")) mut.setInterfaceOrientationMapResolver_(null);
       if (has(mut, "setInterfaceOrientationMode:")) mut.setInterfaceOrientationMode_(2);
@@ -773,7 +822,8 @@
     if(bid && enabled && !locked()) safe("launchSusp", () => app().launchApplicationWithIdentifier_suspended_(bid,true));
   }
 
-  function createCanonicalSceneIfPossible(bid) {
+  function createCanonicalSceneIfPossible(sess) {
+    const bid=sess.bid;
     if (!bid || pidForBundleId(bid, null) <= 0) return null;
     return safe("createCanonicalScene", () => {
       const defCls = cls("FBSMutableSceneDefinition");
@@ -803,14 +853,13 @@
         const dc = scr.displayConfiguration();
         if (dc) st.setDisplayConfiguration_(dc);
       }
-      const [refW, refH] = canonicalDisplaySize(st);
-      st.setFrame_([0, 0, refW, refH]);
-      configureHostedPhoneSettings(st, refW, refH);
+      const geometry=hostedGeometry(sess,null,st);
+      configureHostedPhoneSettings(st,geometry,true);
       params.setSettings_(st);
 
       if (csetCls) {
         const cst = csetCls.alloc().init();
-        if (cst && has(cst, "setInterfaceOrientation:")) cst.setInterfaceOrientation_(1);
+        if (cst && has(cst, "setInterfaceOrientation:")) cst.setInterfaceOrientation_(geometry.direction);
         if (cst && has(params, "setClientSettings:")) params.setClientSettings_(cst);
       }
 
@@ -964,17 +1013,6 @@
     return toArray(safe("getLayers", () => lm.layers()));
   }
 
-  function sceneNativeCanvasSize(scene) {
-    const st = scene && has(scene, "settings") ? safe("scSt", () => scene.settings()) : null;
-    if (st && has(st, "frame")) {
-      const f = safe("stFrame", () => st.frame());
-      if (Array.isArray(f) && f[2] > 100 && f[3] > 100) {
-        return [f[2], f[3]];
-      }
-    }
-    return canonicalDisplaySize(st);
-  }
-
   function layerSignature(layers, sceneW, sceneH) {
     const parts = [Math.round(sceneW) + "x" + Math.round(sceneH)];
     for (const l of layers) {
@@ -1014,7 +1052,7 @@
   // Keep the scene and its touch coordinates together. Clip at the body,
   // without stretching the app or changing the phone's own keyboard frame.
   function canvasPlacement(sess,w,h,refW,refH){
-    const zoom=wide() && !fitLandscape && refH>refW;
+    const zoom=wide() && sess.layout.chat && refH>refW;
     const scale=zoom?w/refW:Math.min(w/refW,h/refH);
     const overflow=Math.max(0,refH*scale-h);
     return {scale,cy:h/2+overflow*(.5-(sess.focusY??1))};
@@ -1031,13 +1069,16 @@
     sess.container.setTransform_([scale,0,0,scale,0,0]);
   }
 
-  function rebuildSessionLayers(sess, reason, force) {
+  function rebuildSessionLayers(sess, reason, force, geometry=null) {
     if (!sess || !sess.leaseActive || !sess.scene || !sess.container) return 0;
     const layers = sceneLayersOf(sess.scene);
-    const [sceneW, sceneH] = sceneNativeCanvasSize(sess.scene);
-    const sizeChanged=sceneW!==sess.nativeSize[0]||sceneH!==sess.nativeSize[1];
-    sess.nativeSize = [sceneW, sceneH];
-    if(sizeChanged && sess.bid===focusedBid)layoutSessionWindow(sess,false);
+    const {size}=geometry || hostedGeometry(sess,sess.scene);
+    const [sceneW,sceneH]=size;
+    if((sceneW!==sess.nativeSize[0] || sceneH!==sess.nativeSize[1]) && sess.bid===focusedBid){
+      if(dragTitle || resizeDrag)cancelGestures(modeIndex());
+      sess.nativeSize=size;
+      layoutSessionWindow(sess,false);
+    }else sess.nativeSize=size;
 
     const sig = layerSignature(layers, sceneW, sceneH);
     if (!force && sess.mountedCount > 0 && sig === sess.mountedSig) {
@@ -1144,8 +1185,15 @@
     if (oldScene && isSceneValid(oldScene)) {
       const isNowFront = oldBid && frontmostBundleID() === oldBid;
       mutateSceneSettings(oldScene, mut => {
-        const [refW, refH] = canonicalDisplaySize(mut);
-        if (has(mut, "setFrame:")) mut.setFrame_([0, 0, refW, refH]);
+        if(sess.initialGeometryChanged && !forNativeTakeover && !isNowFront){
+          const originalDirection=readDirection(oldSnap);
+          const originalFrame=hostedFrame(oldSnap);
+          if(originalDirection && (!sess.supportedOrientations.length || sess.supportedOrientations.includes(originalDirection))){
+            if(has(mut,"setInterfaceOrientation:"))mut.setInterfaceOrientation_(originalDirection);
+            if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(originalDirection);
+            if(originalFrame && has(mut,"setFrame:"))mut.setFrame_(originalFrame);
+          }
+        }
         if (sysMajor >= 27 && oldSnap) {
           if (has(mut, "setInterfaceOrientationMode:") && has(oldSnap, "interfaceOrientationMode")) {
             mut.setInterfaceOrientationMode_(oldSnap.interfaceOrientationMode());
@@ -1201,13 +1249,18 @@
     sess.leaseActive = true;
     const myProbe = ++sess.probeId;
 
-    const [dispW, dispH] = canonicalDisplaySize(null);
-    mutateSceneSettings(scene, mut => configureHostedPhoneSettings(mut, dispW, dispH));
+    const geometry=hostedGeometry(sess,scene);
+    const oldFrame=hostedFrame(sess.origSettings);
+    const oldDirection=readDirection(sess.origSettings);
+    const needsGeometry=oldDirection!==geometry.direction || !oldFrame ||
+      (oldFrame[2]>oldFrame[3])!==isWide(geometry.direction);
+    const configured=mutateSceneSettings(scene, mut => configureHostedPhoneSettings(mut,geometry,true));
+    sess.initialGeometryChanged=configured && needsGeometry;
     acquireSessionAssertion(sess);
     if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
 
-    const [sceneW, sceneH] = sceneNativeCanvasSize(scene);
-    sess.nativeSize = [sceneW, sceneH];
+    sess.nativeSize=hostedGeometry(sess,scene).size;
+    const [sceneW,sceneH]=sess.nativeSize;
     sess.presCtx = createIOS26PresentationContext();
 
     let container = null;
@@ -1275,8 +1328,9 @@
             !sess.leaseActive || sess.probeId !== myProbe || !sess.scene || locked()) return;
         acquireSessionAssertion(sess);
         if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
-        mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut, dispW, dispH));
-        const count = rebuildSessionLayers(sess, "warmup+" + delay + "s", false);
+        const liveGeometry=hostedGeometry(sess,sess.scene);
+        mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,liveGeometry));
+        const count = rebuildSessionLayers(sess, "warmup+" + delay + "s", false, liveGeometry);
         if (delay >= 1.2 && count === 0) {
           showSessionStatus(sess, appNameFor(bid) + " đang ngủ đông.\nChạm nút dưới để mở đánh thức nhanh.", true);
         }
@@ -1318,7 +1372,7 @@
         }
         let sc = findBestScene(bid);
         const pid = pidForBundleId(bid, sc);
-        if (pid > 0 && !sc) sc = createCanonicalSceneIfPossible(bid) || findBestScene(bid);
+        if (pid > 0 && !sc) sc = createCanonicalSceneIfPossible(sess) || findBestScene(bid);
         if (sc && pid > 0) {
           mountSceneIntoSession(sess, sc);
           return;
@@ -1350,9 +1404,10 @@
   // A tab keeps its place while iOS manages its background state. Only the
   // selected tab owns the presentation and keyboard at any given time.
   const tabIds=[], history=[], dockTargets=[];
+  const tabLayouts=new Map();
   const barHeight=42, dockSlot=38, dockWidth=42;
   let dockWin=null,dockScroll=null,buttons=null,bar=null,tabName=null,tabImage=null;
-  let fitLandscape=false,expanded=false, badge=null, dockButtons=[], dragTitle=null;
+  let expanded=false, badge=null, dockButtons=[], dragTitle=null;
   let lastTick=-1000, player=null, selector=null, impact=null;
   const clickWav="UklGRlQCAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YTACAACyJ3pIblXxDGAnkvuX52+09rhk3WPmlxOvBOALOyyY/07tzes4z+jGJww9FoEqmCv3Ngv/cwFc2+7i+e/t7Sr1iBixKToczAWv/aPZ8NSB4a0FzPliAwUIUgGX/yH95/oa4kHn1u4j/SYa5BbPCVT7fQYG+bX3Q+Z3+GMPGA/tHh8Gvxbm8ffyAuOE+V/8Cg0lEaUZ0Q5ZFAsGW/Ql/lzwBfEW9igGJQXqFAgRUftG8if2ve5W+V4EigDzBxgRMgYI/0QCvfwC/SX8wvxwBlwMkgqyAjH/2PsL/fD4j/oBAmz9igceBXUGOwYy++X/wvRG+x7+sP5CBasFkQSBBBP6wvo8/fj39AAz/igFJQIDBLEBEPx0/l77Uf0B/r0A7AKcAqQGZP9qAgsAUvw1/uz+nwDIADoCbAL1AMQCW/1p/IP8p/+c/8cBdAG8AfX/CP+g/Tb/af1w/Gb/d/9sAicCMwOM/3cAH/2e/9X+zv3VAewAigFhALABEf4//9X9Ev/I/jv/jgIgAnYA7QG+APf9NP37/nr+3AD4AOYBYwE8AYYAUP/v/nz+n/5L/4gBjwDrADwAJQBd/57/5f4u/0sABgGoAZwAMAHHADoAlf74/t7/bwDL/54AGQHfAB4APf8y/7f+Rv/R/7YAuACSADAA6f/q/2T/Cv/i//P/sgCHAK8AXAA+ADEA//+g/4n/e/9wAEwAYQAIAMv/zP8DAL//y//3//D/EwB2AAwANwDw/w==";
   // Read the host session only. Never activate it, change its category or
@@ -1409,8 +1464,9 @@
       const i=list.indexOf(bid);
       if(i>=0)list.splice(i,1);
     }
+    tabLayouts.delete(bid);
     if(!tabIds.length){
-      expanded=fitLandscape=false;
+      expanded=false;
       offsets[0]=[0,0];offsets[1]=[0,0];
     }
   }
@@ -1487,32 +1543,41 @@
     updateReflection(g);
   }
   let resizeDrag=null, gripLeft=null, gripRight=null;
-  const sizeByMode=[null,null], offsets=[[0,0],[0,0]];
+  const offsets=[[0,0],[0,0]];
   const widthKeys=["tabWidth","chatWidth"];
   const lastWidths=widthKeys.map(key=>pref(key));
   const modeIndex=()=>wide()?1:0;
-  const maximized=()=>!wide() && expanded;
-  const sideBar=36,barGap=5;
+  const landscapeApp=sess=>!!sess && sess.nativeSize[0]>sess.nativeSize[1];
+  const sideToolbar=sess=>wide() && !landscapeApp(sess);
+  const widthIndex=sess=>modeIndex()*2+Number(landscapeApp(sess));
+  const maximized=()=>expanded && !sideToolbar(sessions.get(focusedBid));
+  const sideBar=36,barGap=5,sideBarHeight=244;
   const railY=()=>wide()?46:76;
   function layoutRange(sess,large){
     const [W,H]=screen;
     const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
       ? sess.nativeSize[1]/sess.nativeSize[0]:fixed[1]/fixed[0];
-    if(wide()){
-      const insetT=8,insetB=20,bodyH=H-insetT-insetB;
+    const ratioIsWide=landscapeApp(sess);
+    const savedWidth=sess?.layout.widths[widthIndex(sess)];
+    if(sideToolbar(sess)){
+      const insetT=8,insetB=20,cap=H-insetT-insetB;
       const marginLeft=edgeL+(leftSide?62:10),marginRight=edgeR+(leftSide?10:62);
       const room=W-marginLeft-marginRight-sideBar-barGap;
-      const max=Math.floor(Math.min(room,ratio>1?Math.max(320,bodyH*1.12):bodyH/ratio));
-      const min=Math.min(max,ratio>1?224:260);
-      const initial=ratio>1?roundedSetting("chatWidth",320,240,420):max;
-      const width=Math.round(fitLandscape?Math.min(room,bodyH/ratio):
-        clamp(sizeByMode[1]??initial,min,max));
+      const chat=!!sess?.layout.chat;
+      const max=Math.floor(Math.min(room,Math.max(320,cap*1.12)));
+      const min=Math.min(max,224);
+      const fitWidth=Math.floor(Math.min(room,cap/ratio));
+      const preferred=roundedSetting("chatWidth",320,240,420);
+      const width=chat?Math.round(clamp(savedWidth??preferred,min,max)):fitWidth;
+      const bodyH=chat?cap:Math.round(width*ratio);
+      const height=Math.max(bodyH,sideBarHeight);
+      const top=Math.round((H-height)/2);
       const w=width+sideBar+barGap,baseX=leftSide?marginLeft:W-marginRight-w;
       const startX=clamp(baseX+offsets[1][0],marginLeft,W-marginRight-w);
-      return {w,h:bodyH,width,bodyH,footer:0,vertical:true,ratio,min,max,baseX,
-        baseY:insetT,startX,top:insetT,insetT,insetB,marginLeft,marginRight};
+      return {w,h:height,width,bodyH,footer:0,vertical:true,chat,ratio,min,max,baseX,
+        baseY:top,startX,top,insetT,insetB,marginLeft,marginRight};
     }
-    const insetT=orientation===2?40:52,insetB=orientation===2?52:40;
+    const insetT=wide()?8:orientation===2?40:52,insetB=wide()?20:orientation===2?52:40;
     const avail=W-edgeL-edgeR,side=large?12:62;
     const marginLeft=edgeL+(leftSide?side:12);
     const marginRight=edgeR+(leftSide?12:side);
@@ -1523,9 +1588,9 @@
     const footer=compact?64:barHeight;
     const max=Math.max(1,Math.min(maxW,(cap-footer)/ratio));
     const min=Math.min(max*.86,compact?Math.max(80,max*.63):Math.min(190,max*.69));
-    const initial=Math.min(max,avail*roundedSetting("tabWidth",74,56,86)/100);
+    const initial=Math.min(max,ratioIsWide?avail*.82:avail*roundedSetting("tabWidth",74,56,86)/100);
     const offset=offsets[modeIndex()];
-    const width=Math.round(large?max:clamp(sizeByMode[modeIndex()]??initial,min,max));
+    const width=Math.round(large?max:clamp(savedWidth??initial,min,max));
     const w=Math.min(maxW,Math.max(compact?148:204,width));
     const bodyH=Math.min(cap-footer,Math.round(width*ratio)),h=bodyH+footer;
     const baseX=marginLeft+(W-marginLeft-marginRight-w)*.5,baseY=(H-h)/2;
@@ -1556,7 +1621,7 @@
     const t=dragTitle;
     moveTo(t.frame,t.frame.startX+x-t.x,t.frame.top+y-t.y);
     setGlow(barGlass,t.frame.vertical?(y-t.frame.top)/t.frame.h:(x-t.frame.startX)/t.frame.w);
-    if(t.frame.vertical && !fitLandscape){
+    if(t.frame.chat){
       const overflow=t.frame.width*t.frame.ratio-t.frame.bodyH;
       if(overflow>0)sess.focusY=clamp(t.focusY-(y-t.y)/Math.min(180,overflow),0,1);
     }
@@ -1571,9 +1636,12 @@
     const st=Number(g.state()),view=side<0?gripLeft:gripRight,i=modeIndex();
     if(st===1){
       const [x,y]=pointOnScreen(g,view),[dx,dy]=g.translationInView_(view);
-      resizeDrag={x:x-dx,y:y-dy,old:sizeByMode[i],offset:offsets[i],large:expanded,
-        frame:layoutRange(sess,expanded),fit:fitLandscape,side};
-      if(wide())fitLandscape=false;else expanded=false;
+      const index=widthIndex(sess);
+      const {layout}=sess;
+      resizeDrag={x:x-dx,y:y-dy,index,layout,old:layout.widths[index],offset:offsets[i],
+        large:expanded,frame:layoutRange(sess,expanded),chat:layout.chat,side};
+      if(sideToolbar(sess))layout.chat=true;
+      else expanded=false;
       tick();
     }
     const d=resizeDrag;
@@ -1583,11 +1651,20 @@
     const px=direction*(x-d.x),py=f.vertical?side*(y-d.y):(y-d.y)/f.ratio;
     const delta=Math.abs(px)>Math.abs(py)?px:py;
     const limits=layoutRange(sess,false);
-    sizeByMode[i]=clamp(f.width+delta,limits.min,limits.max);
+    d.layout.widths[d.index]=clamp(f.width+delta,limits.min,limits.max);
     const next=layoutRange(sess,false);
     moveTo(next,f.startX+(direction<0?f.w-next.w:0),f.top);
-    if(st===4||st===5){expanded=d.large;fitLandscape=d.fit;sizeByMode[i]=d.old;offsets[i]=d.offset;}
-    if(st>=3){resizeDrag=null;if(st===3)tick(true);}
+    if(st===4||st===5){
+      expanded=d.large;
+      d.layout.chat=d.chat;
+      d.layout.widths[d.index]=d.old;
+      offsets[i]=d.offset;
+    }
+    if(st>=3){
+      resizeDrag=null;
+      d.layout.expanded=expanded;
+      if(st===3)tick(true);
+    }
     setGlow(barGlass,st>=3?null:(side>0?1:0));
     layoutSessionWindow(sess,false);
     layoutDock();
@@ -1624,8 +1701,8 @@
       minimize:control("Thu gọn các tab","−",collapse),
       expand:control("Phóng to hoặc thu nhỏ","⤢",()=>{
         const sess=sessions.get(focusedBid);
-        if(wide()){fitLandscape=!fitLandscape;sess.focusY=1;}
-        else expanded=!expanded;
+        if(sideToolbar(sess)){sess.layout.chat=!sess.layout.chat;sess.focusY=1;}
+        else sess.layout.expanded=expanded=!expanded;
         tick();layoutSessionWindow(sess,true);layoutDock();
       }),
       close:control("Đóng tab","×",closeTab)
@@ -1656,7 +1733,7 @@
     if(f.vertical){
       const a=sideBar,grip=30,slot=36,mid=40;
       const height=2*grip+4*slot+mid;
-      bar.setFrame_([leftSide?w-a:0,Math.floor((bodyH-height)/2),a,height]);
+      bar.setFrame_([leftSide?w-a:0,Math.floor((f.h-height)/2),a,height]);
       glassSize(barGlass,a,height);
       gripLeft.setFrame_([4,0,28,grip]);
       gripRight.setFrame_([4,height-grip,28,grip]);
@@ -1668,8 +1745,8 @@
         b.setFrame_([1,grip+mid+i*slot,a-2,slot]);
       });
       buttons.expand.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(11));
-      buttons.expand.setTitle_forState_(fitLandscape?"CHAT":"FIT",0);
-      if(has(buttons.expand,"setAccessibilityLabel:"))buttons.expand.setAccessibilityLabel_(fitLandscape?"Về chế độ chat":"Xem trọn app");
+      buttons.expand.setTitle_forState_(f.chat?"FIT":"CHAT",0);
+      if(has(buttons.expand,"setAccessibilityLabel:"))buttons.expand.setAccessibilityLabel_(f.chat?"Xem trọn app":"Về chế độ chat");
       return;
     }
     tabName.setText_(appNameFor(focusedBid));
@@ -1880,15 +1957,22 @@
     panelRoot.setFrame_([0,0,f.w,f.h]);
     layoutToolbar(f);
     const bodyX=f.vertical?(leftSide?0:sideBar+barGap):Math.round((f.w-f.width)/2);
-    sess.bodyView.setFrame_([bodyX,0,f.width,f.bodyH]);
+    sess.bodyView.setFrame_([bodyX,f.vertical?Math.floor((f.h-f.bodyH)/2):0,f.width,f.bodyH]);
     layoutSessionHostedContent(sess,f.width,f.bodyH);
     if(sess.statusLabel)layoutStatus(sess);
     layoutHandle(animated);
   }
   function createFloatingSession(bid) {
-    const sess={bid,sceneId:"",scene:null,leaseActive:false,origSettings:null,
+    let layout=tabLayouts.get(bid);
+    if(!layout){
+      layout={chat:false,expanded:false,widths:[null,null,null,null]};
+      tabLayouts.set(bid,layout);
+    }
+    const sess={bid,layout,supportedOrientations:supportedAppOrientations(bid),
+      sceneId:"",scene:null,leaseActive:false,origSettings:null,initialGeometryChanged:false,
       container:null,presCtx:null,fallbackHM:null,nativeSize:fixed.slice(),assertion:null,
       mountedSig:"",mountedCount:0,probeId:0,targets:[]};
+    sess.nativeSize=hostedGeometry(sess,null).size;
     const [,,w,h]=positionFor(sess);
     const bodyView=cls("UIView").alloc().initWithFrame_([0,0,w,h]);
     bodyView.setClipsToBounds_(true);
@@ -1953,7 +2037,8 @@
     ++motion;
     closeRail();
     tabIds.length=history.length=0;
-    expanded=fitLandscape=false;offsets[0]=[0,0];offsets[1]=[0,0];
+    tabLayouts.clear();
+    expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];
     if(focusedBid) closeFloatingWindow(focusedBid,false);
     else clearDock();
   }
@@ -1995,6 +2080,7 @@
     isNubbed=false;
     let sess=sessions.get(bid);
     if(!sess) {
+      expanded=tabLayouts.get(bid)?.expanded ?? false;
       sess=createFloatingSession(bid);
       sessions.set(bid,sess);
       focusedBid=bid;
@@ -2562,9 +2648,11 @@
         acquireSessionAssertion(sess);
         const st = has(sess.scene, "settings") ? safe("hbSt", () => sess.scene.settings()) : null;
         const isFG = st && has(st, "isForeground") ? !!safe("hbFG", () => st.isForeground(), true) : true;
-        if (!isFG) {
-          const [refW, refH] = canonicalDisplaySize(st);
-          mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut, refW, refH));
+        const geometry=hostedGeometry(sess,sess.scene,st);
+        if (!isFG) mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,geometry));
+        const [w,h]=geometry.size;
+        if (!windowsStashed && (w!==sess.nativeSize[0] || h!==sess.nativeSize[1])){
+          safe("hosted orientation update",()=>rebuildSessionLayers(sess,"geometry",false,geometry));
         }
       }
     }
@@ -2577,8 +2665,7 @@
       const value=pref(key);
       if(value!==lastWidths[i]){
         lastWidths[i]=value;
-        sizeByMode[i]=null;
-        if(i===1)fitLandscape=false;
+        for(const layout of tabLayouts.values())layout.widths[i===0?0:2]=null;
       }
     });
     if(!enabled || covered || locked())return;
@@ -2604,7 +2691,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.4.2 ready · iOS "+sysMajor);
+      log("Mado 3.5.0 ready · iOS "+sysMajor);
     }
   });
 })();

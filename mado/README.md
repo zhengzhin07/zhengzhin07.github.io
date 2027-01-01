@@ -1,8 +1,14 @@
-# Mado 3.4.2 · Zhengzhin
+# Mado 3.5.0 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
-**Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Khi xoay ngang, bấm **FIT** để xem toàn bộ app hoặc **CHAT** để ưu tiên ô nhập và bàn phím.
+**Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Cửa sổ theo hướng riêng của app. Khi mở app dọc trên màn hình ngang, bấm **CHAT** để phóng vùng nhập hoặc **FIT** để xem trọn.
+
+## Thay đổi ở 3.5.0
+
+- App chỉ hỗ trợ ngang mở bằng khung ngang ngay cả khi Màn hình chính đang dọc. App dọc giữ khung dọc khi mở bên cạnh game ngang.
+- Mado đọc các hướng khai báo của app khi khởi chạy và cập nhật khung khi app báo đổi hướng. Khung dùng cùng tỉ lệ với nội dung.
+- App dọc mặc định hiện trọn. Bấm **CHAT** nếu muốn ưu tiên ô nhập và bàn phím khi cầm ngang. Mado nhớ cỡ và chế độ của từng tab trong phiên.
 
 ## Thay đổi ở 3.4.2
 
@@ -23,7 +29,7 @@
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.4.2** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.5.0** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 
@@ -40,7 +46,7 @@ Mở Ghi chú, bấm **＋** rồi chọn app thứ hai. Chạm icon Ghi chú tr
 | Kéo một trong hai đầu có vạch chéo trên thanh kính | Điều chỉnh chiều rộng cửa sổ |
 | Kéo tên app giữa thanh kính | Di chuyển cửa sổ trong vùng màn hình còn trống |
 | Kéo ⠿ khi xoay ngang | Kéo ngang để di chuyển, kéo dọc để xem phần app bị khuất trong chế độ chat |
-| FIT hoặc CHAT khi xoay ngang | Xem toàn bộ app hoặc trở về vùng nhập phía dưới |
+| FIT hoặc CHAT với app dọc khi xoay ngang | Xem toàn bộ app hoặc trở về vùng nhập phía dưới |
 | ⤢ hoặc ⤡ khi cầm dọc | Phóng lớn cửa sổ, ẩn dải tab hoặc trở về cỡ vừa dùng |
 | − hoặc chạm ngoài cửa sổ | Cất cả cụm tab. Số trên thẻ cho biết còn bao nhiêu tab |
 | Vuốt thẻ ra sát mép | Giấu icon và số tab, chỉ để lại một vạch sáng |
@@ -71,7 +77,7 @@ Mado giữ danh sách tab trong phiên và chỉ hiển thị một app tại m�
 
 ## Kiểm tra trên iPhone
 
-Bấm **Thử chat** trên web để dùng bàn phím mẫu khi xoay ngang. Tin nhắn mẫu chỉ tồn tại trong trang, không được gửi ra ngoài. Mã điều khiển đã được thử trong môi trường mô phỏng. Chưa kiểm tra trên iPhone thật. Việc hiển thị app, bàn phím và xoay màn hình còn tùy phiên bản jinsb, iOS và ứng dụng. Nên thử Ghi chú ở chế độ dọc trước. Nếu app chưa hiện, mở app bình thường, về màn hình chính rồi chọn lại trong Mado.
+Bấm **Thử app ngang** hoặc **Thử app dọc** trên web để so sánh khung. Chọn **CHAT** khi xoay ngang để dùng bàn phím mẫu. Tin nhắn mẫu chỉ tồn tại trong trang, không được gửi ra ngoài. Mã điều khiển đã được thử trong môi trường mô phỏng. Chưa kiểm tra trên iPhone thật. Việc hiển thị app, bàn phím và xoay màn hình còn tùy phiên bản jinsb, iOS và ứng dụng. Nên thử Ghi chú ở chế độ dọc trước. Nếu app chưa hiện, mở app bình thường, về màn hình chính rồi chọn lại trong Mado.
 
 ## Mã nguồn và giấy phép
 

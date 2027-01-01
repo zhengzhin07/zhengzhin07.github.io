@@ -35,7 +35,7 @@ function icon(i){
 }
 const shade=get('shade'),target=get('target'),back=get('back');
 const dock=get('dock'),bar=get('bar'),content=get('app'),previous=get('prev'),next=get('next'),counter=get('counter');
-const ids=[],recent=[],views=new Map();
+const ids=[],recent=[],views=new Map(),presentations=new Map();
 let page=0,choices=[],expanded=false,adding=false,headingDrag=null;
 let context,when=-500;
 // A browser cannot inspect system playback. Use ambient audio only on iOS.
@@ -84,7 +84,10 @@ function setupChat(view){
   },k===' '?'dấu cách':k);
  }
 }
-let fit=false,nub=false,nubTimer,focusY=1;
+let nub=false,nubTimer,focusY=1;
+// Weather is the sample landscape app. Chat and the other samples are portrait.
+const landscapeApp=()=>current===2;
+const tabPresentation=()=>presentations.get(current);
 function scheduleNub(){
  clearTimeout(nubTimer);
  if(current===null&&rail.hidden&&!nub)nubTimer=setTimeout(()=>{
@@ -99,15 +102,16 @@ function layout(){
  stage.classList.toggle('open',showing);
  stage.classList.toggle('picking',picking);
  panel.classList.toggle('full',full);
- const {x,y:top,width,height,wide}=measure();
- panel.classList.toggle('large',!wide&&expanded&&!full);
- panel.classList.toggle('wide',wide&&!full);
- panel.classList.toggle('fit',wide&&fit&&!full);
+ const {x,y:top,width,height,side,fit}=measure();
+ panel.classList.toggle('large',!side&&expanded&&!full);
+ panel.classList.toggle('wide',side&&!full);
+ panel.classList.toggle('landscape-app',landscapeApp()&&!full);
+ panel.classList.toggle('fit',side&&fit&&!full);
  panel.style.setProperty('--zoom',(width-chatBarWidth)/320);
- get('expand').textContent=wide?(fit?'CHAT':'FIT'):(expanded?'⤡':'⤢');
- get('expand').setAttribute('aria-label',wide?(fit?'Trở về chat':'Xem trọn app'):'Phóng to hoặc thu nhỏ');
+ get('expand').textContent=side?(fit?'CHAT':'FIT'):(expanded?'⤡':'⤢');
+ get('expand').setAttribute('aria-label',side?(fit?'Mở chế độ chat':'Xem trọn app'):'Phóng to hoặc thu nhỏ');
  panel.style.width=width+'px';panel.style.height=height+'px';
- panel.classList.toggle('slim',!wide&&width<227);
+ panel.classList.toggle('slim',!side&&width<227);
  panel.style.right=(W-width-x)+'px';panel.style.top=(top+height/2)+'px';
  launcher.style.top=get('guide').style.top=y+'px';
  launcher.querySelector('span').innerHTML=icon(last??0);
@@ -115,7 +119,7 @@ function layout(){
  launcher.classList.toggle('nub',nub&&!picking);
  get('number').hidden=showing||nub||!ids.length||picking;get('number').textContent=ids.length;
  back.hidden=!full;bar.hidden=full;
- get('dockWrap').hidden=!showing||full||(!wide&&expanded)||picking;
+ get('dockWrap').hidden=!showing||full||(!side&&expanded)||picking;
  get('outside').hidden=!showing||full||picking;
  shade.hidden=!picking;
  get('guide').hidden=showing||picking||nub;
@@ -132,17 +136,17 @@ function layout(){
   counter.textContent=(page+1)+'/'+Math.ceil(choices.length/capacity());
  }
  if(current===1&&!full){
-  content.scrollTop=wide&&!fit?focusY*(content.scrollHeight-content.clientHeight):0;
+  content.scrollTop=side&&!fit?focusY*(content.scrollHeight-content.clientHeight):0;
  }
- hint.textContent=picking?'Rê qua icon rồi thả để chọn. Kéo vào tên lửa để mở toàn màn hình.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?(wide?'FIT để xem trọn app, CHAT để nhắn tin. Kéo ⠿ để điều chỉnh.':'Chạm ra ngoài để thu gọn. Chạm ＋ để thêm tab.'):nub?'Chạm vạch sáng để mở lại.':ids.length?'Chạm thẻ để mở lại. Vuốt ra mép để giấu thẻ.':'Giữ thẻ rồi rê đến app bạn muốn mở.';
+ hint.textContent=picking?'Rê qua icon rồi thả để chọn. Kéo vào tên lửa để mở toàn màn hình.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?(side?'Bấm CHAT để phóng vùng nhập hoặc FIT để xem trọn.':'Chạm ra ngoài để thu gọn. Chạm ＋ để thêm tab.'):nub?'Chạm vạch sáng để mở lại.':ids.length?'Chạm thẻ để mở lại. Vuốt ra mép để giấu thẻ.':'Giữ thẻ rồi rê đến app bạn muốn mở.';
 }
 function hideRail(){
  rail.hidden=true;target.classList.remove('armed');rail.replaceChildren();
 }
 function forget(i){
  for(const list of [ids,recent]){const k=list.indexOf(i);if(k>=0)list.splice(k,1);}
- views.delete(i);
- if(!ids.length){fit=expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];}
+ views.delete(i);presentations.delete(i);
+ if(!ids.length){expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];}
 }
 function toolbar(){
  dock.replaceChildren();
@@ -164,6 +168,8 @@ function choose(i,maximize=false){
   if(!ids.includes(i))ids.push(i);
   const k=recent.indexOf(i);if(k>=0)recent.splice(k,1);recent.push(i);
  }
+ if(!presentations.has(i))presentations.set(i,{chat:false,expanded:false,widths:[null,null]});
+ expanded=tabPresentation().expanded;
  if(!views.has(i)){
   const child=document.createElement('div');child.innerHTML=samples[i][3];views.set(i,child.firstElementChild);
   if(i===1)setupChat(views.get(i));
@@ -209,7 +215,10 @@ get('star').onclick=()=>{
  feedback();toolbar();
 };
 get('expand').onclick=()=>{
- if(horizontal()){fit=!fit;focusY=1;}else expanded=!expanded;
+ if(horizontal()&&!landscapeApp()){
+  const state=tabPresentation();
+  state.chat=!state.chat;focusY=1;
+ }else tabPresentation().expanded=expanded=!expanded;
  layout();toolbar();feedback();
 };
 get('minimize').onclick=collapse;
@@ -217,7 +226,7 @@ get('close').onclick=()=>{
  forget(current);
  if(recent.length)choose(recent.at(-1));else collapse();
 };
-let resizing=null,portraitSize=null,landscapeSize=null;
+let resizing=null;
 const offsets=[[0,0],[0,0]];
 const horizontal=()=>stage.clientWidth>stage.clientHeight;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -227,25 +236,33 @@ function glow(x){
 }
 function measure(){
  const W=stage.clientWidth,H=stage.clientHeight,wide=horizontal();
- const maxW=wide?Math.min(W-72,Math.max(320,(H-28)*1.12)+chatBarWidth):Math.min(W-70,400);
- const minW=Math.min(maxW,wide?275:174);
- const desired=wide?landscapeSize:portraitSize;
- const width=full?W:wide&&fit?(H-28)/2.16+chatBarWidth:!wide&&expanded?W-24:clamp(desired??(wide?320+chatBarWidth:W*.74),minW,maxW);
- const height=full?H:wide?H-28:expanded?H-20:clamp(Math.round(width*1.43)+42,195,H-32);
+ const side=wide&&!landscapeApp(),state=tabPresentation(),fit=side&&!state?.chat;
+ const ratio=landscapeApp()?9/16:2.16;
+ const footer=42,cap=H-(wide?28:32),margin=expanded&&!side?16:66;
+ const maxW=side?Math.min(W-72,Math.max(320,(H-28)*1.12)+chatBarWidth):
+  Math.min(W-margin-8,(cap-footer)/ratio);
+ const minW=Math.min(maxW,side?265:174);
+ const desired=state?.widths[+wide];
+ const defaultW=side?320+chatBarWidth:W*(landscapeApp() ? .82 : .74);
+ const width=full?W:fit?Math.min(W-72,(cap/ratio)+chatBarWidth):
+  expanded&&!side?maxW:clamp(desired??defaultW,minW,maxW);
+ const height=full?H:side?(fit?Math.max(244,(width-chatBarWidth)*ratio):cap):
+  width*ratio+(width<227?64:footer);
  const [dx,dy]=offsets[+wide];
- const x0=wide?W-width-62:(W-width-50)/2,y0=wide?8:(H-height)/2;
- const x=full?0:!wide&&expanded?12:clamp(x0+dx,8,W-width-58);
- const y=full?0:wide?8:expanded?y0:clamp(y0+dy,9,H-height-9);
- return {x,y,x0,y0,width,height,maxW,minW,W,H,wide};
+ const x0=wide?W-width-margin:(W-width-margin+8)/2,y0=(H-height)/2;
+ const x=full?0:clamp(x0+(expanded&&!side?0:dx),8,W-width-margin);
+ const y=full?0:clamp(y0+(expanded&&!side?0:dy),8,H-height-8);
+ return {x,y,x0,y0,width,height,maxW,minW,W,H,wide,side,fit,ratio,margin};
 }
 function setPosition(f,x,y){
- offsets[+f.wide]=[clamp(x,8,f.W-f.width-58)-f.x0,clamp(y,9,f.H-f.height-9)-f.y0];
+ offsets[+f.wide]=[clamp(x,8,f.W-f.width-f.margin)-f.x0,clamp(y,9,f.H-f.height-9)-f.y0];
 }
 function grab(e,side){
  if(!e.isPrimary||full||resizing||headingDrag)return;
- if(!side&&expanded&&!horizontal())return;
- const info={id:e.pointerId,x:e.clientX,y:e.clientY,frame:measure(),side,expanded,fit,focusY,
-   previous:horizontal()?landscapeSize:portraitSize,offset:offsets[+horizontal()]};
+ if(!side&&expanded&&(!horizontal()||landscapeApp()))return;
+ const state=tabPresentation(),frame=measure();
+ const info={id:e.pointerId,x:e.clientX,y:e.clientY,frame,side,expanded,state,chat:state.chat,focusY,
+   previous:state.widths[+frame.wide],offset:offsets[+frame.wide]};
  if(side)resizing=info;else headingDrag=info;
  e.currentTarget.setPointerCapture(e.pointerId);
  stage.classList.add('drag');glow(side<0?0:side>0?1:.5);feedback();
@@ -255,13 +272,13 @@ function changeBox(e){
  if(!d||d.id!==e.pointerId)return;
  const dx=e.clientX-d.x,dy=e.clientY-d.y,f=d.frame;
  if(d.side){
-  if(f.wide)fit=false;else expanded=false;
-  const a=f.wide?-dx:d.side*dx,b=f.wide?d.side*dy:dy/1.43;
+  if(f.side)d.state.chat=true;else expanded=false;
+  const a=f.side?-dx:d.side*dx,b=f.side?d.side*dy:dy/f.ratio;
   const value=clamp(f.width+(Math.abs(a)>Math.abs(b)?a:b),f.minW,f.maxW);
-  if(f.wide)landscapeSize=value;else portraitSize=value;
-  setPosition(measure(),f.x+(f.wide||d.side<0?f.width-value:0),f.y);
+  d.state.widths[+f.wide]=value;
+  setPosition(measure(),f.x+(f.side||d.side<0?f.width-value:0),f.y);
  }else{
-  if(f.wide&&!fit)focusY=clamp(d.focusY-dy/180,0,1);
+  if(f.side&&d.state.chat)focusY=clamp(d.focusY-dy/180,0,1);
   setPosition(f,f.x+dx,f.y+dy);
   glow(.5+dx/f.width);
  }
@@ -271,10 +288,10 @@ function finishBox(cancel){
  const d=headingDrag||resizing;
  if(!d)return;
  if(cancel){
-  expanded=d.expanded;fit=d.fit;focusY=d.focusY;
-  if(d.frame.wide)landscapeSize=d.previous;else portraitSize=d.previous;
+  expanded=d.expanded;d.state.chat=d.chat;focusY=d.focusY;
+  d.state.widths[+d.frame.wide]=d.previous;
   offsets[+d.frame.wide]=d.offset;
- }else feedback(true);
+ }else{d.state.expanded=expanded;feedback(true);}
  headingDrag=resizing=null;stage.classList.remove('drag');glow(null);layout();
 }
 for(const [key,n] of [['title',0],['leftGrip',-1],['rightGrip',1]]){
@@ -387,7 +404,7 @@ for(const node of [launcher,rail]){
  node.oncontextmenu=e=>e.preventDefault();
 }
 launcher.onclick=e=>{if(!e.detail)tap();};
-get('reset').onclick=()=>{ids.length=recent.length=0;views.clear();nub=expanded=fit=false;offsets[0]=[0,0];offsets[1]=[0,0];topRatio=.60;portraitSize=landscapeSize=null;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
+get('reset').onclick=()=>{ids.length=recent.length=0;views.clear();presentations.clear();nub=expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];topRatio=.60;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
 let wasHorizontal=horizontal();
 window.onresize=()=>{
  // Visual viewport and browser chrome updates can fire during a held gesture.
@@ -398,7 +415,8 @@ window.onresize=()=>{
  target.classList.remove('armed');
  if(!rail.hidden)drawRail(page);else layout();
 };
-get('demo').onclick=()=>{fit=false;choose(1);};
+get('demo').onclick=()=>choose(1);
+get('demoWide').onclick=()=>choose(2);
 layout();
 const copy=get('copy'),input=get('url'),out=copy.querySelector('span');
 input.onclick=()=>input.select();

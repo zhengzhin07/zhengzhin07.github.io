@@ -6,6 +6,22 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync(__dirname + '/tweak.js','utf8');
 const noop = () => {};
+function bridge(methods){
+  const object={
+    respondsToSelector_:selector=>selector in methods,
+    call:selector=>methods[selector]()
+  };
+  for(const [name,fn] of Object.entries(methods))object[name.replaceAll(':','_')]=fn;
+  return object;
+}
+
+function fakeScene(clientDirection,settingsDirection,frame) {
+  return bridge({
+    clientSettings:()=>bridge({interfaceOrientation:()=>clientDirection}),
+    settings:()=>bridge({interfaceOrientation:()=>settingsDirection,frame:()=>frame})
+  });
+}
+
 function view(){
   const obj={gestures:[], children:[], respondsToSelector_:()=>false,
     isEqual_:()=>true,layer:()=>proxy,titleLabel:()=>proxy,
@@ -26,7 +42,7 @@ function view(){
     return ()=>view();
   }});return proxy;
 }
-function simulate(left=false, material=null){
+function simulate(left=false, material=null, declarations={}){
   const timers=[],prefs={left,clickSound:false,haptics:false};
   let onChange;
   const materialCalls=[];
@@ -45,6 +61,14 @@ function simulate(left=false, material=null){
     log:noop,hook:noop,onSwitch:noop,onPrefs:cb=>onChange=cb,every:noop,whenGone:noop,
     after:(delay,cb)=>timers.push({delay,cb}),
     cls(name){
+      if(name==='LSApplicationProxy')return bridge({
+        'applicationProxyForIdentifier:':bid=>bridge({bundleURL:()=>bid})
+      });
+      if(name==='NSBundle')return bridge({
+        'bundleWithURL:':bid=>bridge({
+          'objectForInfoDictionaryKey:':key=>key==='UISupportedInterfaceOrientations'?declarations[bid]:null
+        })
+      });
       if(name==='UIGlassEffect')return material?effect('glass'):null;
       if(name==='UIBlurEffect')return material?effect('blur'):null;
       if(name==='UIVisualEffectView')return material?view():null;
@@ -76,7 +100,12 @@ function simulate(left=false, material=null){
         return {sess,focusedBid,handleWin,nubMark,badge,bar,buttons,tabIds,dockWin,panelWin,
           panelDim,railWin,railBar,railRows,prevPage,nextPage,tabName};
       },
-      titleDrag,resizeCorner,
+      titleDrag,resizeCorner,supportedAppOrientations,hostedGeometry,configureHostedPhoneSettings,
+      changeScene(scene){
+        const sess=sessions.get(focusedBid);
+        sess.scene=scene;sess.leaseActive=true;
+        rebuildSessionLayers(sess,"test",false);
+      },
     };
   `),context);
   return {...context.api,materialCalls,changeWidth(n){prefs.chatWidth=n;onChange();},
@@ -85,28 +114,28 @@ function simulate(left=false, material=null){
 const gesture=(state,x,y,dx=0,dy=0)=>({state:()=>state,xy:[x,y],translationInView_:()=>[dx,dy]});
 for(const left of [false,true]){
   const side=left?'left':'right';
-  test(side+' • bottom edge stays visible, FIT contains the entire canvas, CHAT restores width',()=>{
+  test(side+' • portrait tab opens fitted and can opt into CHAT',()=>{
     const a=simulate(left);
     a.open('A');a.rotate(852,393);
     const {sess,buttons,bar,panelWin,dockWin}=a.state();
     const body=sess.bodyView,canvas=sess.container;
-    assert.equal(body.frame[2],320);
-    assert.equal(body.frame[3],365);
+    assert.equal(body.frame[2],168);
+    assert.equal(body.frame[3],364);
     assert.equal(bar.frame[2],36);
     assert.equal(bar.frame[3],244);
     assert.equal(body.frame[0],left?0:41);
-    assert.equal(panelWin.frame[2],361);
+    assert.equal(panelWin.frame[2],209);
     assert.equal(dockWin.hidden,false);
+    assert.equal(buttons.expand.title,'CHAT');
+    assert.ok(canvas.transform[0]*852<=364);
+    a.tap(buttons.expand);
+    assert.equal(buttons.expand.title,'FIT');
+    assert.equal(body.frame[2],320);
+    assert.equal(body.frame[3],365);
     assert.equal(canvas.transform[0],canvas.transform[3]);
     assert.equal(canvas.center[1]+canvas.transform[0]*852/2,365);
     a.titleDrag(gesture(1,200,70));a.titleDrag(gesture(3,200,265));
     assert.equal(canvas.center[1]-canvas.transform[0]*852/2,0);
-    a.tap(buttons.expand);
-    assert.equal(buttons.expand.title,'CHAT');
-    assert.ok(canvas.transform[0]*852<=365);
-    a.tap(buttons.expand);
-    assert.equal(buttons.expand.title,'FIT');
-    assert.equal(body.frame[2],320);
     a.resizeCorner(gesture(1,300,80),1);
     a.resizeCorner(gesture(3,left?334:266,80),1);
     assert.equal(body.frame[2],354);
@@ -174,4 +203,73 @@ test('reopening a tab during the collapse animation creates a new session',()=>{
   overlay.fire(.25);
   assert.equal(overlay.state().focusedBid,'A');
   assert.equal(overlay.state().panelWin.hidden,false);
+});
+
+const bothLandscapes=["UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"];
+test("an app that only declares landscape initializes its scene with landscape bounds",()=>{
+  const overlay=simulate(false,null,{game:bothLandscapes});
+  const support=overlay.supportedAppOrientations("game");
+  assert.deepEqual(Array.from(support),[4,3]);
+  const portraitFrame=[0,0,393,852];
+  const geometry=overlay.hostedGeometry({supportedOrientations:support},fakeScene(1,1,portraitFrame));
+  assert.equal(geometry.direction,4);
+  assert.deepEqual(Array.from(geometry.size),[852,393]);
+  const writes={};
+  const settings=bridge({
+    interfaceOrientation:()=>1,frame:()=>portraitFrame,
+    "setInterfaceOrientation:":direction=>{writes.orientation=direction;},
+    "setDeviceOrientation:":direction=>{writes.device=direction;},
+    "setFrame:":frame=>{writes.frame=Array.from(frame);}
+  });
+  overlay.configureHostedPhoneSettings(settings,geometry,true);
+  assert.deepEqual(writes,{orientation:4,device:4,frame:[0,0,852,393]});
+});
+
+test("an app that only declares portrait stays portrait inside a landscape game",()=>{
+  const overlay=simulate(false,null,{chat:["UIInterfaceOrientationPortrait"]});
+  overlay.rotate(852,393);
+  overlay.open("chat");
+  overlay.changeScene(fakeScene(3,3,[0,0,852,393]));
+  const {sess,buttons}=overlay.state();
+  assert.deepEqual(Array.from(sess.nativeSize),[393,852]);
+  const [,,w,h]=sess.bodyView.frame;
+  assert.ok(h>w);
+  assert.equal(buttons.expand.title,"CHAT");
+});
+
+test("a landscape-only game stays wide on both phone orientations and keeps the chat tab's preference",()=>{
+  const overlay=simulate(false,null,{game:bothLandscapes});
+  overlay.open("messages");
+  overlay.rotate(852,393);
+  overlay.tap(overlay.state().buttons.expand);
+  assert.equal(overlay.state().sess.bodyView.frame[2],320);
+  overlay.open("game");
+  for(const [vw,vh] of [[852,393],[393,852]]){
+    overlay.rotate(vw,vh);
+    const {sess,bar,buttons}=overlay.state();
+    const [,,w,h]=sess.bodyView.frame;
+    assert.ok(w>h);
+    assert.ok(Math.abs(h-w*393/852)<=1);
+    assert.equal(bar.frame[1],h);
+    assert.equal(buttons.expand.title,"⤢");
+  }
+  overlay.rotate(852,393);
+  overlay.closeTab();
+  assert.equal(overlay.state().focusedBid,"messages");
+  assert.equal(overlay.state().buttons.expand.title,"FIT");
+  assert.equal(overlay.state().sess.bodyView.frame[2],320);
+});
+
+test("a running app can change its own orientation while the home screen stays portrait",()=>{
+  const overlay=simulate(false,null,{reader:["UIInterfaceOrientationPortrait",...bothLandscapes]});
+  overlay.open("reader");
+  const sceneFrame=[0,0,393,852];
+  overlay.changeScene(fakeScene(1,1,sceneFrame));
+  let body=overlay.state().sess.bodyView;
+  assert.ok(body.frame[3]>body.frame[2]);
+  overlay.changeScene(fakeScene(3,1,sceneFrame));
+  body=overlay.state().sess.bodyView;
+  assert.ok(body.frame[2]>body.frame[3]);
+  overlay.changeScene(fakeScene(1,3,[0,0,852,393]));
+  assert.ok(body.frame[3]>body.frame[2]);
 });
