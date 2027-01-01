@@ -1,10 +1,10 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Cửa sổ nổi theo hướng riêng của từng app. App dọc mặc định hiện trọn, có CHAT để phóng vùng nhập khi xoay ngang.",
+  "description": "Liên Quân mở tab ngang khi màn hình chính đang dọc. Tùy chọn dùng khung ngang cho game khác theo Bundle ID.",
   "prefs": [
     {
       "kind": "note",
@@ -22,6 +22,12 @@
         "Ngang · tai thỏ phải",
         "Dọc ngược"
       ]
+    },
+    {
+      "kind": "text",
+      "key": "landscapeApps",
+      "title": "Game luôn mở tab ngang (Bundle ID cách nhau dấu phẩy)",
+      "default": ""
     },
     {
       "kind": "slider",

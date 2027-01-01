@@ -1,8 +1,14 @@
-# Mado 3.5.0 · Zhengzhin
+# Mado 3.5.1 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
 **Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Cửa sổ theo hướng riêng của app. Khi mở app dọc trên màn hình ngang, bấm **CHAT** để phóng vùng nhập hoặc **FIT** để xem trọn.
+
+## Thay đổi ở 3.5.1
+
+- Khi mở Liên Quân trong Mado, tab yêu cầu hướng ngang và kích thước ngang ngay cả khi game đang báo hướng dọc lúc nạp. Các mục có tên Liên Quân hoặc FC Mobile cũng được nhận diện khi tên gói thay đổi giữa khu vực.
+- Với game khác đang bị ép vào khung dọc, thêm Bundle ID vào **jinsb → Tweaks → Mado → Game luôn mở tab ngang**, rồi đóng và mở lại tab.
+- Điều chỉnh chỉ áp dụng cho scene do Mado đang hiển thị. Khi chuyển sang toàn màn hình, Mado trả lại thiết lập nhận hướng của game nếu phiên bản iOS có cung cấp.
 
 ## Thay đổi ở 3.5.0
 
@@ -29,7 +35,7 @@
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.5.0** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.5.1** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 

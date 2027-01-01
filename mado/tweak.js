@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.5.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.5.1 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
 // Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
@@ -755,6 +755,25 @@
       frame[2]>100 && frame[3]>100 ? frame : null;
   }
 
+  function wantsLandscapeGame(bid) {
+    const id=bid.toLowerCase();
+    const configured=String(pref("landscapeApps")||"").toLowerCase().split(/[\s,;]+/);
+    if(id==="com.garena.game.kgvn" || configured.includes(id))return true;
+    const name=appNameFor(bid).normalize("NFD").replace(/[\u0300-\u036f™®]/g,"").toLowerCase().trim();
+    return /^(?:garena )?lien quan(?: mobile)?$/.test(name) ||
+      /^(?:ea sports )?fc mobile(?: vn)?$/.test(name);
+  }
+
+  function deviceOrientationEvents(settings){
+    for(const getter of ["deviceOrientationEventsEnabled","areDeviceOrientationEventsEnabled","isDeviceOrientationEventsEnabled"]){
+      if(!has(settings,getter))continue;
+      const value=safe("device orientation events",()=>settings.call(getter));
+      if(value===true || value===1)return true;
+      if(value===false || value===0)return false;
+    }
+    return null;
+  }
+
   function hostedGeometry(sess,scene,settings=null) {
     const st=settings || (has(scene,"settings")?safe("hosted settings",()=>scene.settings()):null);
     const client=has(scene,"clientSettings")?safe("hosted client settings",()=>scene.clientSettings()):null;
@@ -763,35 +782,77 @@
     const frame=hostedFrame(st);
     const supported=sess.supportedOrientations;
     const frameDirection=frame && frame[2]>frame[3] ? (isWide(orientation)?orientation:3) : 0;
-    const accepts=direction=>direction && (!supported.length || supported.includes(direction));
-    // A running app reports its actual orientation through its client settings.
-    // A valid landscape frame is a useful fallback if the server only reports portrait.
-    const direction=[clientDirection,isWide(serverDirection)?serverDirection:0,frameDirection,
-      serverDirection,1,orientation,supported[0]].find(accepts) || 1;
+    const lockLandscape=!!sess.landscapeGame;
+    let direction;
+    if(lockLandscape){
+      // A game can report portrait while initializing or while it displays a
+      // login screen. Keep the game canvas horizontal for this floating tab.
+      const landscapeDirections=supported.filter(isWide);
+      direction=[sess.landscapeDirection,clientDirection,serverDirection,orientation,...landscapeDirections]
+        .find(value=>isWide(value) && (!landscapeDirections.length || landscapeDirections.includes(value)))
+        || 3;
+    }else{
+      const accepts=value=>value && (!supported.length || supported.includes(value));
+      direction=[clientDirection,isWide(serverDirection)?serverDirection:0,frameDirection,
+        serverDirection,1,orientation,supported[0]].find(accepts) || 1;
+    }
     const [w,h]=frame && frame[2]!==frame[3]?frame.slice(2,4):canonicalDisplaySize(st);
     const size=(w>h)===isWide(direction)?[w,h]:[h,w];
-    return {direction,size};
+    return {direction,size,lockLandscape};
   }
 
-  function configureHostedPhoneSettings(mut, geometry, initializing=false) {
-    if (!mut) return;
-    if (has(mut, "setForeground:")) mut.setForeground_(true);
-    if (has(mut, "setBackgrounded:")) mut.setBackgrounded_(false);
-    if (has(mut, "setDeviceOrientationEventsEnabled:")) mut.setDeviceOrientationEventsEnabled_(true);
+  function sceneNeedsLandscape(settings,geometry) {
+    if(!geometry.lockLandscape)return false;
+    const frame=hostedFrame(settings);
+    const direction=readDirection(settings);
+    return !frame || frame[2]<=frame[3] || direction!==geometry.direction;
+  }
 
-    const current=readDirection(mut);
-    const {direction,size}=geometry;
-    if((initializing || !current) && current!==direction && has(mut,"setInterfaceOrientation:")){
-      if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(direction);
-      mut.setInterfaceOrientation_(direction);
+  function setSceneForeground(settings){
+    if(has(settings,"setForeground:"))settings.setForeground_(true);
+    if(has(settings,"setBackgrounded:"))settings.setBackgrounded_(false);
+  }
+
+  function keepGameLandscape(sess,settings,geometry,bringForeground=false) {
+    const suppress=sess.originalRotationEvents!==null;
+    const orientationDrift=sceneNeedsLandscape(settings,geometry);
+    const eventsWereReenabled=suppress && deviceOrientationEvents(settings)===true;
+    if(!orientationDrift && !eventsWereReenabled){
+      sess.landscapeRetries=3;
+    }else if(sess.landscapeRetries>0 && Date.now()-sess.lastLandscapeCorrection>=400){
+      sess.landscapeRetries--;
+      sess.lastLandscapeCorrection=Date.now();
+      const changed=mutateSceneSettings(sess.scene,mut=>configureHostedPhoneSettings(mut,geometry,false,suppress));
+      if(changed){
+        sess.initialGeometryChanged=true;
+        return;
+      }
     }
+    if(bringForeground)mutateSceneSettings(sess.scene,setSceneForeground);
+  }
+
+  function configureHostedPhoneSettings(mut, geometry, initializing=false, suppressRotation=false) {
+    if(!mut)return;
+    setSceneForeground(mut);
+    const {direction,size,lockLandscape}=geometry;
+    if(has(mut,"setDeviceOrientationEventsEnabled:") && (!lockLandscape || suppressRotation)){
+      mut.setDeviceOrientationEventsEnabled_(!suppressRotation);
+    }
+    const current=readDirection(mut);
     const frame=hostedFrame(mut);
-    if(has(mut,"setFrame:") && (!frame || (initializing && (frame[2]>frame[3])!==isWide(direction)))){
+    const adjustOrientation=initializing || lockLandscape || !current;
+    if(adjustOrientation && (current!==direction || (lockLandscape && initializing))){
+      if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(direction);
+      if(has(mut,"setInterfaceOrientation:"))mut.setInterfaceOrientation_(direction);
+    }
+    if(has(mut,"setFrame:") && (!frame || ((initializing || lockLandscape) && (frame[2]>frame[3])!==isWide(direction)))){
       mut.setFrame_([frame?.[0]??0,frame?.[1]??0,...size]);
     }
     if (sysMajor >= 27) {
-      if (has(mut, "setInterfaceOrientationMapResolver:")) mut.setInterfaceOrientationMapResolver_(null);
-      if (has(mut, "setInterfaceOrientationMode:")) mut.setInterfaceOrientationMode_(2);
+      if(!lockLandscape){
+        if (has(mut, "setInterfaceOrientationMapResolver:")) mut.setInterfaceOrientationMapResolver_(null);
+        if (has(mut, "setInterfaceOrientationMode:")) mut.setInterfaceOrientationMode_(2);
+      }
       if (has(mut, "setPreferredKeyboardNamespaceIdentifier:")) mut.setPreferredKeyboardNamespaceIdentifier_(null);
       if (has(mut, "setSceneFrameInKeyboardReferenceSpace:")) mut.setSceneFrameInKeyboardReferenceSpace_([0, 0, 0, 0]);
     }
@@ -854,6 +915,7 @@
         if (dc) st.setDisplayConfiguration_(dc);
       }
       const geometry=hostedGeometry(sess,null,st);
+      if(geometry.lockLandscape)sess.landscapeDirection=geometry.direction;
       configureHostedPhoneSettings(st,geometry,true);
       params.setSettings_(st);
 
@@ -1153,6 +1215,8 @@
     const oldBid = sess.bid;
 
     const oldSnap = sess.origSettings;
+    const originalRotationEvents=sess.originalRotationEvents;
+    sess.originalRotationEvents=null;
 
     sess.leaseActive = false;
     sess.probeId++;
@@ -1185,12 +1249,18 @@
     if (oldScene && isSceneValid(oldScene)) {
       const isNowFront = oldBid && frontmostBundleID() === oldBid;
       mutateSceneSettings(oldScene, mut => {
+        if(sess.landscapeGame && originalRotationEvents!==null && has(mut,"setDeviceOrientationEventsEnabled:")){
+          mut.setDeviceOrientationEventsEnabled_(originalRotationEvents);
+        }
         if(sess.initialGeometryChanged && !forNativeTakeover && !isNowFront){
           const originalDirection=readDirection(oldSnap);
           const originalFrame=hostedFrame(oldSnap);
           if(originalDirection && (!sess.supportedOrientations.length || sess.supportedOrientations.includes(originalDirection))){
             if(has(mut,"setInterfaceOrientation:"))mut.setInterfaceOrientation_(originalDirection);
-            if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(originalDirection);
+            if(has(mut,"setDeviceOrientation:")){
+              const deviceDirection=readDirection(oldSnap,"deviceOrientation") || originalDirection;
+              mut.setDeviceOrientation_(deviceDirection);
+            }
             if(originalFrame && has(mut,"setFrame:"))mut.setFrame_(originalFrame);
           }
         }
@@ -1250,12 +1320,18 @@
     const myProbe = ++sess.probeId;
 
     const geometry=hostedGeometry(sess,scene);
+    if(geometry.lockLandscape)sess.landscapeDirection=geometry.direction;
+    sess.originalRotationEvents=geometry.lockLandscape?deviceOrientationEvents(sess.origSettings):null;
     const oldFrame=hostedFrame(sess.origSettings);
     const oldDirection=readDirection(sess.origSettings);
     const needsGeometry=oldDirection!==geometry.direction || !oldFrame ||
       (oldFrame[2]>oldFrame[3])!==isWide(geometry.direction);
-    const configured=mutateSceneSettings(scene, mut => configureHostedPhoneSettings(mut,geometry,true));
+    const configured=mutateSceneSettings(scene, mut => configureHostedPhoneSettings(
+      mut,geometry,true,sess.originalRotationEvents!==null
+    ));
     sess.initialGeometryChanged=configured && needsGeometry;
+    sess.landscapeRetries=3;
+    sess.lastLandscapeCorrection=Date.now();
     acquireSessionAssertion(sess);
     if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
 
@@ -1328,8 +1404,10 @@
             !sess.leaseActive || sess.probeId !== myProbe || !sess.scene || locked()) return;
         acquireSessionAssertion(sess);
         if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
-        const liveGeometry=hostedGeometry(sess,sess.scene);
-        mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,liveGeometry));
+        const settings=has(sess.scene,"settings")?safe("warmup settings",()=>sess.scene.settings()):null;
+        const liveGeometry=hostedGeometry(sess,sess.scene,settings);
+        if(liveGeometry.lockLandscape)keepGameLandscape(sess,settings,liveGeometry,true);
+        else mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,liveGeometry));
         const count = rebuildSessionLayers(sess, "warmup+" + delay + "s", false, liveGeometry);
         if (delay >= 1.2 && count === 0) {
           showSessionStatus(sess, appNameFor(bid) + " đang ngủ đông.\nChạm nút dưới để mở đánh thức nhanh.", true);
@@ -1968,7 +2046,8 @@
       layout={chat:false,expanded:false,widths:[null,null,null,null]};
       tabLayouts.set(bid,layout);
     }
-    const sess={bid,layout,supportedOrientations:supportedAppOrientations(bid),
+    const sess={bid,layout,supportedOrientations:supportedAppOrientations(bid),landscapeGame:wantsLandscapeGame(bid),
+      landscapeDirection:0,originalRotationEvents:null,landscapeRetries:3,lastLandscapeCorrection:0,
       sceneId:"",scene:null,leaseActive:false,origSettings:null,initialGeometryChanged:false,
       container:null,presCtx:null,fallbackHM:null,nativeSize:fixed.slice(),assertion:null,
       mountedSig:"",mountedCount:0,probeId:0,targets:[]};
@@ -2649,7 +2728,8 @@
         const st = has(sess.scene, "settings") ? safe("hbSt", () => sess.scene.settings()) : null;
         const isFG = st && has(st, "isForeground") ? !!safe("hbFG", () => st.isForeground(), true) : true;
         const geometry=hostedGeometry(sess,sess.scene,st);
-        if (!isFG) mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,geometry));
+        if(!windowsStashed && geometry.lockLandscape)keepGameLandscape(sess,st,geometry,!isFG);
+        if(!isFG && !geometry.lockLandscape)mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,geometry));
         const [w,h]=geometry.size;
         if (!windowsStashed && (w!==sess.nativeSize[0] || h!==sess.nativeSize[1])){
           safe("hosted orientation update",()=>rebuildSessionLayers(sess,"geometry",false,geometry));
@@ -2691,7 +2771,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.5.0 ready · iOS "+sysMajor);
+      log("Mado 3.5.1 ready · iOS "+sysMajor);
     }
   });
 })();

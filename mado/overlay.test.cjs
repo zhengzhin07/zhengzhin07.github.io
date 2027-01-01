@@ -42,8 +42,8 @@ function view(){
     return ()=>view();
   }});return proxy;
 }
-function simulate(left=false, material=null, declarations={}){
-  const timers=[],prefs={left,clickSound:false,haptics:false};
+function simulate(left=false, material=null, declarations={}, options={}){
+  const timers=[],prefs={left,clickSound:false,haptics:false,landscapeApps:options.landscapeApps};
   let onChange;
   const materialCalls=[];
   function effect(name){
@@ -61,6 +61,7 @@ function simulate(left=false, material=null, declarations={}){
     log:noop,hook:noop,onSwitch:noop,onPrefs:cb=>onChange=cb,every:noop,whenGone:noop,
     after:(delay,cb)=>timers.push({delay,cb}),
     cls(name){
+      if(options.classes && name in options.classes)return options.classes[name];
       if(name==='LSApplicationProxy')return bridge({
         'applicationProxyForIdentifier:':bid=>bridge({bundleURL:()=>bid})
       });
@@ -76,12 +77,12 @@ function simulate(left=false, material=null, declarations={}){
       if(['FBSceneLayerManager','SBKeyboardFocusCoordinator','SBHIconViewApplicationShortcutsContextMenuProvider'].includes(name))return null;
       return view();
     },
-    sc:view()
+    sc:view(),appNames:options.names??{}
   };
   vm.runInNewContext(source.replace('  loadState();',`
     leftSide=!!pref('left');
     updateScreenMetrics=()=>sc; locked=()=>false; frontmostBundleID=()=>'';
-    canList=()=>true;appNameFor=id=>id;appIconFor=()=>null;
+    canList=()=>true;appNameFor=id=>appNames[id]??id;appIconFor=()=>null;
     allInstalledBundleIDs=()=>Array.from({length:12},(_,i)=>'App'+i);
     recentBundleIDs=allFavorites=()=>[];
     pointOnScreen=g=>g.xy;
@@ -101,6 +102,11 @@ function simulate(left=false, material=null, declarations={}){
           panelDim,railWin,railBar,railRows,prevPage,nextPage,tabName};
       },
       titleDrag,resizeCorner,supportedAppOrientations,hostedGeometry,configureHostedPhoneSettings,
+      wantsLandscapeGame,keepGameLandscape,releaseSessionLease,
+      bootGame(sess){
+        pidForBundleId=()=>101;
+        return createCanonicalSceneIfPossible(sess);
+      },
       changeScene(scene){
         const sess=sessions.get(focusedBid);
         sess.scene=scene;sess.leaseActive=true;
@@ -272,4 +278,89 @@ test("a running app can change its own orientation while the home screen stays p
   assert.ok(body.frame[2]>body.frame[3]);
   overlay.changeScene(fakeScene(1,3,[0,0,852,393]));
   assert.ok(body.frame[3]>body.frame[2]);
+});
+
+const lienQuan="com.garena.game.kgvn";
+const portraitOnly=["UIInterfaceOrientationPortrait"];
+
+test("Liên Quân requests a landscape canvas when its live scene claims portrait",()=>{
+  const overlay=simulate(false,null,{[lienQuan]:portraitOnly});
+  overlay.open(lienQuan);
+  overlay.changeScene(fakeScene(1,1,[0,0,393,852]));
+  const {sess,bar}=overlay.state();
+  assert.equal(sess.landscapeGame,true);
+  assert.deepEqual(Array.from(sess.nativeSize),[852,393]);
+  assert.ok(sess.bodyView.frame[2]>sess.bodyView.frame[3]);
+  assert.equal(bar.frame[1],sess.bodyView.frame[3]);
+});
+
+test("a cold game launch delivers matching landscape settings to the scene and app client",()=>{
+  const writes={};
+  const nativeSettings=bridge({
+    interfaceOrientation:()=>1,frame:()=>[0,0,393,852],
+    "setFrame:":frame=>writes.frame=Array.from(frame),
+    "setInterfaceOrientation:":direction=>writes.server=direction,
+    "setDeviceOrientation:":direction=>writes.device=direction
+  });
+  const clientSettings=bridge({"setInterfaceOrientation:":direction=>writes.client=direction});
+  const params=bridge({"setSettings:":noop,"setClientSettings:":noop});
+  const created={};
+  const overlay=simulate(false,null,{[lienQuan]:portraitOnly},{
+    classes:{
+      FBSMutableSceneDefinition:{definition:()=>view()},
+      FBSSceneIdentity:{identityForIdentifier_:()=>({})},
+      FBSSceneClientIdentity:{identityForBundleID_:()=>({})},
+      UIApplicationSceneSpecification:{specification:()=>({})},
+      FBSMutableSceneParameters:{parametersForSpecification_:()=>params},
+      UIMutableApplicationSceneSettings:{alloc:()=>({init:()=>nativeSettings})},
+      UIMutableApplicationSceneClientSettings:{alloc:()=>({init:()=>clientSettings})},
+      FBSceneManager:{sharedInstance:()=>bridge({"createSceneWithDefinition:initialParameters:":()=>created})}
+    }
+  });
+  overlay.open(lienQuan);
+  assert.equal(overlay.bootGame(overlay.state().sess),created);
+  assert.deepEqual(writes,{frame:[0,0,852,393],server:3,device:3,client:3});
+});
+
+test("only explicitly selected IDs and known localized game names receive the override",()=>{
+  const overlay=simulate(false,null,{},{
+    names:{"other.garena":"Garena Liên Quân Mobile","other.ea":"EA SPORTS FC™ Mobile","chat.app":"Tin nhắn"},
+    landscapeApps:" test.custom.GAME, another.game "
+  });
+  assert.equal(overlay.wantsLandscapeGame("other.garena"),true);
+  assert.equal(overlay.wantsLandscapeGame("other.ea"),true);
+  assert.equal(overlay.wantsLandscapeGame("test.custom.game"),true);
+  assert.equal(overlay.wantsLandscapeGame("another.game"),true);
+  assert.equal(overlay.wantsLandscapeGame("chat.app"),false);
+});
+
+test("while a game is floating, portrait corrections are bounded and rotation events restore on handoff",()=>{
+  const overlay=simulate();
+  const requested=[];
+  const frame=[0,0,393,852];
+  const settings=bridge({
+    interfaceOrientation:()=>1,frame:()=>frame,deviceOrientationEventsEnabled:()=>true,
+    mutableCopy:()=>bridge({
+      interfaceOrientation:()=>1,frame:()=>frame,
+      "setInterfaceOrientation:":direction=>requested.push(["interface",direction]),
+      "setDeviceOrientationEventsEnabled:":enabled=>requested.push(["events",enabled]),
+      "setFrame:":value=>requested.push(["frame",...value])
+    })
+  });
+  const scene=bridge({settings:()=>settings,"updateSettings:withTransitionContext:":noop});
+  overlay.open(lienQuan);
+  const {sess}=overlay.state();
+  sess.scene=scene;
+  sess.origSettings=settings;
+  sess.originalRotationEvents=true;
+  const geometry=overlay.hostedGeometry(sess,scene,settings);
+  for(let i=0;i<5;i++){
+    sess.lastLandscapeCorrection=0;
+    overlay.keepGameLandscape(sess,settings,geometry);
+  }
+  assert.equal(requested.filter(([action])=>action==="interface").length,3);
+  assert.deepEqual(requested.slice(0,3),[["events",false],["interface",3],["frame",0,0,852,393]]);
+  const beforeHandoff=requested.length;
+  overlay.releaseSessionLease(sess,true);
+  assert.deepEqual(requested.slice(beforeHandoff),[["events",true]]);
 });
