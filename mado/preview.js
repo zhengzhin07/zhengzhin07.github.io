@@ -91,7 +91,8 @@ function scheduleNub(){
   if(!drag&&rail.hidden&&current===null){nub=true;layout();}
  },5000);
 }
-function capacity(){return clamp(Math.floor((stage.clientHeight-126)/44),1,6);}
+const rowHeight=34, railHitWidth=48, chatBarWidth=41;
+function capacity(){return clamp(Math.floor((stage.clientHeight-109)/rowHeight),1,6);}
 function layout(){
  const y=Math.round(stage.clientHeight*topRatio),showing=current!==null,picking=!rail.hidden;
  const W=stage.clientWidth,H=stage.clientHeight;
@@ -102,7 +103,7 @@ function layout(){
  panel.classList.toggle('large',!wide&&expanded&&!full);
  panel.classList.toggle('wide',wide&&!full);
  panel.classList.toggle('fit',wide&&fit&&!full);
- panel.style.setProperty('--zoom',(width-51)/320);
+ panel.style.setProperty('--zoom',(width-chatBarWidth)/320);
  get('expand').textContent=wide?(fit?'CHAT':'FIT'):(expanded?'⤡':'⤢');
  get('expand').setAttribute('aria-label',wide?(fit?'Trở về chat':'Xem trọn app'):'Phóng to hoặc thu nhỏ');
  panel.style.width=width+'px';panel.style.height=height+'px';
@@ -121,12 +122,14 @@ function layout(){
  get('guide').textContent=ids.length?'Mở lại tab':'Giữ rồi rê';
  previous.hidden=next.hidden=counter.hidden=!picking||choices.length<=capacity();
  if(picking){
-  const top=clamp(Math.round(adding?(H-rail.offsetHeight)/2:y-22),70,H-rail.offsetHeight-56);
+  const paged=choices.length>capacity();
+  rail.classList.toggle('paged',paged);
+  const top=clamp(Math.round(adding?(H-rail.offsetHeight)/2:y-rowHeight/2),
+    paged?64:17,H-rail.offsetHeight-(paged?45:17));
   rail.style.top=top+'px';
-  previous.style.top=(top-41)+'px';next.style.top=(top+rail.offsetHeight+2)+'px';
-  counter.style.top=(top-62)+'px';
-  counter.textContent=String(page+1).padStart(2,'0')+' / '+String(Math.ceil(choices.length/capacity())).padStart(2,'0');
-  rail.style.setProperty('--length',Math.min(158,(W-100)/2-10)+'px');
+  previous.style.top=(top-34)+'px';next.style.top=(top+rail.offsetHeight)+'px';
+  counter.style.top=(top-50)+'px';
+  counter.textContent=(page+1)+'/'+Math.ceil(choices.length/capacity());
  }
  if(current===1&&!full){
   content.scrollTop=wide&&!fit?focusY*(content.scrollHeight-content.clientHeight):0;
@@ -194,7 +197,6 @@ function drawRail(p){
  page=(p+count)%count;rail.hidden=false;rail.replaceChildren();
  for(const i of choices.slice(page*n,page*n+n)){
   const b=button(rail,samples[i][0],()=>choose(i),icon(i));b.dataset.id=i;
-  const name=document.createElement('span');name.textContent=samples[i][0];b.append(name);
  }
  layout();
 }
@@ -225,11 +227,11 @@ function glow(x){
 }
 function measure(){
  const W=stage.clientWidth,H=stage.clientHeight,wide=horizontal();
- const maxW=wide?Math.min(W-72,Math.max(320,(H-28)*1.12)+51):Math.min(W-70,400);
+ const maxW=wide?Math.min(W-72,Math.max(320,(H-28)*1.12)+chatBarWidth):Math.min(W-70,400);
  const minW=Math.min(maxW,wide?275:174);
  const desired=wide?landscapeSize:portraitSize;
- const width=full?W:wide&&fit?(H-28)/2.16+51:!wide&&expanded?W-24:clamp(desired??(wide?371:W*.74),minW,maxW);
- const height=full?H:wide?H-28:expanded?H-20:clamp(Math.round(width*1.43)+48,195,H-32);
+ const width=full?W:wide&&fit?(H-28)/2.16+chatBarWidth:!wide&&expanded?W-24:clamp(desired??(wide?320+chatBarWidth:W*.74),minW,maxW);
+ const height=full?H:wide?H-28:expanded?H-20:clamp(Math.round(width*1.43)+42,195,H-32);
  const [dx,dy]=offsets[+wide];
  const x0=wide?W-width-62:(W-width-50)/2,y0=wide?8:(H-height)/2;
  const x=full?0:!wide&&expanded?12:clamp(x0+dx,8,W-width-58);
@@ -297,14 +299,13 @@ function aim(x,y){
  const row=Math.floor((y-r.top)*rail.children.length/r.height);
  if(Math.abs(x-drag.x)>=9||Math.abs(y-drag.y)>=9)drag.moved=true;
  const inward=(x-(drag.anchor??drag.x))*(rail.classList.contains('left')?1:-1);
- if(inward<0||(drag.dragged&&inward<10)||(distance<=90&&Math.abs(x-drag.lastX)<2&&Math.abs(y-drag.lastY)>4)){drag.dragged=null;drag.anchor=x;}
+ if(inward<0||(drag.dragged&&inward<10)||(distance<=railHitWidth&&Math.abs(x-drag.lastX)<2&&Math.abs(y-drag.lastY)>4)){drag.dragged=null;drag.anchor=x;}
  else if(inward>18&&!drag.dragged)drag.dragged=drag.selected;
  drag.lastX=x;drag.lastY=y;
- rail.style.setProperty('--lens',clamp((rail.classList.contains('left')?distance:90-distance)/84,0,1)*100+'%');
- const over=drag.selected && x>=box.left && x<=box.right && y>=box.top && y<=box.bottom && (drag.moved||drag.hold);
+ const over=drag.selected && Math.hypot(x-box.left-box.width/2,y-box.top-box.height/2)<=box.width/2 && (drag.moved||drag.hold);
  if(over){drag.moved=true;if(drag.dragged)drag.selected=drag.dragged;}
- else if(distance>=-5&&distance<=100&&rail.children[row])drag.selected=rail.children[row];
- const ready=over||(distance>=-5&&distance<=100&&rail.children[row]);
+ else if(distance>=-5&&distance<=railHitWidth+8&&rail.children[row])drag.selected=rail.children[row];
+ const ready=over||(distance>=-5&&distance<=railHitWidth+8&&rail.children[row]);
  target.classList.toggle('armed',!!over);
  if(ready&&drag.selected&&!drag.selected.classList.contains('active'))feedback();
  for(const b of rail.children)b.classList.toggle('active',!!ready&&b===drag.selected);

@@ -1,10 +1,10 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.4.0",
+  "version": "3.4.1",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Chat ngang rộng 320 pt, chuyển nhanh FIT / CHAT, chạm ngoài để thu gọn và vuốt thẻ sát mép. Dải chọn app kiểu gaming với Liquid Glass.",
+  "description": "Liquid Glass gọn hơn. Dải chọn app rộng 42 pt, thanh ngang 36 pt, chat ngang mặc định 320 pt và chạm ngoài để thu gọn.",
   "prefs": [
     {
       "kind": "note",

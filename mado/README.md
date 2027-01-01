@@ -1,18 +1,23 @@
-# Mado 3.4.0 · Zhengzhin
+# Mado 3.4.1 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
 **Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Khi xoay ngang, bấm **FIT** để xem toàn bộ app hoặc **CHAT** để ưu tiên ô nhập và bàn phím.
 
+## Thay đổi ở 3.4.1
+
+- Dải chọn Liquid Glass rộng 42 pt với nền trung tính, icon 22 pt và điểm sáng khi rê. Thanh điều khiển khi xoay ngang rộng 36 pt, đặt giữa cạnh cửa sổ chat.
+- Bỏ lớp gradient Core Animation từng dùng cho viền gaming. Mado dùng vật liệu kính hệ thống nếu được hỗ trợ, chuyển sang blur hoặc nền tĩnh khi cần.
+- Bỏ qua các cập nhật lớp giao diện đã lên lịch nếu tab cũ bị đóng, bị thu gọn hoặc đổi phiên.
+
 ## Thay đổi ở 3.4.0
 
 - Chế độ chat ngang mở app dọc với chiều rộng mặc định 320 pt và chuyển thanh điều khiển sang bên hông. Trong cài đặt Mado có thể chọn 240–420 pt, giới hạn thực tế tùy kích thước màn hình.
 - Khi cửa sổ đang mở, Mado ẩn tay nắm. Khi thu gọn, vuốt tay nắm ra mép để giấu thành vạch sáng kể cả khi còn nhiều tab. Chạm vạch sáng để mở lại.
-- Dải chọn app dùng nền kính tối, icon 28 pt, vùng chọn cao 44 pt, viền xanh ngọc và tên app đang chọn. Hai mũi tên kép chuyển trang.
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.4.0** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.4.1** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 

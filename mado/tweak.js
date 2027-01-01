@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.4.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.4.1 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
 // Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
@@ -1204,7 +1204,8 @@
 
     for (const delay of [0.10, 0.28, 0.65, 1.25]) {
       after(delay, () => {
-        if (sessions.get(bid)!==sess || !sess.leaseActive || sess.probeId !== myProbe || !sess.scene) return;
+        if (!enabled || covered || windowsStashed || sessions.get(bid)!==sess ||
+            !sess.leaseActive || sess.probeId !== myProbe || !sess.scene || locked()) return;
         acquireSessionAssertion(sess);
         if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
         mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut, dispW, dispH));
@@ -1242,7 +1243,8 @@
     const stepProbe = () => {
       const wait = idx < schedule.length ? schedule[idx] : 1.0;
       after(wait, () => {
-        if (sessions.get(bid)!==sess || sess.probeId!==myProbe || covered || locked()) return;
+        if (!enabled || windowsStashed || covered ||
+            sessions.get(bid)!==sess || sess.probeId!==myProbe || locked()) return;
         if (frontmostBundleID() === bid) {
           showSessionStatus(sess, appNameFor(bid) + " đang mở toàn màn hình.", true);
           return;
@@ -1269,7 +1271,7 @@
   let railWin=null, railRoot=null, railOpen=false, railIds=[];
   const railTargets=[];
   let pan=null;
-  const slotWidth=50;
+  const slotWidth=44;
   function animate(yes,fn,seconds=.23) {
     if(!yes) return fn();
     const V=cls("UIView");
@@ -1281,7 +1283,7 @@
   // A tab keeps its place while iOS manages its background state. Only the
   // selected tab owns the presentation and keyboard at any given time.
   const tabIds=[], history=[], dockTargets=[];
-  const barHeight=48, dockSlot=44;
+  const barHeight=42, dockSlot=38, dockWidth=42;
   let dockWin=null,dockScroll=null,buttons=null,bar=null,tabName=null,tabImage=null;
   let fitLandscape=false,expanded=false, badge=null, dockButtons=[], dragTitle=null;
   let lastTick=-1000, player=null, selector=null, impact=null;
@@ -1363,73 +1365,59 @@
     if(next)openFloatingWindow(next);
     else closeFloatingWindow(bid,false);
   }
-  // Native interactive glass where available. A material blur and an edge
-  // highlight also work with earlier UIKit versions exposed by jinsb.
+  // One UIKit material per surface. All highlights use ordinary UIViews.
   let handleGlass=null,barGlass=null,dockGlass=null,dockRoot=null;
   const tint=(r,g,b,a)=>cls("UIColor").colorWithRed_green_blue_alpha_(r,g,b,a);
-  const neon=()=>tint(.32,1,.91,1);
-  function outline(view,col,width=.75){
-    const layer=view.layer();
-    if(has(layer,"setBorderWidth:") && has(layer,"setBorderColor:")){
-      layer.setBorderWidth_(width);
-      layer.setBorderColor_(col.CGColor());
-    }
-  }
   function glass(host,radius,strength){
-    const native=safe("glass class",()=>cls("UIGlassEffect")),blur=cls("UIBlurEffect"),fx=cls("UIVisualEffectView");
-    let effect=null;
-    if(native && has(native,"effectWithStyle:")){
-      effect=safe("glass",()=>native.effectWithStyle_(0));
-      if(has(effect,"setInteractive:"))safe("interactive",()=>effect.setInteractive_(true));
-    }
-    host.setBackgroundColor_(color("clearColor"));host.setClipsToBounds_(true);
+    const fx=cls("UIVisualEffectView");
+    const native=sysMajor>=26 ? cls("UIGlassEffect") : null;
+    const blur=cls("UIBlurEffect");
+    const makeBackdrop=(effectClass,style)=>{
+      if(!fx || !has(effectClass,"effectWithStyle:"))return null;
+      return safe("Mado glass material",()=>{
+        const effect=effectClass.effectWithStyle_(style);
+        return effect ? fx.alloc().initWithEffect_(effect) : null;
+      });
+    };
+    const nativeBackdrop=makeBackdrop(native,0);
+    const backdrop=nativeBackdrop || makeBackdrop(blur,16);
+    host.setBackgroundColor_(color("clearColor"));
+    host.setClipsToBounds_(true);
     host.layer().setCornerRadius_(radius);
-    let backdrop=effect && fx?safe("backdrop",()=>fx.alloc().initWithEffect_(effect)):null;
-    const liquid=!!backdrop;
-    if(!backdrop && fx && has(blur,"effectWithStyle:")){
-      backdrop=safe("material",()=>fx.alloc().initWithEffect_(blur.effectWithStyle_(16)));
+    if(backdrop){
+      backdrop.setUserInteractionEnabled_(false);
+      host.addSubview_(backdrop);
     }
-    if(backdrop){backdrop.setUserInteractionEnabled_(false);host.addSubview_(backdrop);}
-    // One continuous material per surface. Reflect light on opposing edges.
-    const wash=decoration(host,[0,0,0,0],tint(.022,.058,.132,backdrop?strength:.88));
-    let gradient=null;
-    const G=safe("gradient class",()=>cls("CAGradientLayer"));
-    if(has(G,"layer"))gradient=safe("glass sheen",()=>{
-      const l=G.layer();
-      if(!has(l,"setColors:")||!has(l,"setFrame:"))return null;
-      l.setColors_([tint(.52,.97,1,.22).CGColor(),tint(.25,.48,.69,.02).CGColor(),
-        tint(.25,.25,.67,.05).CGColor(),tint(.6,.49,1,.21).CGColor()]);
-      l.setStartPoint_([0,0]);l.setEndPoint_([1,1]);
-      wash.layer().addSublayer_(l);
-      return l;
-    });
-    const shine=decoration(host,[0,0,0,0],tint(.9,1,1,.81),1);
-    const rim=decoration(host,[0,0,0,0],tint(.63,.64,1,.65),1);
-    const glow=decoration(host,[0,0,0,0],tint(.34,1,.96,.10),23);
-    glow.setAlpha_(0);
-    outline(host,tint(.72,.92,1,.46));
-    return {host,backdrop,wash,gradient,shine,rim,glow,liquid,x:null,w:0,h:0};
+    const opacity=nativeBackdrop ? strength*.70 : backdrop ? strength : .84;
+    const wash=decoration(host,[0,0,0,0],tint(.115,.135,.18,opacity),radius);
+    const sheen=decoration(host,[0,0,0,0],tint(1,1,1,.23),1);
+    const edge=decoration(host,[0,0,0,0],tint(.90,.93,1,.15),1);
+    return {host,backdrop,wash,sheen,edge,opacity,w:0,h:0,position:null};
   }
   function glassSize(g,w,h){
     if(!g || (g.w===w && g.h===h))return;
     g.w=w;g.h=h;
-    if(g.backdrop)g.backdrop.setFrame_([0,0,w,h]);
-    g.wash.setFrame_([0,0,w,h]);
-    if(g.gradient)g.gradient.setFrame_([0,0,w,h]);
-    setGlow(g,g.x);
+    const frame=[0,0,w,h];
+    if(g.backdrop)g.backdrop.setFrame_(frame);
+    g.wash.setFrame_(frame);
+    updateReflection(g);
   }
-  function setGlow(g,x){
-    if(!g)return;
-    g.x=x;
-    const t=x===null ? .36:clamp(x,0,1);
-    const w=g.w,h=g.h,vertical=h>w;
-    const span=vertical?h:w,length=Math.min(span*.44,68),mid=clamp(t*span,length/2+6,span-length/2-6);
-    const stripe=x===null?1:1.5;
-    g.shine.setFrame_(vertical?[1,mid-length/2,stripe,length]:[mid-length/2,1,length,stripe]);
-    g.rim.setFrame_(vertical?[w-2,h-mid-length*.29,1,length*.58]:[w-mid-length*.29,h-2,length*.58,1]);
-    g.glow.setFrame_(vertical?[w/2-23,t*h-23,46,46]:[t*w-23,h/2-23,46,46]);
-    g.glow.setAlpha_(x===null?0:1);
-    g.shine.setAlpha_(x===null ? .7:1);
+  function updateReflection(g){
+    const {w,h,position}=g;
+    if(w<8 || h<8)return;
+    const vertical=h>w;
+    const length=Math.min((vertical?h:w)*.44,30);
+    const start=4+(vertical?h:w)*.18;
+    const travel=(vertical?h:w)-length-8;
+    const at=position===null?start:4+clamp(position,0,1)*travel;
+    g.sheen.setFrame_(vertical?[1,at,1,length]:[at,1,length,1]);
+    g.edge.setFrame_(vertical?[w-2,h-length-5,1,length*.65]:[w-length-5,h-2,length*.65,1]);
+    g.sheen.setAlpha_(position===null ? .75 : 1);
+  }
+  function setGlow(g,position){
+    if(!g || g.position===position)return;
+    g.position=position;
+    updateReflection(g);
   }
   let resizeDrag=null, gripLeft=null, gripRight=null;
   const sizeByMode=[null,null], offsets=[[0,0],[0,0]];
@@ -1437,7 +1425,7 @@
   const lastWidths=widthKeys.map(key=>pref(key));
   const modeIndex=()=>wide()?1:0;
   const maximized=()=>!wide() && expanded;
-  const sideBar=46,barGap=5;
+  const sideBar=36,barGap=5;
   const railY=()=>wide()?46:76;
   function layoutRange(sess,large){
     const [W,H]=screen;
@@ -1463,9 +1451,9 @@
     const marginRight=edgeR+(leftSide?12:side);
     const cap=H-insetT-insetB;
     const maxW=Math.max(1,W-marginLeft-marginRight);
-    const maxContent=Math.min(maxW,(cap-48)/ratio);
+    const maxContent=Math.min(maxW,(cap-barHeight)/ratio);
     const compact=maxContent<205;
-    const footer=compact?72:48;
+    const footer=compact?64:barHeight;
     const max=Math.max(1,Math.min(maxW,(cap-footer)/ratio));
     const min=Math.min(max*.86,compact?Math.max(80,max*.63):Math.min(190,max*.69));
     const initial=Math.min(max,avail*roundedSetting("tabWidth",74,56,86)/100);
@@ -1542,7 +1530,7 @@
     v.setBackgroundColor_(color("clearColor"));
     if(has(v,"setAccessibilityLabel:"))v.setAccessibilityLabel_(side<0?"Kéo góc trái để đổi cỡ":"Kéo góc phải để đổi cỡ");
     for(let j=0;j<2;j++){
-      const mark=decoration(v,[side>0?5+j*5:6+j*2,22+j*5,16-5*j,2.5],tint(.66,1,.91,.96),1.25);
+      const mark=decoration(v,[side>0?5+j*5:6+j*2,22+j*5,16-5*j,2.5],tint(.90,.94,1,.77),1.25);
       mark.setTransform_([.707,-side*.707,side*.707,.707,0,0]);
     }
     const drag=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g=>resizeCorner(g,side),dockTargets),TARGET_SEL);
@@ -1551,7 +1539,7 @@
   }
   function makeToolbar(){
     bar=cls("UIView").alloc().initWithFrame_([0,0,1,barHeight]);
-    barGlass=glass(bar,16,.64);
+    barGlass=glass(bar,14,.45);
     panelRoot.addSubview_(bar);
     function control(name,sign,action) {
       const b=actionButton(bar,name,()=>{
@@ -1576,7 +1564,7 @@
       close:control("Đóng tab","×",closeTab)
     };
     buttons.close.setTitleColor_forState_(tint(1,.67,.71,1),0);
-    buttons.expand.setTitleColor_forState_(tint(.56,.98,.90,1),0);
+    buttons.expand.setTitleColor_forState_(tint(.89,.93,1,1),0);
     gripLeft=makeGrip(-1);gripRight=makeGrip(1);
     tabName=cls("UILabel").alloc().initWithFrame_([0,0,1,barHeight]);
     tabName.setText_(appNameFor(focusedBid));tabName.setTextAlignment_(1);
@@ -1599,12 +1587,12 @@
     if(!bar)return;
     const {w,footer,bodyH,compact}=f;
     if(f.vertical){
-      const a=sideBar,grip=34,slot=Math.min(44,Math.floor((bodyH-2*grip-48)/4));
-      bar.setFrame_([leftSide?w-a:0,0,a,bodyH]);
-      glassSize(barGlass,a,bodyH);
-      gripLeft.setFrame_([9,0,28,grip]);
-      gripRight.setFrame_([9,bodyH-grip,28,grip]);
-      const mid=bodyH-2*grip-4*slot;
+      const a=sideBar,grip=30,slot=36,mid=40;
+      const height=2*grip+4*slot+mid;
+      bar.setFrame_([leftSide?w-a:0,Math.floor((bodyH-height)/2),a,height]);
+      glassSize(barGlass,a,height);
+      gripLeft.setFrame_([4,0,28,grip]);
+      gripRight.setFrame_([4,height-grip,28,grip]);
       tabName.setFrame_([0,grip,a,mid]);
       tabName.setText_("⠿");
       tabImage.setHidden_(true);
@@ -1624,7 +1612,7 @@
     bar.setFrame_([0,bodyH,w,footer]);
     glassSize(barGlass,w,footer);
     const a=compact?Math.floor((w-40)/4):clamp(Math.floor((w-100)/4),27,38);
-    const y=compact?34:4,H=compact?36:40;
+    const y=compact?30:3,H=compact?32:36;
     buttons.star.setFrame_([compact?20:28,y,a,H]);
     [buttons.minimize,buttons.expand,buttons.close].forEach((b,i)=>{
       b.setFrame_([w-(compact?20:28)-(3-i)*a,y,a,H]);
@@ -1633,8 +1621,8 @@
     const x=compact?30:28+a,mid=compact?w-60:w-56-4*a;
     const showIcon=mid>=82;
     tabImage.setHidden_(!showIcon);
-    tabImage.setFrame_([x,compact?8:15,18,18]);
-    tabName.setFrame_([x+(showIcon?21:0),0,Math.max(1,mid-(showIcon?21:0)),compact?35:footer]);
+    tabImage.setFrame_([x,compact?6:12,18,18]);
+    tabName.setFrame_([x+(showIcon?21:0),0,Math.max(1,mid-(showIcon?21:0)),compact?30:footer]);
     const grip=compact?20:29;
     gripLeft.setFrame_([0,1,grip,footer-2]);
     gripRight.setFrame_([w-grip,1,grip,footer-2]);
@@ -1654,14 +1642,14 @@
     if(!dockWin)return;
     const [W,H]=screen;
     const slots=Math.min(Math.max(1,Math.floor((H-(wide()?92:148))/dockSlot)),tabIds.length);
-    const h=slots*dockSlot,outer=h+50;
-    box(dockWin,[leftSide?edgeL+4:W-edgeR-52,Math.round((H-outer)/2),48,outer]);
-    dockRoot.setFrame_([0,0,48,outer]);
-    glassSize(dockGlass,48,outer);
-    dockScroll.setFrame_([2,4,44,h]);
-    dockScroll.setContentSize_([44,tabIds.length*dockSlot]);
+    const h=slots*dockSlot,outer=h+43;
+    box(dockWin,[leftSide?edgeL+4:W-edgeR-4-dockWidth,Math.round((H-outer)/2),dockWidth,outer]);
+    dockRoot.setFrame_([0,0,dockWidth,outer]);
+    glassSize(dockGlass,dockWidth,outer);
+    dockScroll.setFrame_([2,3,dockWidth-4,h]);
+    dockScroll.setContentSize_([dockWidth-4,tabIds.length*dockSlot]);
     dockScroll.setContentOffset_animated_([0,clamp(tabIds.indexOf(focusedBid)*dockSlot-(h-dockSlot)/2,0,tabIds.length*dockSlot-h)],false);
-    if(buttons)buttons.add.setFrame_([5,h+6,38,38]);
+    if(buttons)buttons.add.setFrame_([4,h+5,dockWidth-8,34]);
     dockWin.setHidden_(!enabled||covered||!focusedBid||windowsStashed||maximized()||railOpen);
   }
   function makeDock(){
@@ -1672,10 +1660,10 @@
       dockWin.setBackgroundColor_(color("clearColor"));
       const vc=cls("UIViewController").alloc().init();
       dockWin.setRootViewController_(vc);
-      dockScroll=cls("UIScrollView").alloc().initWithFrame_([0,0,44,44]);
+      dockScroll=cls("UIScrollView").alloc().initWithFrame_([0,0,dockWidth-4,dockSlot]);
       dockScroll.setClipsToBounds_(true);
       dockRoot=vc.view();
-      dockGlass=glass(dockRoot,17,.64);
+      dockGlass=glass(dockRoot,16,.46);
       dockRoot.addSubview_(dockScroll);
       whenGone(dockWin,"setHidden:",1);
     }else if(!sc.isEqual_(dockWin.windowScene()))dockWin.setWindowScene_(sc);
@@ -1687,8 +1675,8 @@
     },dockTargets);
     buttons.add.setTitle_forState_("+",0);
     buttons.add.titleLabel().setFont_(cls("UIFont").systemFontOfSize_(25));
-    buttons.add.setTitleColor_forState_(tint(.03,.19,.21,1),0);
-    buttons.add.setBackgroundColor_(neon());
+    buttons.add.setTitleColor_forState_(color("whiteColor"),0);
+    buttons.add.setBackgroundColor_(tint(1,1,1,.14));
     buttons.add.layer().setCornerRadius_(12);
     tabIds.forEach((bid,i)=>{
       const active=bid===focusedBid;
@@ -1697,19 +1685,15 @@
         if(!enabled||covered||locked()||!tabIds.includes(bid)||windowsStashed||active)return;
         openFloatingWindow(bid);
       },dockTargets);
-      b.setFrame_([0,i*dockSlot,44,dockSlot]);
+      b.setFrame_([0,i*dockSlot,dockWidth-4,dockSlot]);
       b.layer().setCornerRadius_(13);
-      b.setBackgroundColor_(active?tint(.52,1,.93,.3):color("clearColor"));
+      b.setBackgroundColor_(active?tint(1,1,1,.19):color("clearColor"));
       const img=appIconFor(bid);
       if(img){
-        const v=cls("UIImageView").alloc().initWithFrame_([7,7,30,30]);
+        const v=cls("UIImageView").alloc().initWithFrame_([6,6,26,26]);
         v.setUserInteractionEnabled_(false);v.setClipsToBounds_(true);
         v.layer().setCornerRadius_(7);v.setImage_(img);b.addSubview_(v);
       }else b.setTitle_forState_((Array.from(name)[0]||"☆").toUpperCase(),0);
-      if(active){
-        outline(b,tint(.44,1,.95,.72));
-        decoration(b,[leftSide?40:1,13,3,18],neon(),1.5);
-      }
       dockButtons.push(b);
     });
     layoutDock();
@@ -1744,8 +1728,8 @@
     handleGlyph.setText_(leftSide===!!travel?"‹":"›");
     handleGlyph.setTextColor_(accents());
     if(handleGlass){
-      const opacity=handleGlass.backdrop ? .60:.88;
-      handleGlass.wash.setBackgroundColor_(pref("mint")?tint(.03,.31,.27,opacity):tint(.057,.13,.22,opacity));
+      const opacity=handleGlass.opacity;
+      handleGlass.wash.setBackgroundColor_(pref("mint")?tint(.10,.26,.24,opacity):tint(.115,.135,.18,opacity));
     }
     const px=leftSide?-17:0;
     if(nubMark)nubMark.setHidden_(!off);
@@ -1883,6 +1867,7 @@
     if(!sess) return;
     ++motion;
     sessions.delete(bid);
+    pendingLayerRefresh.delete(sess);
     focusedBid="";
     travel=0;
     windowsStashed=false;
@@ -1935,7 +1920,7 @@
     }
     if(!ensureHandleWindow() || !ensurePanelWindow()) return;
     const switching=!!focusedBid&&!windowsStashed;
-    if(focusedBid && focusedBid!==bid) closeFloatingWindow(focusedBid,false);
+    if(focusedBid && (focusedBid!==bid || windowsStashed)) closeFloatingWindow(focusedBid,false);
     rememberTab(bid);
     tick(true);
     ++motion; ++nubTurn;
@@ -1963,16 +1948,17 @@
   }
   // A finger can stay on the original handle for the whole gesture.
   // Track it in screen coordinates even as the handle or the panel moves.
-  const step=44,railWidth=56,bubbleWidth=64;
+  const step=34,railWidth=42,railHitWidth=48;
+  const pageHeader=52,pageFooter=33,rocketSize=60;
   const ink=()=>cls("UIColor").colorWithWhite_alpha_(.105,1);
   let railScene=null, railBar=null, railRows=[], railSide=false, railTop=0;
-  let railGlass=null,lens=null,lensName=null;
+  let railGlass=null,lens=null;
   let selection=-1, armed=false, tracking=null, rocket=null;
   let railPage=0,addingTab=false,prevPage=null,nextPage=null,pageInfo=null;
   let pageCount=0;
   let catalog=null;
   function pageCapacity(){
-    const limit=Math.floor((screen[1]-(wide()?126:192))/step);
+    const limit=Math.floor((screen[1]-pageHeader-pageFooter-24)/step);
     return Math.max(1,Math.min(roundedSetting("railCount",6,3,8),limit));
   }
   function railList(page,adding,previous) {
@@ -2000,28 +1986,22 @@
   }
   function pageButtons(){
     if(pageCount<2)return;
-    function arrow(delta,title){
-      const b=actionButton(railScene,title,()=>{
+    function arrow(delta,label,sign){
+      const b=actionButton(railScene,label,()=>{
         if(!railOpen)return;
         tick();
         showRail((railPage+delta+pageCount)%pageCount,addingTab,catalog);
       });
-      b.setBackgroundColor_(tint(.39,.82,1,.10));
-      b.layer().setCornerRadius_(11);
-      // Twin chevrons stay legible even without an icon font.
-      for(let k=0;k<2;k++){
-        for(const side of [-1,1]){
-          const segment=decoration(b,[17+side*4,14+k*7,10,2],tint(.35,1,.91,k===(delta<0?0:1)?1:.48),1);
-          segment.setTransform_([.866,-delta*side*.5,delta*side*.5,.866,0,0]);
-        }
-      }
+      b.setTitle_forState_(sign,0);
+      b.setTitleColor_forState_(color("whiteColor"),0);
+      b.titleLabel().setFont_(cls("UIFont").systemFontOfSize_(18));
       return b;
     }
-    prevPage=arrow(-1,"Trang ứng dụng trước");
-    nextPage=arrow(1,"Trang ứng dụng sau");
-    pageInfo=cls("UILabel").alloc().initWithFrame_([0,0,50,20]);
-    pageInfo.setText_(String(railPage+1).padStart(2,"0")+" / "+String(pageCount).padStart(2,"0"));
-    pageInfo.setTextColor_(neon());
+    prevPage=arrow(-1,"Trang ứng dụng trước","⌃");
+    nextPage=arrow(1,"Trang ứng dụng sau","⌄");
+    pageInfo=cls("UILabel").alloc().initWithFrame_([0,0,railWidth,18]);
+    pageInfo.setText_((railPage+1)+"/"+pageCount);
+    pageInfo.setTextColor_(tint(1,1,1,.88));
     pageInfo.setFont_(cls("UIFont").boldSystemFontOfSize_(10));
     pageInfo.setTextAlignment_(1);
     pageInfo.setUserInteractionEnabled_(false);
@@ -2036,7 +2016,7 @@
     clearTargetPool(railTargets);
     for(const v of toArray(railScene.subviews())) v.removeFromSuperview();
     catalog=null;railIds=[];railRows=[];selection=-1;armed=false;
-    railRoot=railBar=railGlass=lens=lensName=prevPage=nextPage=pageInfo=null;
+    railRoot=railBar=railGlass=lens=rocket=prevPage=nextPage=pageInfo=null;
     layoutDock();
     layoutHandle(false);
     scheduleAutoNub();
@@ -2060,57 +2040,47 @@
     const [W,H]=screen, [,hy,,hh]=handleBox;
     const height=railIds.length*step;
     railSide=leftSide;
-    const above=prevPage?64:7,below=prevPage?46:7;
-    railTop=clamp(Math.round((addingTab?(H-height)/2:hy+hh/2-step/2)),wide()?70:113,H-height-(wide()?56:79));
-    const x=railSide?edgeL:W-edgeR-bubbleWidth;
-    const edge=x+4;
+    const above=prevPage?pageHeader:5,below=prevPage?pageFooter:5;
+    railTop=clamp(Math.round(addingTab?(H-height)/2:hy+hh/2-step/2),
+      above+12,H-height-below-12);
+    const x=railSide?edgeL:W-edgeR-railHitWidth;
+    const railX=x+(railHitWidth-railWidth)/2;
     box(railWin,[0,0,W,H]);
     railScene.setFrame_([0,0,W,H]);
-    railBar.setFrame_([edge,railTop-above,railWidth,height+above+below]);
+    railBar.setFrame_([railX,railTop-above,railWidth,height+above+below]);
     glassSize(railGlass,railWidth,height+above+below);
     if(prevPage){
-      prevPage.setFrame_([edge+6,railTop-41,44,38]);
-      nextPage.setFrame_([edge+6,railTop+height+2,44,38]);
-      pageInfo.setFrame_([edge+1,railTop-62,54,21]);
+      prevPage.setFrame_([x,railTop-34,railHitWidth,32]);
+      nextPage.setFrame_([x,railTop+height,railHitWidth,32]);
+      pageInfo.setFrame_([railX,railTop-50,railWidth,18]);
     }
-    if(slide) {
-      railRoot.setFrame_([x+(railSide?-22:22),railTop,bubbleWidth,height]);
+    railRoot.setFrame_([x,railTop,railHitWidth,height]);
+    if(slide){
       railScene.setAlpha_(0);
       railWin.setHidden_(false);
+      animate(true,()=>railScene.setAlpha_(1),.16);
     }
-    animate(slide,()=>{
-      railRoot.setFrame_([x,railTop,bubbleWidth,height]);
-      railScene.setAlpha_(1);
-    });
   }
   function pointOnScreen(g,view) {
     const coords=handleWin.windowScene().screen().fixedCoordinateSpace();
     return fromFixed(view.convertPoint_toCoordinateSpace_(g.locationInView_(view),coords));
   }
   function highlight(index,over=false,initial=false) {
-    if(!railOpen || (!initial && index===selection && over===armed)) return;
+    if(!railOpen || (!initial && index===selection && over===armed))return;
+    const previous=selection;
     if(index>=0 && (index!==selection || over!==armed))tick();
-    const wasVisible=selection>=0;
-    selection=index;armed=over;
-    if(index>=0) railRoot.bringSubviewToFront_(railRows[index].button);
-    const layerFrame=[railSide?4:bubbleWidth-4-lens.w,index*step-2,lens.w,48];
-    if(index>=0){
-      lensName.setText_(railRows[index].name);
-      if(!wasVisible)lens.host.setFrame_(layerFrame);
-    }
-    animate(!initial,()=>{
-      if(index>=0)lens.host.setFrame_(layerFrame);
-      lens.host.setAlpha_(index>=0?1:0);
-      for(let i=0;i<railRows.length;i++){
-        const {button,icon}=railRows[i], active=i===index;
-        const size=active?36:28;
-        button.setFrame_([0,i*step,bubbleWidth,step]);
-        icon.setFrame_([(bubbleWidth-size)/2,(step-size)/2,size,size]);
-        icon.layer().setCornerRadius_(size*.235);
+    selection=index;
+    armed=over;
+    if(index!==previous){
+      for(const row of [previous,index]){
+        if(row<0)continue;
+        const size=row===index?27:22;
+        railRows[row].icon.setFrame_([(railHitWidth-size)/2,(step-size)/2,size,size]);
       }
-      rocket.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1,over ? .31 : .045));
-      rocket.setTransform_(over?[1.14,0,0,1.14,0,0]:[1,0,0,1,0,0]);
-    },.09);
+      if(index>=0)lens.setFrame_([6,index*step+1,railHitWidth-12,step-2]);
+    }
+    lens.setHidden_(index<0);
+    rocket.setBackgroundColor_(tint(1,1,1,over ? .34 : .12));
   }
   function startTracking(x,y,source) {
     if(!railOpen) return;
@@ -2125,11 +2095,11 @@
     const row=Math.floor((y-railTop)/step);
     if(Math.abs(x-t.x)>=9 || Math.abs(y-t.y)>=9) t.moved=true;
     // Preserve the last selected icon while dragging it toward the rocket.
-    const over=Math.abs(x-W/2)<=50 && Math.abs(y-H/2)<=50;
+    const over=Math.hypot(x-W/2,y-H/2)<=rocketSize/2;
     // Keep the anchor across small moves so a slow drag can cross the threshold.
     const inward=(x-t.anchor)*(railSide?1:-1);
     if(inward<0 || (t.dragged>=0 && inward<10) ||
-       (d<=bubbleWidth && Math.abs(x-t.lastX)<2 && Math.abs(y-t.lastY)>4)){
+       (d<=railHitWidth && Math.abs(x-t.lastX)<2 && Math.abs(y-t.lastY)>4)){
       t.dragged=-1;t.anchor=x;
     }
     else if(inward>18 && t.dragged<0 && t.index>=0) t.dragged=t.index;
@@ -2137,9 +2107,8 @@
     if(over && t.index>=0 && (t.moved||t.source==="hold")) {
       t.moved=true;
       highlight(t.dragged>=0?t.dragged:t.index,true);
-    } else if(d<=100 && d>=-5 && row>=0 && row<railIds.length) {
+    } else if(d<=railHitWidth+8 && d>=-5 && row>=0 && row<railIds.length) {
       t.index=row;
-      if(lens)setGlow(lens,railSide?(d-4)/lens.w:1-(d-4)/lens.w);
       highlight(row);
     } else highlight(-1);
   }
@@ -2181,14 +2150,8 @@
   }
   function makeRocket(host) {
     const [w,h]=screen,white=color("whiteColor");
-    const box=decoration(host,[(w-100)/2,(h-100)/2,100,100],color("clearColor"));
-    box.layer().setCornerRadius_(20);
-    for(const x of [0,1])for(const y of [0,1]){
-      const bracket=tint(.65,1,.96,.9);
-      decoration(box,[x?80:5,y?94:4,15,2],bracket,1);
-      decoration(box,[x?94:4,y?80:5,2,15],bracket,1);
-    }
-    const body=decoration(box,[37,37,26,26],color("clearColor"));
+    const box=decoration(host,[(w-rocketSize)/2,(h-rocketSize)/2,rocketSize,rocketSize],tint(1,1,1,.12),rocketSize/2);
+    const body=decoration(box,[(rocketSize-26)/2,(rocketSize-26)/2,26,26],color("clearColor"));
     decoration(body,[3,13,20,9],white,4);
     decoration(body,[7,0,12,22],white,6);
     decoration(body,[10,6,6,6],ink(),3);
@@ -2214,51 +2177,26 @@
       const root=cls("UIViewController").alloc().init();
       railWin.setRootViewController_(root);
       railScene=root.view();
-      railScene.setBackgroundColor_(tint(.01,.025,.075,.38));
+      railScene.setBackgroundColor_(tint(.04,.045,.07,.21));
       whenGone(railWin,"setHidden:",1);
     } else if(!sc.isEqual_(railWin.windowScene())) railWin.setWindowScene_(sc);
     railOpen=true;
     const [W,H]=screen;
     actionButton(railScene,"Đóng dải ứng dụng",closeRail).setFrame_([0,0,W,H]);
-    if(!rocket) rocket=makeRocket(railScene);
-    else {
-      rocket.setTransform_([1,0,0,1,0,0]);
-      rocket.setFrame_([(W-100)/2,(H-100)/2,100,100]);
-      railScene.addSubview_(rocket);
-    }
+    rocket=makeRocket(railScene);
     railBar=decoration(railScene,[0,0,0,0],color("clearColor"));
-    railGlass=glass(railBar,18,.66);
-    const start=pageCount>1?64:7;
-    for(let i=0;i<railIds.length;i++){
-      const stripe=decoration(railBar,[leftSide?52:2,start+i*step+15,2,14],i%2?tint(.68,.61,1,.75):tint(.38,1,.95,.75),1);
-      stripe.setTransform_([1,0,-.18,1,0,0]);
-    }
+    railGlass=glass(railBar,17,.44);
     pageButtons();layoutDock();
-    railRoot=cls("UIView").alloc().initWithFrame_([0,0,bubbleWidth,step*railIds.length]);
-    railRoot.setClipsToBounds_(false);
+    railRoot=cls("UIView").alloc().initWithFrame_([0,0,railHitWidth,step*railIds.length]);
     railScene.addSubview_(railRoot);
-    // Let the title extend into the game, keeping the actual hit area on the icons.
-    const length=Math.min(158,Math.floor((W-100)/2)-8-(leftSide?edgeL:edgeR));
-    lens=glass(decoration(railRoot,[0,0,length,48],color("clearColor")),15,.80);
-    glassSize(lens,length,48);
-    outline(lens.host,neon(),1);
-    lensName=cls("UILabel").alloc().initWithFrame_([leftSide?51:14,0,length-65,48]);
-    lensName.setTextAlignment_(1);lensName.setTextColor_(color("whiteColor"));
-    lensName.setFont_(cls("UIFont").boldSystemFontOfSize_(12));
-    if(has(lensName,"setAdjustsFontSizeToFitWidth:") && has(lensName,"setMinimumScaleFactor:")){
-      lensName.setAdjustsFontSizeToFitWidth_(true);lensName.setMinimumScaleFactor_(.80);
-    }
-    lensName.setUserInteractionEnabled_(false);
-    lens.host.addSubview_(lensName);
-    for(let i=0;i<2;i++){
-      const slash=decoration(lens.host,[leftSide?length-12+i*4:6+i*4,18,2,12],neon(),1);
-      slash.setTransform_([1,0,-.27,1,0,0]);
-    }
+    lens=decoration(railRoot,[0,0,0,0],tint(1,1,1,.21),12);
     for(const bid of railIds){
       const name=appNameFor(bid);
       const button=actionButton(railRoot,name,()=>chooseApp(bid,false));
+      button.setFrame_([0,railRows.length*step,railHitWidth,step]);
       const image=appIconFor(bid);
-      const icon=cls(image?"UIImageView":"UILabel").alloc().initWithFrame_([0,0,18,18]);
+      const icon=cls(image?"UIImageView":"UILabel").alloc().initWithFrame_([(railHitWidth-22)/2,(step-22)/2,22,22]);
+      icon.layer().setCornerRadius_(6);
       icon.setUserInteractionEnabled_(false);icon.setClipsToBounds_(true);
       if(image)icon.setImage_(image);
       else {
@@ -2267,7 +2205,7 @@
         icon.setFont_(cls("UIFont").boldSystemFontOfSize_(14));
       }
       button.addSubview_(icon);
-      railRows.push({button,icon,name});
+      railRows.push({icon});
     }
     const scrub=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(slideOnRail,railTargets),TARGET_SEL);
     railRoot.addGestureRecognizer_(scrub);
@@ -2286,7 +2224,10 @@
   }
   function handleHold(g){
     const st=Number(g.state());
-    if(st===4||st===5)return endTracking(true);
+    if(st===4||st===5){
+      if(tracking?.source==="hold")endTracking(true);
+      return;
+    }
     if(st===1) {
       showRail();
       if(!railOpen)return;
@@ -2379,8 +2320,8 @@
     handlePill.setUserInteractionEnabled_(false);
     handleTouchBox.addSubview_(handlePill);
     nubMark=decoration(handleTouchBox,[0,0,9,42],tint(.045,.09,.16,.82),4.5);
-    decoration(nubMark,[3,5,3,32],tint(.33,1,.9,.96),1.5);
-    decoration(nubMark,[3,6,3,11],tint(.91,1,1,.9),1.5);
+    decoration(nubMark,[3,5,3,32],tint(.78,.85,.95,.9),1.5);
+    decoration(nubMark,[3,6,3,11],tint(.96,.98,1,.9),1.5);
     handleGlyph=cls("UILabel").alloc().initWithFrame_([0,0,27,62]);
     handleGlyph.setTextAlignment_(1);
     handleGlyph.setFont_(cls("UIFont").boldSystemFontOfSize_(26));
@@ -2479,18 +2420,18 @@
   if (cls("FBSceneLayerManager") && cls("FBSceneLayerManager").instancesRespondToSelector_("_setLayers:")) {
     hook("FBSceneLayerManager", "_setLayers:", (self, orig) => {
       orig();
-      if (!enabled || sessions.size === 0) return;
+      if (!enabled || covered || windowsStashed || sessions.size === 0) return;
       const sc = has(self, "scene") ? safe("lmSc", () => self.scene()) : null;
       const sess = sc ? findSessionForScene(sc) : null;
-      if (sess && !pendingLayerRefresh.has(sess.bid)) {
-        const targetBid = sess.bid;
-        pendingLayerRefresh.add(targetBid);
-        after(0.03, () => {
-          pendingLayerRefresh.delete(targetBid);
-          const cur = sessions.get(targetBid);
-          if (cur && cur.leaseActive && cur.container) rebuildSessionLayers(cur, "FBSceneLayerManager._setLayers:", false);
-        });
-      }
+      if (!sess || pendingLayerRefresh.has(sess)) return;
+      const probe = sess.probeId;
+      pendingLayerRefresh.add(sess);
+      after(0.03, () => {
+        pendingLayerRefresh.delete(sess);
+        if (!enabled || covered || windowsStashed || sessions.get(sess.bid)!==sess ||
+            sess.probeId!==probe || !sess.leaseActive || !sess.container) return;
+        rebuildSessionLayers(sess, "FBSceneLayerManager._setLayers:", false);
+      });
     });
   }
 
@@ -2596,7 +2537,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.4.0 ready · iOS "+sysMajor);
+      log("Mado 3.4.1 ready · iOS "+sysMajor);
     }
   });
 })();

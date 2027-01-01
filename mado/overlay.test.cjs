@@ -26,15 +26,32 @@ function view(){
     return ()=>view();
   }});return proxy;
 }
-function simulate(left=false){
+function simulate(left=false, material=null){
   const timers=[],prefs={left,clickSound:false,haptics:false};
   let onChange;
+  const materialCalls=[];
+  function effect(name){
+    return {
+      respondsToSelector_:selector=>selector==='effectWithStyle:',
+      effectWithStyle_(){
+        materialCalls.push(name);
+        if(name==='glass'&&material==='blur')throw new Error('Unavailable glass effect');
+        return {name};
+      }
+    };
+  }
   const context={
     device:{system:'26',width:393,height:852},pref:k=>prefs[k],
     log:noop,hook:noop,onSwitch:noop,onPrefs:cb=>onChange=cb,every:noop,whenGone:noop,
     after:(delay,cb)=>timers.push({delay,cb}),
-    cls:name=>['FBSceneLayerManager','SBKeyboardFocusCoordinator','SBHIconViewApplicationShortcutsContextMenuProvider',
-      'UIVisualEffectView','UIGlassEffect','CAGradientLayer'].includes(name)?null:view(),
+    cls(name){
+      if(name==='UIGlassEffect')return material?effect('glass'):null;
+      if(name==='UIBlurEffect')return material?effect('blur'):null;
+      if(name==='UIVisualEffectView')return material?view():null;
+      if(name==='CAGradientLayer')throw new Error('Glass must not use Core Animation color arrays');
+      if(['FBSceneLayerManager','SBKeyboardFocusCoordinator','SBHIconViewApplicationShortcutsContextMenuProvider'].includes(name))return null;
+      return view();
+    },
     sc:view()
   };
   vm.runInNewContext(source.replace('  loadState();',`
@@ -62,7 +79,7 @@ function simulate(left=false){
       titleDrag,resizeCorner,
     };
   `),context);
-  return {...context.api,changeWidth(n){prefs.chatWidth=n;onChange();},
+  return {...context.api,materialCalls,changeWidth(n){prefs.chatWidth=n;onChange();},
     fire(delay){for(const item of timers.splice(0))if(item.delay===delay)item.cb();}};
 }
 const gesture=(state,x,y,dx=0,dy=0)=>({state:()=>state,xy:[x,y],translationInView_:()=>[dx,dy]});
@@ -75,9 +92,10 @@ for(const left of [false,true]){
     const body=sess.bodyView,canvas=sess.container;
     assert.equal(body.frame[2],320);
     assert.equal(body.frame[3],365);
-    assert.equal(bar.frame[2],46);
-    assert.equal(body.frame[0],left?0:51);
-    assert.equal(panelWin.frame[2],371);
+    assert.equal(bar.frame[2],36);
+    assert.equal(bar.frame[3],244);
+    assert.equal(body.frame[0],left?0:41);
+    assert.equal(panelWin.frame[2],361);
     assert.equal(dockWin.hidden,false);
     assert.equal(canvas.transform[0],canvas.transform[3]);
     assert.equal(canvas.center[1]+canvas.transform[0]*852/2,365);
@@ -130,6 +148,7 @@ for(const left of [false,true]){
       a.showRail(0,true);
       const {prevPage,nextPage,railBar,railRows}=a.state();
       assert.ok(railRows.length>=3&&railRows.length<=6);
+      assert.equal(railBar.frame[2],42);
       for(const v of [prevPage,nextPage,railBar]){
         const [vx,vy,vw,vh]=v.frame;
         assert.ok(vx>=0&&vy>=0&&vx+vw<=w&&vy+vh<=h);
@@ -139,3 +158,20 @@ for(const left of [false,true]){
     }
   });
 }
+
+test('glass uses the UIKit effect and falls back to blur if the bridge rejects it',()=>{
+  assert.deepEqual(simulate(false,'glass').materialCalls,['glass']);
+  assert.deepEqual(simulate(false,'blur').materialCalls,['glass','blur']);
+  assert.deepEqual(simulate().materialCalls,[]);
+});
+test('reopening a tab during the collapse animation creates a new session',()=>{
+  const overlay=simulate();
+  overlay.open('A');
+  const previous=overlay.state().sess;
+  overlay.collapse();
+  overlay.handleTap();
+  assert.notEqual(overlay.state().sess,previous);
+  overlay.fire(.25);
+  assert.equal(overlay.state().focusedBid,'A');
+  assert.equal(overlay.state().panelWin.hidden,false);
+});
