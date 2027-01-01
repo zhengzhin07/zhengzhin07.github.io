@@ -1,0 +1,18 @@
+{
+  "id": "vn.zhengzhin.mado",
+  "name": "Mado",
+  "version": "1.0.0",
+  "author": "Zhengzhin",
+  "section": "Multitasking",
+  "description": "Cất cửa sổ MilkyWay vào cạnh màn hình. Chạm thẻ hoặc kéo vào trong để mở lại. Cần bật MilkyWay trong jinsb và mở một cửa sổ từ trình đa nhiệm.",
+  "prefs": [
+    {"kind":"note","title":"Bật MilkyWay, mở trình đa nhiệm rồi nhấn giữ thẻ ứng dụng. Kéo thanh tiêu đề để cất cửa sổ hoặc bấm nút thu nhỏ."},
+    {"key":"edge","kind":"switch","title":"Kéo qua mép để cất","default":true},
+    {"key":"left","kind":"switch","title":"Ưu tiên bên trái khi bấm thu nhỏ","default":false},
+    {"key":"pull","kind":"slider","title":"Khoảng kéo để mở (pt)","default":30,"min":16,"max":72,"step":2},
+    {"key":"tab","kind":"slider","title":"Rộng thẻ cạnh (pt)","default":46,"min":44,"max":68,"step":2},
+    {"key":"initial","kind":"switch","title":"Hiện chữ cái đầu tên ứng dụng","default":true},
+    {"key":"mint","kind":"switch","title":"Đổi tím sang xanh bạc hà","default":false},
+    {"kind":"note","title":"Kéo thẻ dọc cạnh để đổi vị trí. Tắt Mado để trả lại thanh thu nhỏ của MilkyWay."}
+  ]
+}
