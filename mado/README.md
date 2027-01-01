@@ -1,8 +1,14 @@
-# Mado 3.4.1 · Zhengzhin
+# Mado 3.4.2 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
 **Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Khi xoay ngang, bấm **FIT** để xem toàn bộ app hoặc **CHAT** để ưu tiên ô nhập và bàn phím.
+
+## Thay đổi ở 3.4.2
+
+- Đọc góc thực của khung UIKit trước khi xoay cửa sổ. Máy tính, thanh kính và các biểu tượng tab dùng chung hướng với màn hình.
+- Cả hai chiều ngang dùng chung cỡ cửa sổ. Khoảng chừa tai thỏ đổi bên khi lật máy. Mado giữ tab đang mở và hủy thao tác kéo đang dở khi đổi hướng.
+- Hỗ trợ dọc ngược khi iOS cho phép. Tùy chọn **Tự động** theo hướng của màn hình, với các hướng cố định dùng khi cần.
 
 ## Thay đổi ở 3.4.1
 
@@ -17,7 +23,7 @@
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.4.1** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.4.2** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 
@@ -49,7 +55,7 @@ Mặc định mỗi trang có tối đa 6 app. Mũi tên chỉ hiện khi có nh
 
 Thẻ cạnh, dải chọn app, thanh điều khiển và dải tab dùng hiệu ứng Liquid Glass nếu iOS và jinsb hỗ trợ. Khi rê qua icon, vùng kính sáng di chuyển theo lựa chọn. Nếu hiệu ứng gốc không khả dụng, Mado dùng lớp mờ hoặc nền có màu để giữ độ tương phản.
 
-Mặc định Mado tự xoay theo app đang mở. Cỡ và vị trí cửa sổ được ghi nhớ riêng cho chiều dọc và ngang trong phiên. Khi xoay giữa chừng, thao tác kéo đang dở được hủy. Với app dọc, CHAT phóng theo chiều rộng và giữ sát đáy, nên phần đầu có thể bị khuất. Kéo ⠿ xuống để xem phần đầu. Kéo lên để quay lại phần cuối, hoặc bấm FIT rồi CHAT. Nếu bàn phím riêng của app cao và che ô nhập, hãy giảm chiều rộng bằng hai đầu thanh kính. Mado không đổi kích thước bàn phím hệ thống.
+Mặc định Mado ưu tiên hướng thực của màn hình. Khi UIKit giữ khung dọc trong game ngang, Mado dùng hướng do game báo. Cỡ và vị trí cửa sổ được ghi nhớ riêng cho chiều dọc và ngang trong phiên. Khi xoay giữa chừng, thao tác kéo đang dở được hủy. Với app dọc, CHAT phóng theo chiều rộng và giữ sát đáy, nên phần đầu có thể bị khuất. Kéo ⠿ xuống để xem phần đầu. Kéo lên để quay lại phần cuối, hoặc bấm FIT rồi CHAT. Nếu bàn phím riêng của app cao và che ô nhập, hãy giảm chiều rộng bằng hai đầu thanh kính. Mado không đổi kích thước bàn phím hệ thống.
 
 Chạm bên ngoài khi dải chọn đang mở sẽ đóng dải chọn trước. Khi cửa sổ đang hiện, lần chạm bên ngoài dùng để thu gọn, nên hãy chạm lần tiếp theo để thao tác với game. Nút × đóng tab hiện tại. Nút − và thao tác chạm bên ngoài giữ các tab.
 
@@ -71,4 +77,4 @@ Bấm **Thử chat** trên web để dùng bàn phím mẫu khi xoay ngang. Tin 
 
 Zhengzhin sửa ngày 01/01/2027 từ [PullOverX 2.1.0](https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341), của c1d3rDev, mlgm, akusio và ChiinL. Dự án liên quan gồm [jinsb của 34306](https://github.com/34306/jinsb) và [PullOver-X của mlgm66](https://github.com/mlgm66/PullOver-X). Bản 3.2 thêm nhiều tab, thanh điều khiển, lật trang và phản hồi bằng âm thanh, rung. Bản 3.3 thêm thanh kính, thay đổi kích thước bằng hai góc, xử lý xoay ngang và tự bỏ qua tiếng tách khi có nhạc. Đã bỏ bảng chọn ba mục và nút bốn ô của Mado. Mado không tích hợp AppData. Mã Mado 3 được cung cấp theo [GNU GPL v3](LICENSE), không kèm bảo hành.
 
-Mã thiết bị có thể sửa trực tiếp ở [tweak.js](tweak.js), thông tin gói ở [package.json](package.json). Chạy `python3 build.py` trong thư mục này để dựng hai nguồn và mã SHA-256 của gói. Chạy `node gestures.test.cjs` và `node overlay.test.cjs` để kiểm tra xử lý cử chỉ và trạng thái tab trong môi trường mô phỏng. [Phiên bản cũ 1.0.0](v1.json) dành riêng cho MilkyWay, cùng định danh gói. Dùng một phiên bản mỗi lần.
+Mã thiết bị có thể sửa trực tiếp ở [tweak.js](tweak.js), thông tin gói ở [package.json](package.json). Chạy `python3 build.py` trong thư mục này để dựng hai nguồn và mã SHA-256 của gói. Chạy `node --test gestures.test.cjs overlay.test.cjs orientation.test.cjs` để kiểm tra cử chỉ, trạng thái tab và tọa độ xoay trong môi trường mô phỏng. [Phiên bản cũ 1.0.0](v1.json) dành riêng cho MilkyWay, cùng định danh gói. Dùng một phiên bản mỗi lần.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.4.1 • Zhengzhin, modified 2027-01-01.
+// Mado 3.4.2 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
 // Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
@@ -229,86 +229,153 @@
     return uiList.find(x => safe("actSt", () => Number(x.activationState()), 1) === 0) || uiList[0] || null;
   }
 
-  // The system overlay and the app underneath can use different coordinate
-  // spaces, especially when a game locks its interface to landscape.
-  let fixed=screen.slice(),orientation=1,quarter=0,edgeL=0,edgeR=0;
+  // UIKit can rotate the overlay scene, the screen space, or both. Measure
+  // those spaces against the same fixed portrait coordinates used for touches.
+  let fixed=screen.slice(),fixedOrigin=[0,0],sceneOrigin=[0,0];
+  let orientation=1,quarter=0,edgeL=0,edgeR=0;
   let handleBox=[0,0,50,46],lastGeometry="",reflowing=false,activeScene=null;
   const rotatedWindows=new Set();
   const wide=()=>screen[0]>screen[1];
   const isWide=o=>o===3 || o===4;
   const turn=o=>[0,0,2,1,3][o]||0;
+  const displayModes={
+    "Dọc":1,
+    "Dọc ngược":2,
+    "Ngang · tai thỏ trái":3,
+    "Ngang · tai thỏ phải":4
+  };
+  function rotatePoint([x,y],[w,h],turns){
+    if(turns===1)return [h-y,x];
+    if(turns===2)return [w-x,h-y];
+    if(turns===3)return [y,w-x];
+    return [x,y];
+  }
   function readDirection(obj,method="interfaceOrientation"){
     if(!has(obj,method))return 0;
     const v=Number(safe("orientation",()=>obj.call(method),0));
     return [1,2,3,4].includes(v)?v:0;
   }
-  function displayDirection(sc,geometry){
-    const forced={"Dọc":1,"Ngang · tai thỏ trái":3,"Ngang · tai thỏ phải":4}[pref("displayMode")];
-    if(forced)return forced;
+  function spaceBounds(space){
+    const rect=space?safe("coordinate bounds",()=>space.bounds()):null;
+    return Array.isArray(rect) && rect.length>=4 &&
+      rect.slice(0,4).every(Number.isFinite) && rect[2]>100 && rect[3]>100 ? rect : null;
+  }
+  function coordinateBasis(space,fixedSpace,[x,y,w,h]){
+    if(!space || !fixedSpace)return null;
+    const from="convertPoint:fromCoordinateSpace:";
+    const to="convertPoint:toCoordinateSpace:";
+    const convert=has(space,from) ? pt=>space.convertPoint_fromCoordinateSpace_(pt,fixedSpace)
+      : has(fixedSpace,to) ? pt=>fixedSpace.convertPoint_toCoordinateSpace_(pt,space) : null;
+    if(!convert)return null;
+    return safe("coordinate orientation",()=>{
+      // Unequal distances identify both axis swaps and both signs.
+      const zero=convert([x,y]),probe=convert([x+48,y+24]);
+      if(!Array.isArray(zero) || !Array.isArray(probe) ||
+         ![zero[0],zero[1],probe[0],probe[1]].every(Number.isFinite))return null;
+      const dx=probe[0]-zero[0],dy=probe[1]-zero[1];
+      const offsets=[[48,24],[-48,-24],[24,-48],[-24,48]];
+      const direction=offsets.findIndex(([a,b])=>Math.abs(a-dx)<.75 && Math.abs(b-dy)<.75)+1;
+      if(!direction)return {direction:0}; // UIKit is between quarter turns.
+      const at=rotatePoint([0,0],[w,h],(4-turn(direction))%4);
+      const origin=[zero[0]-at[0],zero[1]-at[1]].map(value=>Math.round(value*10)/10);
+      return {direction,origin};
+    });
+  }
+  function fallbackDisplayDirection(reported,landscapeHint){
     const a=app();
-    const front=has(a,"_accessibilityFrontMostApplication")?safe("visibleApp",()=>a.call("_accessibilityFrontMostApplication")):null;
-    // Only read display metadata. Do not set the orientation of the foreground app.
-    const scene=has(front,"mainScene")?safe("displayScene",()=>front.mainScene()):null;
-    const settings=has(scene,"settings")?safe("displaySettings",()=>scene.settings()):null;
-    const actual=readDirection(settings)||readDirection(front);
-    if(actual)return actual;
+    const front=has(a,"_accessibilityFrontMostApplication")
+      ? safe("visible app",()=>a.call("_accessibilityFrontMostApplication")) : null;
+    const bid=has(front,"bundleIdentifier")?safe("visible bundle",()=>String(front.bundleIdentifier()),""):"";
+    // The hosted tab can itself get accessibility focus. Its portrait scene
+    // must not become the orientation of the game underneath.
+    const hosted=sessions.has(bid);
+    let actual=0;
+    if(front && !hosted){
+      const scene=has(front,"mainScene")?safe("visible scene",()=>front.mainScene()):null;
+      const settings=has(scene,"settings")?safe("visible settings",()=>scene.settings()):null;
+      actual=readDirection(settings)||readDirection(front);
+    }
     const active=readDirection(a,"activeInterfaceOrientation");
-    if(isWide(active))return active;
-    if(isWide(geometry))return geometry;
-    const status=readDirection(a,"statusBarOrientation");
-    return isWide(status)?status:geometry||active||status||1;
+    if(landscapeHint)return [reported,actual,active,orientation].find(isWide) || 3;
+    if(hosted && !isWide(active) && isWide(orientation))return orientation;
+    return actual || active || reported || readDirection(a,"statusBarOrientation") || 1;
   }
   function readGeometry(sc){
     const scr=sc.screen();
-    const b=safe("fixedB",()=>scr.fixedCoordinateSpace().bounds(),null)||scr.bounds();
-    const w=Math.min(b[2],b[3]),h=Math.max(b[2],b[3]);
-    if(w<100||h<100)return null;
-    const coords=has(sc,"coordinateSpace")?sc.coordinateSpace():null;
-    const bounds=coords?coords.bounds():null;
-    const geo=has(sc,"effectiveGeometry")?safe("sceneGeometry",()=>sc.effectiveGeometry()):null;
-    const reported=readDirection(geo)||readDirection(sc);
-    const direction=displayDirection(sc,reported||(bounds&&bounds[2]>bounds[3]?3:1));
-    // Let UIKit do rotations already reflected in the scene's own coordinate space.
-    const base=bounds?(bounds[2]>bounds[3]?(isWide(reported)?reported:isWide(direction)?direction:3):(reported===2?2:1)):reported||1;
-    const key=[w,h,base,direction].join("/");
+    const fixedSpace=safe("fixed coordinates",()=>scr.fixedCoordinateSpace());
+    const fixedBounds=spaceBounds(fixedSpace)||spaceBounds(scr);
+    if(!fixedBounds)return null;
+    const [fx,fy,bw,bh]=fixedBounds;
+    const width=Math.min(bw,bh),height=Math.max(bw,bh);
+    const portrait=[fx,fy,width,height];
+    const coords=has(sc,"coordinateSpace")?safe("scene coordinates",()=>sc.coordinateSpace()):null;
+    const liveSpace=has(scr,"coordinateSpace")?safe("screen coordinates",()=>scr.coordinateSpace()):null;
+    const sceneBasis=coordinateBasis(coords,fixedSpace,portrait);
+    const displayBasis=coordinateBasis(liveSpace,fixedSpace,portrait);
+    if(sceneBasis?.direction===0 || displayBasis?.direction===0)return null;
+    const geometry=has(sc,"effectiveGeometry")?safe("scene geometry",()=>sc.effectiveGeometry()):null;
+    const reported=readDirection(geometry)||readDirection(sc);
+    const bounds=spaceBounds(coords);
+    const measured=displayBasis?.direction || 0;
+    const sceneMeasured=sceneBasis?.direction || 0;
+    const forced=displayModes[pref("displayMode")];
+    // A measured landscape or inverted space takes precedence over reported
+    // metadata. When both stay portrait, a fullscreen game may still be rotated.
+    const landscapeHint=!sceneMeasured && bounds && bounds[2]>bounds[3];
+    const automatic=(measured>1 ? measured : 0) || (sceneMeasured>1 ? sceneMeasured : 0) ||
+      fallbackDisplayDirection(reported,landscapeHint);
+    const direction=forced || automatic;
+    let base=sceneMeasured;
+    if(!base){
+      base=reported || measured || 1;
+      if(bounds){
+        if(bounds[2]>bounds[3])base=isWide(reported)?reported:(isWide(automatic)?automatic:3);
+        else if(isWide(base))base=1;
+      }
+    }
+    const origin=sceneBasis?.origin || (bounds ? bounds.slice(0,2) : [0,0]);
+    const key=[width,height,fx,fy,base,direction,...origin].join("/");
     if(key===lastGeometry && activeScene && sc.isEqual_(activeScene))return false;
-    lastGeometry=key;activeScene=sc;
-    fixed=[w,h];orientation=direction;
-    screen=isWide(direction)?[h,w]:[w,h];
+    lastGeometry=key;
+    activeScene=sc;
+    fixed=[width,height];
+    fixedOrigin=[fx,fy];
+    sceneOrigin=origin;
+    orientation=direction;
+    screen=isWide(direction)?[height,width]:[width,height];
     quarter=(turn(direction)-turn(base)+4)%4;
-    const cutout=h/w>2?48:8;
+    const cutout=height/width>2?48:8;
     edgeL=direction===3?cutout:0;
     edgeR=direction===4?cutout:0;
     return true;
   }
   function updateScreenMetrics(){
     const sc=mainWindowScene();
-    if(!sc)return null;
+    if(!sc || reflowing)return sc;
     const previousMode=wide()?1:0;
-    if(!reflowing && safe("display",()=>readGeometry(sc),false) && handleWin) reflow(sc,previousMode);
+    const changed=safe("display",()=>readGeometry(sc));
+    if(changed===null && (!activeScene || !sc.isEqual_(activeScene)))return null;
+    if(changed && handleWin)reflow(sc,previousMode);
     return sc;
   }
-  // UIKit does not define frame on a non-identity transform. Use center/bounds
-  // in that case, and keep all child controls in logical, upright coordinates.
+  // UIKit does not define frame on a non-identity transform.
   function box(win,frame){
     if(!win)return;
-    const [x,y,w,h]=frame,[W,H]=screen;
+    const [x,y,w,h]=frame,[ox,oy]=sceneOrigin;
     if(!quarter){
       if(rotatedWindows.delete(win))win.setTransform_([1,0,0,1,0,0]);
-      win.setFrame_(frame);
+      win.setFrame_([x+ox,y+oy,w,h]);
       return;
     }
-    const cx=x+w/2,cy=y+h/2;
-    const center=quarter===1?[H-cy,cx]:quarter===2?[W-cx,H-cy]:[cy,W-cx];
-    win.setBounds_([0,0,w,h]);win.setCenter_(center);
-    win.setTransform_(quarter===1?[0,1,-1,0,0,0]:quarter===2?[-1,0,0,-1,0,0]:[0,-1,1,0,0,0]);
+    const [cx,cy]=rotatePoint([x+w/2,y+h/2],screen,quarter);
+    const transform=quarter===1?[0,1,-1,0,0,0]:quarter===2?[-1,0,0,-1,0,0]:[0,-1,1,0,0,0];
+    win.setBounds_([0,0,w,h]);
+    win.setCenter_([cx+ox,cy+oy]);
+    win.setTransform_(transform);
     rotatedWindows.add(win);
   }
   function fromFixed([x,y]){
-    if(orientation===3)return [y,fixed[0]-x];
-    if(orientation===4)return [fixed[1]-y,x];
-    if(orientation===2)return [fixed[0]-x,fixed[1]-y];
-    return [x,y];
+    return rotatePoint([x-fixedOrigin[0],y-fixedOrigin[1]],fixed,(4-turn(orientation))%4);
   }
   function cancelGestures(mode){
     if(resizeDrag){
@@ -1445,7 +1512,7 @@
       return {w,h:bodyH,width,bodyH,footer:0,vertical:true,ratio,min,max,baseX,
         baseY:insetT,startX,top:insetT,insetT,insetB,marginLeft,marginRight};
     }
-    const insetT=52,insetB=40;
+    const insetT=orientation===2?40:52,insetB=orientation===2?52:40;
     const avail=W-edgeL-edgeR,side=large?12:62;
     const marginLeft=edgeL+(leftSide?side:12);
     const marginRight=edgeR+(leftSide?12:side);
@@ -2446,7 +2513,7 @@
   }
 
   // Refresh only the overlay geometry. Opening or closing tabs is not part of rotation.
-  every(.38,()=>{
+  every(.33,()=>{
     if(enabled && !covered && handleWin && !locked())updateScreenMetrics();
   });
 
@@ -2537,7 +2604,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.4.1 ready · iOS "+sysMajor);
+      log("Mado 3.4.2 ready · iOS "+sysMajor);
     }
   });
 })();

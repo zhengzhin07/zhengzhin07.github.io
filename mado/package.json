@@ -1,10 +1,10 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Liquid Glass gọn hơn. Dải chọn app rộng 42 pt, thanh ngang 36 pt, chat ngang mặc định 320 pt và chạm ngoài để thu gọn.",
+  "description": "Liquid Glass gọn, tự xoay theo hệ tọa độ màn hình. Hỗ trợ cả hai chiều ngang, dọc và dọc ngược khi hệ thống cho phép.",
   "prefs": [
     {
       "kind": "note",
@@ -19,7 +19,8 @@
         "Tự động",
         "Dọc",
         "Ngang · tai thỏ trái",
-        "Ngang · tai thỏ phải"
+        "Ngang · tai thỏ phải",
+        "Dọc ngược"
       ]
     },
     {
