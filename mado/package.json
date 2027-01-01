@@ -1,14 +1,14 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Thanh Liquid Glass, đổi cỡ từ hai góc, hỗ trợ xoay ngang. Tự bỏ qua tiếng tách khi phát hiện nhạc nền.",
+  "description": "Chat ngang rộng 320 pt, chuyển nhanh FIT / CHAT, chạm ngoài để thu gọn và vuốt thẻ sát mép. Dải chọn app kiểu gaming với Liquid Glass.",
   "prefs": [
     {
       "kind": "note",
-      "title": "Kéo hai vạch góc để đổi kích thước. Kéo tên app để di chuyển. ⤢ phóng lớn, ⤡ về cỡ cũ. Nút + ở cuối dải tab."
+      "title": "Chạm bên ngoài để cất các tab. Vuốt thẻ ra mép để giấu thành vạch sáng, chạm để mở lại. Dùng × để đóng riêng một tab."
     },
     {
       "kind": "choice",
@@ -21,6 +21,19 @@
         "Ngang · tai thỏ trái",
         "Ngang · tai thỏ phải"
       ]
+    },
+    {
+      "kind": "slider",
+      "key": "chatWidth",
+      "title": "Chiều rộng chat khi xoay ngang (pt)",
+      "default": 320,
+      "min": 240,
+      "max": 420,
+      "step": 10
+    },
+    {
+      "kind": "note",
+      "title": "FIT xem trọn app, CHAT ưu tiên phần dưới. Kéo ⠿ lên xuống để xem phần bị khuất, kéo ngang để di chuyển. Kéo đầu thanh kính để chỉnh cỡ. Cỡ thực tế tùy màn hình."
     },
     {
       "kind": "switch",
@@ -41,10 +54,10 @@
     {
       "kind": "slider",
       "key": "tabWidth",
-      "title": "Chiều rộng cửa sổ (%)",
-      "default": 66,
+      "title": "Chiều rộng cửa sổ dọc (%)",
+      "default": 74,
       "min": 56,
-      "max": 78,
+      "max": 86,
       "step": 1
     },
     {

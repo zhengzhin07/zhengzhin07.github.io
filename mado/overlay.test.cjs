@@ -1,0 +1,141 @@
+// Run with node overlay.test.cjs. Exercise the real overlay with synthetic
+// UIKit views. No device processes, running apps, or network are involved.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const source = fs.readFileSync(__dirname + '/tweak.js','utf8');
+const noop = () => {};
+function view(){
+  const obj={gestures:[], children:[], respondsToSelector_:()=>false,
+    isEqual_:()=>true,layer:()=>proxy,titleLabel:()=>proxy,
+    view:()=>obj.root??=view(),setTag_:v=>obj.tag=v,
+    initWithTarget_action_(t){obj.target=t;return proxy;},
+    addTarget_action_forControlEvents_:t=>obj.target=t,
+    addGestureRecognizer_:g=>obj.gestures.push(g),
+    addSubview_:v=>obj.children.push(v),subviews:()=>obj.children,
+    setHidden_:v=>obj.hidden=v,setFrame_:v=>obj.frame=v,setCenter_:v=>obj.center=v,
+    setTransform_:v=>obj.transform=v,bounds:()=>[0,0,...obj.frame.slice(2)],
+    setTitle_forState_:v=>obj.title=v
+  };
+  const proxy=new Proxy(obj,{get(o,k){
+    if(k in o)return o[k];
+    if(k==='initWithFrame_')return f=>{o.frame=f;return proxy;};
+    if(k.startsWith('init'))return ()=>proxy;
+    if(k.startsWith('set'))return noop;
+    return ()=>view();
+  }});return proxy;
+}
+function simulate(left=false){
+  const timers=[],prefs={left,clickSound:false,haptics:false};
+  let onChange;
+  const context={
+    device:{system:'26',width:393,height:852},pref:k=>prefs[k],
+    log:noop,hook:noop,onSwitch:noop,onPrefs:cb=>onChange=cb,every:noop,whenGone:noop,
+    after:(delay,cb)=>timers.push({delay,cb}),
+    cls:name=>['FBSceneLayerManager','SBKeyboardFocusCoordinator','SBHIconViewApplicationShortcutsContextMenuProvider',
+      'UIVisualEffectView','UIGlassEffect','CAGradientLayer'].includes(name)?null:view(),
+    sc:view()
+  };
+  vm.runInNewContext(source.replace('  loadState();',`
+    leftSide=!!pref('left');
+    updateScreenMetrics=()=>sc; locked=()=>false; frontmostBundleID=()=>'';
+    canList=()=>true;appNameFor=id=>id;appIconFor=()=>null;
+    allInstalledBundleIDs=()=>Array.from({length:12},(_,i)=>'App'+i);
+    recentBundleIDs=allFavorites=()=>[];
+    pointOnScreen=g=>g.xy;
+    activateSessionScene=sess=>{sess.container=cls('UIView');layoutSessionWindow(sess,false);};
+    ensureHandleWindow();
+    globalThis.api={
+      open:openFloatingWindow,collapse,handleTap,handleDrag,showRail,closeRail,closeTab,
+      rotate(w,h){
+        const previous=modeIndex();
+        screen=[w,h];fixed=[Math.min(w,h),Math.max(w,h)];
+        edgeL=w>h?48:0;reflow(sc,previous);
+      },
+      tap(control){handlers.get(control.target.tag)();},
+      state(){
+        const sess=sessions.get(focusedBid);
+        return {sess,focusedBid,handleWin,nubMark,badge,bar,buttons,tabIds,dockWin,panelWin,
+          panelDim,railWin,railBar,railRows,prevPage,nextPage,tabName};
+      },
+      titleDrag,resizeCorner,
+    };
+  `),context);
+  return {...context.api,changeWidth(n){prefs.chatWidth=n;onChange();},
+    fire(delay){for(const item of timers.splice(0))if(item.delay===delay)item.cb();}};
+}
+const gesture=(state,x,y,dx=0,dy=0)=>({state:()=>state,xy:[x,y],translationInView_:()=>[dx,dy]});
+for(const left of [false,true]){
+  const side=left?'left':'right';
+  test(side+' • bottom edge stays visible, FIT contains the entire canvas, CHAT restores width',()=>{
+    const a=simulate(left);
+    a.open('A');a.rotate(852,393);
+    const {sess,buttons,bar,panelWin,dockWin}=a.state();
+    const body=sess.bodyView,canvas=sess.container;
+    assert.equal(body.frame[2],320);
+    assert.equal(body.frame[3],365);
+    assert.equal(bar.frame[2],46);
+    assert.equal(body.frame[0],left?0:51);
+    assert.equal(panelWin.frame[2],371);
+    assert.equal(dockWin.hidden,false);
+    assert.equal(canvas.transform[0],canvas.transform[3]);
+    assert.equal(canvas.center[1]+canvas.transform[0]*852/2,365);
+    a.titleDrag(gesture(1,200,70));a.titleDrag(gesture(3,200,265));
+    assert.equal(canvas.center[1]-canvas.transform[0]*852/2,0);
+    a.tap(buttons.expand);
+    assert.equal(buttons.expand.title,'CHAT');
+    assert.ok(canvas.transform[0]*852<=365);
+    a.tap(buttons.expand);
+    assert.equal(buttons.expand.title,'FIT');
+    assert.equal(body.frame[2],320);
+    a.resizeCorner(gesture(1,300,80),1);
+    a.resizeCorner(gesture(3,left?334:266,80),1);
+    assert.equal(body.frame[2],354);
+    a.changeWidth(280);assert.equal(body.frame[2],280);
+  });
+  test(side+' • outside tap stashes both tabs, outward drag hides badge and tap restores latest',()=>{
+    const a=simulate(left);
+    a.open('A');a.open('B');
+    const {handleWin,panelDim,tabIds,badge,nubMark}=a.state();
+    assert.equal(handleWin.hidden,true);
+    assert.equal(panelDim.hidden,false);
+    a.tap(panelDim.gestures[0]);a.fire(.25);
+    assert.equal(panelDim.hidden,true);
+    assert.equal(handleWin.hidden,false);
+    assert.equal(badge.hidden,false);
+    assert.equal(tabIds.length,2);
+    const x=left?25:368;
+    a.handleDrag(gesture(1,x,400));a.handleDrag(gesture(3,x+(left?-15:15),400));
+    assert.equal(nubMark.hidden,false);
+    assert.equal(badge.hidden,true);
+    assert.equal(handleWin.frame[2],24);
+    a.handleTap();
+    assert.equal(a.state().focusedBid,'B');
+    assert.equal(handleWin.hidden,true);
+    a.closeTab();assert.equal(a.state().focusedBid,'A');
+    a.collapse();a.fire(.25);a.fire(5);
+    assert.equal(nubMark.hidden,false);
+    a.handleTap();assert.equal(a.state().focusedBid,'A');
+  });
+  test(side+' • controls fit and picker stays on screen across rotations',()=>{
+    const a=simulate(left);
+    a.open('A');
+    for(const [w,h] of [[393,852],[852,393],[568,320],[320,568],[932,430],[430,932]]){
+      a.rotate(w,h);
+      const {panelWin,dockWin}=a.state();
+      const [x,y,pw,ph]=panelWin.frame;
+      assert.ok(x>=0&&y>=0&&x+pw<=w&&y+ph<=h);
+      assert.ok(left?x>=dockWin.frame[0]+48:x+pw<=dockWin.frame[0]);
+      a.showRail(0,true);
+      const {prevPage,nextPage,railBar,railRows}=a.state();
+      assert.ok(railRows.length>=3&&railRows.length<=6);
+      for(const v of [prevPage,nextPage,railBar]){
+        const [vx,vy,vw,vh]=v.frame;
+        assert.ok(vx>=0&&vy>=0&&vx+vw<=w&&vy+vh<=h);
+      }
+      a.tap(nextPage);a.closeRail();
+      assert.equal(a.state().focusedBid,'A');
+    }
+  });
+}
