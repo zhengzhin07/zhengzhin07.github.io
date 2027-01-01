@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 2.0.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.0.0 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
-// Modified launcher, menu, favorites, edge docking, layout and lifecycle.
+// Modified for a single slide-in app, an icon-first edge rail and a compact app picker.
 // Only user-selected applications. No AppData requests. Standard layer validation.
 // Corresponding source and license https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado
 // Provided without warranty. See LICENSE for conditions.
@@ -22,12 +22,8 @@
   const HANDLE_TAG = 0x4D445848;
   const MENU_TAG = 0x4D44584D;
   const PANEL_TAG = 0x4D445843;
-  const PANEL_ROOT_TAG = 0x4D445852;
-  const HOST_LAYER_TAG = 0x4D444C59;
-  const EDGE_GAP = 5;
-  const BAR_H = 38;
-  const MINI_W = 156;
 
+  const HOST_LAYER_TAG = 0x4D444C59;
   // Universal UIControl / UIGestureRecognizer target-action bridge (works in jinsb 2.1.2 Script.m without newClass/callback)
   const TARGET_CLASS = "UIStepper";
   const TARGET_SEL = "cancelTrackingWithEvent:";
@@ -147,26 +143,23 @@
   let leftSide = false;
   let isNubbed = false;
   let nubTurn = 0;
-  let defaultScale = 0.66;
+
   let pinnedBid = "";
   let extraFavs = [];
-  let savedPositions = {}; // bid -> [x, y, scale, freeH]
-
-  // Edge handle, passthrough multi-window canvas & Quick Switch menu
-  let handleWin = null, handleVC = null, handleTouchBox = null, handlePill = null, handleBlur = null, handleIconView = null, handleBadge = null;
+  let handleWin=null,handleVC=null,handleTouchBox=null,handlePill=null,handleGlyph=null;
   let panelWin = null, panelVC = null, panelRoot = null;
-  let hasNativePassthrough = false;
+
   let menuWin = null, menuVC = null, menuRoot = null, menuScroll = null;
   const tabs=[];
-  let menuPage=0, confirmClose=false, confirmGeneration=0;
+  let menuPage=0;
 
   let menuOpen = false;
   let menuTab = 0; // 0 = Recents, 1 = Favorites, 2 = All Apps
   const menuRowTargets = [];
 
-  // Multi-Window Sessions: bid -> FloatingSession
+  // At most one selected app. Lookups also guard delayed UI callbacks.
   const sessions = new Map();
-  const zOrder = []; // oldest -> frontmost bid
+
   let focusedBid = "";
   let windowsStashed = false;
   let keyboardFocusRule = null;
@@ -175,82 +168,27 @@
 
   const pendingLayerRefresh = new Set();
 
-  // Handle gesture state
-  let handlePanMode = 0;
-  let handlePanStartPt = [0, 0];
-  let handlePanStartYRatio = 0.46;
-
-  function maxOpenWindows() {
-    const n = Number(pref("maxWindows"));
-    return n >= 1 && n <= 6 ? Math.round(n) : 4;
-  }
-
-  function isFreeAspect() {
-    return !!pref("freeResize");
-  }
-
-  function showEdgeHandlePref() {
-    const v = pref("showHandle");
-    return v === undefined || v === null ? true : !!v;
-  }
-
-  function displayCornerRadius() {
-    const scr = safe("mainScr", () => cls("UIScreen").mainScreen());
-    if (scr) {
-      for (const sel of ["_displayCornerRadius", "displayCornerRadius"]) {
-        if (has(scr, sel)) {
-          const r = Number(safe("dcr", () => scr.call(sel), 0));
-          if (r > 4 && r < 80) return r;
-        }
-      }
-    }
-    return 39;
-  }
-
   function loadState() {
     const d = safe("loadState", () => defaults().dictionaryForKey_(STATE_KEY), null);
     if (d && typeof d === "object") {
-      if (typeof d.yRatio === "number" && d.yRatio >= 0.08 && d.yRatio <= 0.92) handleYRatio = d.yRatio;
+      if (typeof d.yRatio === "number" && d.yRatio >= 0 && d.yRatio <= 1) handleYRatio = d.yRatio;
       if (typeof d.pinned === "string" && d.pinned.length > 0) pinnedBid = d.pinned;
       if (Array.isArray(d.hiddenFavs)) hiddenFavorites = d.hiddenFavs.slice(0,80);
       if (Array.isArray(d.favs)) extraFavs = d.favs.filter(x => typeof x === "string" && x.length > 0);
-      if (d.winPos && typeof d.winPos === "object") savedPositions = Object.assign({}, d.winPos);
     }
-    leftSide = !!pref("left");
-    const sc = Number(pref("windowScale"));
-    defaultScale = (sc >= 40 && sc <= 92 ? sc : 66) / 100;
+    leftSide=!!pref("left");
     menuTab = defaultTab();
   }
 
   function saveState() {
     safe("saveState", () => {
-      // Keep only last 24 window positions so defaults stays tiny
-      const keys = Object.keys(savedPositions);
-      if (keys.length > 24) {
-        const trimmed = {};
-        for (const k of keys.slice(keys.length - 24)) trimmed[k] = savedPositions[k];
-        savedPositions = trimmed;
-      }
       defaults().setObject_forKey_({
         yRatio: handleYRatio,
         pinned: pinnedBid || "",
         favs: extraFavs,
         hiddenFavs: hiddenFavorites,
-        winPos: savedPositions,
       }, STATE_KEY);
     });
-  }
-
-  function recordWindowPlacement(sess) {
-    if (!sess || !sess.bid) return;
-    const point=sess.minimized && sess.returnPos ? sess.returnPos : sess.pos;
-    delete savedPositions[sess.bid];
-    savedPositions[sess.bid] = [
-      Math.round(point[0]),
-      Math.round(point[1]),
-      Number(sess.scale.toFixed(3)),
-      Math.round(sess.customBodyH || 0),
-    ];
   }
 
   function allFavorites() {
@@ -275,8 +213,7 @@
     if (!was) extraFavs.unshift(bid);
     else if (String(pref("favorites")||"").split(/[\s,;]+/).includes(bid)) hiddenFavorites.push(bid);
     saveState();
-    const sess = sessions.get(bid);
-    if (sess) updateSessionStar(sess);
+
     if (menuOpen) rebuildMenuRows();
   }
 
@@ -448,7 +385,7 @@
       if (!bid || typeof bid !== "string" || bid === front || bid.startsWith("com.apple.springboard")) return;
       if (!out.includes(bid)) out.push(bid);
     };
-    for (const openBid of zOrder.slice().reverse()) push(openBid);
+    if(focusedBid) push(focusedBid);
     if (pinnedBid) push(pinnedBid);
 
     safe("switcherRecents", () => {
@@ -722,7 +659,7 @@
     }, null);
   }
 
-  // ---- Per-Session RBSAssertion + MilkyWay Sync + Active Window Keyboard Focus ----
+  // ---- App presentation and keyboard focus ----
   function releaseSessionAssertion(sess) {
     if (!sess) return;
     const existing = sess.assertion || assertionKeep.get(sess.bid);
@@ -763,17 +700,6 @@
     }, false);
   }
 
-  function syncMilkyWayBackgrounder(bid, sid, active) {
-    const mwCls = cls("MWBackgrounderManager");
-    if (!mwCls || !has(mwCls, "sharedInstance")) return;
-    safe("mwSync", () => {
-      const mgr = mwCls.sharedInstance();
-      if (!mgr) return;
-      if (bid && has(mgr, "setForeground:enabled:")) mgr.setForeground_enabled_(bid, !!active);
-      if (sid && has(mgr, "setForegroundSceneID:enabled:")) mgr.setForegroundSceneID_enabled_(sid, !!active);
-    });
-  }
-
   function releaseKeyboardFocusRule() {
     if (keyboardFocusRule) {
       safe("relKB", () => {
@@ -790,7 +716,7 @@
       return;
     }
     const sess = sessions.get(focusedBid);
-    if (!sess || !sess.scene || sess.minimized) {
+    if (!sess || !sess.scene) {
       releaseKeyboardFocusRule();
       return;
     }
@@ -997,7 +923,7 @@
     }
 
     sess.container.setTransform_(savedTransform);
-    if (sess.bodyView && !sess.minimized) {
+    if (sess.bodyView) {
       const bf = sess.bodyView.bounds();
       layoutSessionHostedContent(sess, bf[2], bf[3]);
     }
@@ -1014,7 +940,7 @@
     if (!sess) return;
     const oldScene = sess.scene;
     const oldBid = sess.bid;
-    const oldSid = sess.sceneId;
+
     const oldSnap = sess.origSettings;
 
     sess.leaseActive = false;
@@ -1027,7 +953,7 @@
 
     if (keyboardFocusBid === oldBid) releaseKeyboardFocusRule();
     releaseSessionAssertion(sess);
-    if (oldBid || oldSid) syncMilkyWayBackgrounder(oldBid, oldSid, false);
+
 
     if (sess.fallbackHM) {
       const reqId = REQUESTER_PREFIX + oldBid;
@@ -1100,7 +1026,6 @@
     sess.leaseActive = true;
     const myProbe = ++sess.probeId;
 
-    syncMilkyWayBackgrounder(bid, sid, true);
     const [dispW, dispH] = canonicalDisplaySize(null);
     mutateSceneSettings(scene, mut => configureHostedPhoneSettings(mut, dispW, dispH));
     acquireSessionAssertion(sess);
@@ -1158,7 +1083,7 @@
     sess.container = container;
     sess.bodyView.insertSubview_atIndex_(container, 0);
 
-    // Re-layout window now that we know exact scene aspect ratio
+    // Apply the real app aspect ratio without changing the active side.
     layoutSessionWindow(sess, false);
     const mounted = rebuildSessionLayers(sess, "initialMount", true);
 
@@ -1171,7 +1096,7 @@
 
     for (const delay of [0.10, 0.28, 0.65, 1.25]) {
       after(delay, () => {
-        if (!sessions.has(bid) || !sess.leaseActive || sess.probeId !== myProbe || !sess.scene) return;
+        if (sessions.get(bid)!==sess || !sess.leaseActive || sess.probeId !== myProbe || !sess.scene) return;
         acquireSessionAssertion(sess);
         if (focusedBid === bid) syncKeyboardFocusToFocusedWindow();
         mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut, dispW, dispH));
@@ -1195,7 +1120,6 @@
 
     const existing = findBestScene(bid);
     if (existing && pidForBundleId(bid, existing) > 0) {
-
       mountSceneIntoSession(sess, existing);
       return;
     }
@@ -1223,339 +1147,122 @@
           return;
         }
         idx++;
-
-
         if (idx < 12) stepProbe();
-        else showSessionStatus(sess, "Chưa dựng được Scene nền.\nChạm nút dưới để đánh thức ứng dụng.", true);
+        else showSessionStatus(sess, "Chưa mở được " + appNameFor(bid) + ".\nChạm nút bên dưới để thử lại.", true);
       });
     };
     stepProbe();
   }
 
-  // ---- Passthrough Multi-Window Host Canvas (MWPassthroughWindow + MWPassthroughView) ----
+  // One app, one edge. The panel's window only covers its visible rectangle.
+  // The handle and rail have their own small hit areas.
+  const clamp=(n,low,high)=>Math.max(low,Math.min(n,high));
+  let travel=0, motion=0;
+  let railWin=null, railRoot=null, railOpen=false, railIds=[];
+  const railTargets=[];
+  let pan=null;
+  const slotWidth=48;
+  function animate(yes,fn) {
+    if(!yes) return fn();
+    const V=cls("UIView");
+    V.beginAnimations_context_(null,null);
+    V.setAnimationDuration_(.23);
+    if(has(V,"setAnimationBeginsFromCurrentState:")) V.setAnimationBeginsFromCurrentState_(true);
+    try {fn();} finally {V.commitAnimations();}
+  }
+  function positionFor(sess) {
+    const [W,H]=screen;
+    const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
+      ? sess.nativeSize[1]/sess.nativeSize[0] : H/W;
+    const width=Math.floor(Math.min(W*roundedSetting("panelWidth",80,56,86)/100,
+      W-slotWidth-12,(H-112)/ratio));
+    const height=Math.round(width*ratio);
+    const top=Math.max(56,Math.round((H-height)/2));
+    const x=(leftSide?-width:W)+(leftSide?1:-1)*(width+6)*travel;
+    return [Math.round(x),top,width,height];
+  }
+  function layoutHandle(animated) {
+    if(!handleWin) return;
+    const [W,H]=screen;
+    const sess=sessions.get(focusedBid);
+    const [x,y,w,h]=positionFor(sess);
+    // On opening, the handle slides to the leading edge of the app.
+    const bx=clamp(leftSide?x+w:x-slotWidth,0,W-slotWidth);
+    const center=clamp(76+(H-152)*handleYRatio,76,H-76);
+    const side=leftSide?1:-1;
+    const off=isNubbed && !travel && !railOpen && !menuOpen;
+    const pw=off?14:27;
+    const px=leftSide ? (off?0:4) : slotWidth-pw-(off?0:4);
+    const open=!!sess && !windowsStashed;
+    handleGlyph.setText_((open?-side:side)>0?"›":"‹");
+    handleGlyph.setTextColor_(accents());
+    animate(animated,()=>{
+      handleWin.setFrame_([Math.round(bx),Math.round(center-36),slotWidth,72]);
+      handleTouchBox.setFrame_([0,0,slotWidth,72]);
+      handlePill.setFrame_([px,4,pw,64]);
+      handlePill.layer().setCornerRadius_(pw/2);
+      handlePill.setAlpha_(off ? .67 : .97);
+      handleGlyph.setFrame_([0,0,pw,62]);
+      if(sess && panelWin) panelWin.setFrame_([x,y,w,h]);
+    });
+  }
+  function scheduleAutoNub() {
+    const serial=++nubTurn;
+    if(isNubbed){isNubbed=false;layoutHandle(true);}
+    const delay=roundedSetting("autoNubSec",5,0,30);
+    if(!delay || railOpen || menuOpen || travel>0 || !enabled || covered) return;
+    after(delay,()=>{
+      if(serial!==nubTurn || !enabled || covered || railOpen || menuOpen || travel || pan) return;
+      isNubbed=true;layoutHandle(true);
+    });
+  }
   function ensurePanelWindow() {
-    const sc = updateScreenMetrics();
-    if (!sc) return false;
-    if (panelWin) {
-      if (!sc.isEqual_(panelWin.windowScene())) panelWin.setWindowScene_(sc);
-      panelWin.setFrame_([0, 0, screen[0], screen[1]]);
-      panelRoot.setFrame_([0, 0, screen[0], screen[1]]);
+    const sc=updateScreenMetrics();
+    if(!sc) return false;
+    if(panelWin){
+      if(!sc.isEqual_(panelWin.windowScene())) panelWin.setWindowScene_(sc);
       return true;
     }
-
-    const ptWinCls = cls("MWPassthroughWindow");
-    const ptViewCls = cls("MWPassthroughView");
-    hasNativePassthrough = !!(ptWinCls && ptViewCls);
-
-    panelWin = (ptWinCls || cls("UIWindow")).alloc().initWithWindowScene_(sc);
+    panelWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
     panelWin.setWindowLevel_(1050);
     panelWin.setTag_(PANEL_TAG);
-    panelWin.setFrame_([0, 0, screen[0], screen[1]]);
-    panelWin.setBackgroundColor_(color("clearColor"));
-    panelWin.setOpaque_(false);
-    if (has(panelWin, "setOverrideUserInterfaceStyle:")) panelWin.setOverrideUserInterfaceStyle_(2);
-
-    panelVC = cls("UIViewController").alloc().init();
-    if (ptViewCls) {
-      panelRoot = ptViewCls.alloc().initWithFrame_([0, 0, screen[0], screen[1]]);
-      panelVC.setView_(panelRoot);
-    } else {
-      panelRoot = panelVC.view();
-      panelRoot.setFrame_([0, 0, screen[0], screen[1]]);
-    }
-    panelRoot.setTag_(PANEL_ROOT_TAG);
-    panelRoot.setBackgroundColor_(color("clearColor"));
-    panelWin.setRootViewController_(panelVC);
     panelWin.setHidden_(true);
     panelWin.setUserInteractionEnabled_(false);
-    whenGone(panelWin, "setHidden:", 1);
+    panelWin.setClipsToBounds_(true);
+    panelWin.layer().setCornerRadius_(27);
+    panelWin.setBackgroundColor_(color("blackColor"));
+    panelVC=cls("UIViewController").alloc().init();
+    panelWin.setRootViewController_(panelVC);
+    panelRoot=panelVC.view();
+    whenGone(panelWin,"setHidden:",1);
     return true;
   }
-
   function syncPanelVisibility() {
-    if (!panelWin) return;
-    const shouldShow = enabled && !covered && sessions.size > 0 && !windowsStashed;
-    panelWin.setUserInteractionEnabled_(shouldShow);
-    panelWin.setHidden_(!shouldShow);
-    updateHandleBadge();
+    const visible=enabled && !covered && sessions.size>0 && !windowsStashed;
+    if(panelWin){
+      panelWin.setUserInteractionEnabled_(visible);
+      panelWin.setHidden_(!visible);
+    }
     syncKeyboardFocusToFocusedWindow();
   }
-
-  // ---- MilkyWay Free-Floating Window Creation, Dragging, Resizing & Minimize ----
-  function sessionWindowSize(sess) {
-    if (sess.minimized) return [sess.edgeSide?roundedSetting("tab",46,44,68):MINI_W,BAR_H,0];
-    const minW = Math.round(Math.max(156, screen[0] * 0.40));
-    const maxW = screen[0] - 12;
-    const w = Math.round(Math.max(minW, Math.min(maxW, screen[0] * sess.scale)));
-    const refW = sess.nativeSize[0] > 100 ? sess.nativeSize[0] : screen[0];
-    const refH = sess.nativeSize[1] > 100 ? sess.nativeSize[1] : screen[1];
-    const aspect = refH / Math.max(1, refW);
-    let bodyH;
-    if (isFreeAspect() && sess.customBodyH > 120) {
-      bodyH = Math.round(Math.max(130, Math.min(screen[1] - 96, sess.customBodyH)));
-    } else {
-      bodyH = Math.round(Math.min(screen[1] - 96, w * aspect));
-    }
-    return [w, BAR_H + bodyH, bodyH];
+  function layoutSessionWindow(sess,animated) {
+    if(!sess || sessions.get(sess.bid)!==sess) return;
+    const [,,w,h]=positionFor(sess);
+    panelRoot.setFrame_([0,0,w,h]);
+    sess.bodyView.setFrame_([0,0,w,h]);
+    layoutSessionHostedContent(sess,w,h);
+    layoutHandle(animated);
   }
-
-  function clampWindowPosition(pos, w, totalH) {
-    const dx = Math.max(0, screen[0] - w);
-    const top = screen[1] >= 800 ? 54 : 33;
-    const bottom = Math.max(top,screen[1] - totalH - (screen[1] >= 800 ? 34 : 18));
-    return [Math.min(dx,Math.max(0,Math.round(pos[0]))),Math.max(top,Math.min(bottom,Math.round(pos[1])))];
-  }
-
-  // Use the nearest free track along the requested edge. A minimized window
-  // must not cover the launcher or another app's tab.
-  function placeMini(sess) {
-    const [w,h]=sessionWindowSize(sess);
-    const [x,y]=clampWindowPosition(sess.pos,w,h);
-    const wanted=sess.edgeSide<0?0:sess.edgeSide>0?screen[0]-w:x;
-    const blocks=[];
-    if (handleWin && showEdgeHandlePref()) blocks.push(handleWin.frame());
-    for(const other of sessions.values()) {
-      if(other===sess || !other.minimized) continue;
-      const [ow,oh]=sessionWindowSize(other);
-      blocks.push([...other.pos,ow,oh]);
-    }
-    const candidates=[y];
-    for(const [,by,,bh] of blocks) candidates.push(by+bh+6,by-h-6);
-    candidates.sort((a,b)=>Math.abs(a-y)-Math.abs(b-y));
-    for(const yy of candidates) {
-      const p=clampWindowPosition([wanted,yy],w,h);
-      if(!blocks.some(([bx,by,bw,bh])=>p[0]+w>bx-4 && p[0]<bx+bw+4 && p[1]+h>by-4 && p[1]<by+bh+4)) return p;
-    }
-    return [wanted,y];
-  }
-  function changeMini(sess,small,side) {
-    if(small && !sess.minimized) sess.returnPos=sess.pos.slice();
-    if(!small && sess.returnPos) sess.pos=sess.returnPos.slice();
-    sess.minimized=small;
-    sess.edgeSide=small?(side||0):0;
-    if(small) sess.pos=placeMini(sess);
-    focusSession(sess);
-    layoutSessionWindow(sess,true);
-    recordWindowPlacement(sess);
-    saveState();
-  }
-
-  function pickInitialPlacement(bid) {
-    const saved = savedPositions[bid];
-    let scale = defaultScale;
-    let customBodyH = 0;
-    if (Array.isArray(saved) && saved.length >= 3) {
-      if (saved[2] >= 0.38 && saved[2] <= 0.94) scale = saved[2];
-      if (saved[3] > 120) customBodyH = saved[3];
-    }
-
-    const w = Math.round(screen[0] * scale);
-    const h = Math.round(w * (screen[1] / Math.max(1, screen[0]))) + BAR_H;
-
-    // If no other windows are at the saved position, use saved position; otherwise smartly cascade/split!
-    const count = sessions.size;
-    if (Array.isArray(saved) && count === 0) {
-      return { pos: clampWindowPosition([saved[0], saved[1]], w, h), scale, customBodyH };
-    }
-
-    if (count === 0) {
-      const x = leftSide ? 10 : Math.max(10, screen[0] - w - 10);
-      const y = Math.max(58, Math.round((screen[1] - h) * 0.38));
-      return { pos: [x, y], scale, customBodyH };
-    }
-
-    // Smart multi-window placement: stagger vertically & horizontally so all open tabs stay visible!
-    const baseScale = count >= 1 && scale > 0.62 ? 0.56 : scale;
-    const nw = Math.round(screen[0] * baseScale);
-    const nh = Math.round(nw * (screen[1] / Math.max(1, screen[0]))) + BAR_H;
-    const slot = count % 4;
-    const candidates = [
-      [10, 56],
-      [Math.max(10, screen[0] - nw - 10), Math.max(96, Math.min(screen[1] - nh - 28, Math.round(screen[1] * 0.44)))],
-      [Math.max(10, Math.round((screen[0] - nw) / 2)), 80],
-      [14, Math.max(110, screen[1] - nh - 40)],
-    ];
-    const picked = candidates[slot];
-    return { pos: clampWindowPosition(picked, nw, nh), scale: baseScale, customBodyH: 0 };
-  }
-
-  function updateSessionStar(sess) {
-    if (!sess || !sess.starBtn) return;
-    const fav = isFavorite(sess.bid);
-    sess.starBtn.setTitle_forState_(fav ? "★" : "☆", 0);
-    sess.starBtn.setTintColor_(fav ? color("systemYellowColor") : color("whiteColor"));
-  }
-
-  let focusBorderCol = null;
-  let idleBorderCol = null;
-  function updateWindowFocusStyles() {
-    if (!focusBorderCol) focusBorderCol = accents();
-    if (!idleBorderCol) idleBorderCol = cls("UIColor").colorWithWhite_alpha_(1.0, 0.18);
-    for (const [bid, sess] of sessions.entries()) {
-      const isFoc = bid === focusedBid;
-      sess.shadowView.layer().setBorderWidth_(isFoc ? 1.5 : 0.8);
-      if (has(sess.shadowView.layer(), "setBorderColor:")) {
-        safe("bdrCol", () => sess.shadowView.layer().setBorderColor_((isFoc ? focusBorderCol : idleBorderCol).CGColor()));
-      }
-      sess.barView.setBackgroundColor_(
-        isFoc
-          ? (pref("mint") ? cls("UIColor").colorWithRed_green_blue_alpha_(0.06,0.23,0.23,0.98) : cls("UIColor").colorWithRed_green_blue_alpha_(0.17,0.13,0.31,0.98))
-          : cls("UIColor").colorWithWhite_alpha_(0.11, 0.93)
-      );
-    }
-  }
-
-  function focusSession(sess) {
-    if (!sess || !sessions.has(sess.bid)) return;
-    const idx = zOrder.indexOf(sess.bid);
-    if (idx >= 0) zOrder.splice(idx, 1);
-    zOrder.push(sess.bid);
-    focusedBid = sess.bid;
-    pinnedBid = sess.bid;
-    if (panelRoot && sess.frameView) panelRoot.bringSubviewToFront_(sess.frameView);
-    updateWindowFocusStyles();
-    updateHandleAppearance();
-    syncKeyboardFocusToFocusedWindow();
-  }
-
-  function layoutSessionWindow(sess, animated) {
-    if (!sess || !sess.frameView) return;
-    const [w, totalH, bodyH] = sessionWindowSize(sess);
-    sess.pos = clampWindowPosition(sess.pos, w, totalH);
-    const radius = sess.minimized
-      ? 16
-      : Math.max(14, Math.min(34, Math.round(displayCornerRadius() * (w / Math.max(1, screen[0])) * 0.82)));
-
-    const apply = () => {
-      sess.frameView.setFrame_([sess.pos[0], sess.pos[1], w, totalH]);
-      sess.shadowView.setFrame_([0, 0, w, totalH]);
-      sess.shadowView.layer().setCornerRadius_(radius);
-      sess.shellView.setFrame_([0, 0, w, totalH]);
-      sess.shellView.layer().setCornerRadius_(radius);
-      sess.barView.setFrame_([0, 0, w, BAR_H]);
-
-      if (sess.minimized) {
-        sess.starBtn.setHidden_(true);
-        sess.addBtn.setHidden_(true);
-        sess.fullBtn.setHidden_(true);
-        const edge=!!sess.edgeSide;
-        sess.iconView.setHidden_(false);
-        sess.iconView.setFrame_([edge?(w-26)/2:9,edge?6:9,edge?26:20,edge?26:20]);
-        sess.titleLabel.setHidden_(edge);
-        sess.titleLabel.setFrame_([34,7,Math.max(0,w-101),24]);
-        sess.minBtn.setHidden_(edge);
-        sess.minBtn.setFrame_([w-64,0,32,BAR_H]);
-        sess.minBtn.setTitle_forState_("↗",0);
-        sess.closeBtn.setHidden_(edge);
-        sess.closeBtn.setFrame_([w-32,0,32,BAR_H]);
-        sess.bodyView.setHidden_(true);
-        sess.resizeGripL.setHidden_(true);
-        sess.resizeGripR.setHidden_(true);
-      } else {
-        const compact=w<220, hideIcon=w<186;
-        sess.starBtn.setHidden_(compact);
-        sess.addBtn.setHidden_(false);
-        sess.fullBtn.setHidden_(false);
-        sess.iconView.setHidden_(hideIcon);
-        sess.minBtn.setHidden_(false);
-        sess.closeBtn.setHidden_(false);
-        sess.titleLabel.setHidden_(false);
-        sess.starBtn.setFrame_([1,0,30,BAR_H]);
-        sess.addBtn.setFrame_([compact?0:31,0,30,BAR_H]);
-        sess.iconView.setFrame_([compact?33:64,9,20,20]);
-        const start=hideIcon?30:compact?56:87;
-        sess.titleLabel.setFrame_([start,7,Math.max(0,w-start-92),24]);
-        sess.minBtn.setFrame_([w-90,0,30,BAR_H]);
-        sess.minBtn.setTitle_forState_("−",0);
-        sess.fullBtn.setFrame_([w-60,0,30,BAR_H]);
-        sess.closeBtn.setFrame_([w-30,0,30,BAR_H]);
-
-        sess.bodyView.setHidden_(false);
-        sess.bodyView.setFrame_([0, BAR_H, w, bodyH]);
-        sess.resizeGripL.setHidden_(false);
-        sess.resizeGripR.setHidden_(false);
-        sess.resizeGripL.setFrame_([0, totalH - 24, 24, 24]);
-        sess.resizeGripR.setFrame_([w - 24, totalH - 24, 24, 24]);
-        layoutSessionHostedContent(sess, w, bodyH);
-      }
-    };
-
-    if (animated) {
-      const V = cls("UIView");
-      V.beginAnimations_context_(null, null);
-      V.setAnimationDuration_(0.20);
-      apply();
-      V.commitAnimations();
-    } else {
-      apply();
-    }
-  }
-
-  function makeSessionBarBtn(sess, label, x, fn) {
-    const b = cls("UIButton").buttonWithType_(1);
-    b.setFrame_([x, 2, 26, 28]);
-    b.setTitle_forState_(label, 0);
-    b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(13.5));
-    b.setTintColor_(color("whiteColor"));
-    b.addTarget_action_forControlEvents_(makeTarget(fn, sess.targets), TARGET_SEL, 64);
-    sess.barView.addSubview_(b);
-    return b;
-  }
-
   function createFloatingSession(bid) {
-    const placement = pickInitialPlacement(bid);
-    const sess = {
-      bid,
-      sceneId: "",
-      scene: null,
-      leaseActive: false,
-      origSettings: null,
-      container: null,
-      presCtx: null,
-      fallbackHM: null,
-      nativeSize: [screen[0], screen[1]],
-      assertion: null,
-      mountedSig: "",
-      mountedCount: 0,
-      probeId: 0,
-      pos: placement.pos,
-      scale: placement.scale,
-      customBodyH: placement.customBodyH,
-      minimized: false,
-      dragStartPos: [0, 0],
-      resizeStart: [0, 0, 0, 0], // [x, scale, w, bodyH]
-      targets: [],
-    };
-
-    const [w, totalH, bodyH] = sessionWindowSize(sess);
-
-    const frameView = cls("UIView").alloc().initWithFrame_([sess.pos[0], sess.pos[1], w, totalH]);
-    frameView.setBackgroundColor_(color("clearColor"));
-    frameView.setClipsToBounds_(false);
-    sess.frameView = frameView;
-
-    const shadowView = cls("UIView").alloc().initWithFrame_([0, 0, w, totalH]);
-    shadowView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0.08, 0.96));
-    shadowView.layer().setShadowOpacity_(0.38);
-    shadowView.layer().setShadowRadius_(12);
-    shadowView.layer().setShadowOffset_([0, 4]);
-    frameView.addSubview_(shadowView);
-    sess.shadowView = shadowView;
-
-    const shellView = cls("UIView").alloc().initWithFrame_([0, 0, w, totalH]);
-    shellView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0.07, 1));
-    shellView.setClipsToBounds_(true);
-    frameView.addSubview_(shellView);
-    sess.shellView = shellView;
-
-    // Live app body container (ZERO gesture recognizers attached here so 100% of touches pass into hosted app!)
-    const bodyView = cls("UIView").alloc().initWithFrame_([0, BAR_H, w, bodyH]);
-    bodyView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0.07, 1));
+    const sess={bid,sceneId:"",scene:null,leaseActive:false,origSettings:null,
+      container:null,presCtx:null,fallbackHM:null,nativeSize:screen.slice(),assertion:null,
+      mountedSig:"",mountedCount:0,probeId:0,targets:[]};
+    const [,,w,h]=positionFor(sess);
+    const bodyView=cls("UIView").alloc().initWithFrame_([0,0,w,h]);
     bodyView.setClipsToBounds_(true);
-    bodyView.setUserInteractionEnabled_(true);
-    shellView.addSubview_(bodyView);
-    sess.bodyView = bodyView;
-
+    bodyView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(.07,1));
+    panelRoot.addSubview_(bodyView);
+    sess.bodyView=bodyView;
     const statusLabel = cls("UILabel").alloc().initWithFrame_([12, 60, w - 24, 78]);
     statusLabel.setNumberOfLines_(0);
     statusLabel.setTextAlignment_(1);
@@ -1573,6 +1280,7 @@
     retryBtn.setTitle_forState_("Đánh thức / Thử lại", 0);
     retryBtn.layer().setCornerRadius_(17);
     retryBtn.addTarget_action_forControlEvents_(makeTarget(() => {
+      if (covered || locked() || sessions.get(sess.bid)!==sess) return;
       if (frontmostBundleID() === sess.bid) {
         if (dismissFrontmostToHomeScreen()) {
           after(0.50, () => { if (sessions.get(sess.bid)===sess && !locked()) activateSessionScene(sess); });
@@ -1587,480 +1295,262 @@
     bodyView.addSubview_(retryBtn);
     sess.retryBtn = retryBtn;
 
-    // MilkyWay Free-Drag Title Bar
-    const barView = cls("UIView").alloc().initWithFrame_([0, 0, w, BAR_H]);
-    barView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(0.12, 0.95));
-    shellView.addSubview_(barView);
-    sess.barView = barView;
-
-    sess.starBtn = makeSessionBarBtn(sess, "☆", 3, () => {
-      focusSession(sess);
-      toggleFavorite(sess.bid);
-    });
-    sess.addBtn = makeSessionBarBtn(sess, "＋", 29, () => {
-      focusSession(sess);
-      if (menuOpen) closeMenu(); else openMenu();
-    });
-
-    const iconView = cls("UIImageView").alloc().initWithFrame_([57, 7, 18, 18]);
-    iconView.setClipsToBounds_(true);
-    iconView.layer().setCornerRadius_(4.5);
-    iconView.setImage_(appIconFor(bid));
-    barView.addSubview_(iconView);
-    sess.iconView = iconView;
-
-    const titleLabel = cls("UILabel").alloc().initWithFrame_([79, 4, Math.max(32, w - 163), 24]);
-    titleLabel.setText_(appNameFor(bid));
-    titleLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(12));
-    titleLabel.setTextColor_(color("whiteColor"));
-    barView.addSubview_(titleLabel);
-    sess.titleLabel = titleLabel;
-
-    sess.minBtn = makeSessionBarBtn(sess, "—", w - 82, () => {
-      sess.lastButton=Date.now();
-      changeMini(sess,!sess.minimized,0);
-    });
-
-    sess.fullBtn = makeSessionBarBtn(sess, "⤢", w - 55, () => {
-      const targetBid = sess.bid;
-      closeFloatingWindow(targetBid, true);
-      after(0.12, () => { if(enabled && !locked()) safe("openFull", () => app().launchApplicationWithIdentifier_suspended_(targetBid, false)); });
-    });
-
-    sess.closeBtn = makeSessionBarBtn(sess, "✕", w - 28, () => {
-      closeFloatingWindow(sess.bid, false);
-    });
-
-    // Tap title bar -> bring window to front & claim keyboard focus (or un-minimize on double tap / tap when minimized)
-    function onButton(g) {
-      const x=g.locationInView_(barView)[0], w=sessionWindowSize(sess)[0];
-      if(sess.minimized) return !sess.edgeSide && x>=w-64;
-      return x<(w<220?30:61) || x>=w-90;
-    }
-    const barTap = cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-      if (!sessions.has(sess.bid) || Date.now()-(sess.lastButton||0)<460 || onButton(g)) return;
-      if(sess.minimized) changeMini(sess,false,0);
-      else focusSession(sess);
-    }, sess.targets), TARGET_SEL);
-    const barDoubleTap = cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-      if (!sessions.has(sess.bid) || Date.now()-(sess.lastButton||0)<460 || onButton(g)) return;
-      changeMini(sess,!sess.minimized,0);
-    }, sess.targets), TARGET_SEL);
-    barDoubleTap.setNumberOfTapsRequired_(2);
-    barTap.requireGestureRecognizerToFail_(barDoubleTap);
-    barTap.setCancelsTouchesInView_(false);
-    barDoubleTap.setCancelsTouchesInView_(false);
-    barView.addGestureRecognizer_(barTap);
-    barView.addGestureRecognizer_(barDoubleTap);
-
-    // Free Drag Anywhere on Screen!
-    const barPan = cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-      const st = Number(g.state());
-      const tr = g.translationInView_(panelRoot);
-      if (st === 1) {
-        focusSession(sess);
-        sess.dragStartPos = [sess.pos[0], sess.pos[1]];
-      } else if (st === 2) {
-        const [cw, ch] = sessionWindowSize(sess);
-        const x=sess.dragStartPos[0]+tr[0],y=sess.dragStartPos[1]+tr[1];
-        const p=clampWindowPosition([x,y],cw,ch);
-        const shown=Math.max(-cw+44,Math.min(screen[0]-44,x));
-        sess.frameView.setFrame_([shown,p[1],cw,ch]);
-      } else if(st===3) {
-        const [cw,ch]=sessionWindowSize(sess);
-        const x=sess.dragStartPos[0]+tr[0],y=sess.dragStartPos[1]+tr[1];
-        const threshold=roundedSetting("pull",30,16,72);
-        if(sess.edgeSide && -sess.edgeSide*tr[0]>=threshold) return changeMini(sess,false,0);
-        const side=x<-24?-1:x+cw>screen[0]+24?1:0;
-        if(side && (pref("edge")==null || !!pref("edge")) && !sess.edgeSide) {
-          if(!sess.minimized) sess.returnPos=sess.dragStartPos.slice();
-          sess.edgeSide=side; sess.minimized=true;
-          syncKeyboardFocusToFocusedWindow();
-        }
-        sess.pos=clampWindowPosition([x,y],cw,ch);
-        if(sess.minimized) sess.pos=placeMini(sess);
-        layoutSessionWindow(sess,true);
-        recordWindowPlacement(sess);
-        saveState();
-      } else if(st===4 || st===5) layoutSessionWindow(sess,true);
-    }, sess.targets), TARGET_SEL);
-    barView.addGestureRecognizer_(barPan);
-
-    // Dual Bottom-Left & Bottom-Right Resize Grips
-    const makeGrip = (isLeft) => {
-      const grip = cls("UILabel").alloc().initWithFrame_([isLeft ? 0 : w - 24, totalH - 24, 24, 24]);
-      grip.setText_(isLeft ? "◣" : "◢");
-      grip.setTextAlignment_(1);
-      grip.setFont_(cls("UIFont").systemFontOfSize_(13));
-      grip.setTextColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.58));
-      grip.setUserInteractionEnabled_(true);
-
-      const rPan = cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-        const st = Number(g.state());
-        const tr = g.translationInView_(panelRoot);
-        if (st === 1) {
-          focusSession(sess);
-          const [cw, , cbh] = sessionWindowSize(sess);
-          sess.resizeStart = [sess.pos[0], sess.scale, cw, cbh];
-        } else if (st === 2) {
-          const dx = isLeft ? -tr[0] : tr[0];
-          const newScale = Math.min(0.92, Math.max(0.40, sess.resizeStart[1] + dx / Math.max(200, screen[0])));
-          sess.scale = newScale;
-          if (isFreeAspect()) {
-            sess.customBodyH = Math.max(130, Math.min(screen[1] - 96, sess.resizeStart[3] + tr[1]));
-          } else {
-            sess.customBodyH = 0;
-          }
-          if (isLeft) {
-            const [newW] = sessionWindowSize(sess);
-            sess.pos[0] = sess.resizeStart[0] + (sess.resizeStart[2] - newW);
-          }
-          layoutSessionWindow(sess, false);
-        } else if (st === 3 || st === 4) {
-          recordWindowPlacement(sess);
-          saveState();
-        }
-      }, sess.targets), TARGET_SEL);
-
-      const rDbl = cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(() => {
-        focusSession(sess);
-        sess.scale = sess.scale < 0.68 ? 0.80 : 0.54;
-        sess.customBodyH = 0;
-        layoutSessionWindow(sess, true);
-        recordWindowPlacement(sess);
-        saveState();
-      }, sess.targets), TARGET_SEL);
-      rDbl.setNumberOfTapsRequired_(2);
-
-      grip.addGestureRecognizer_(rPan);
-      grip.addGestureRecognizer_(rDbl);
-      shellView.addSubview_(grip);
-      return grip;
-    };
-
-    sess.resizeGripL = makeGrip(true);
-    sess.resizeGripR = makeGrip(false);
-
-    updateSessionStar(sess);
-    panelRoot.addSubview_(frameView);
-    layoutSessionWindow(sess, false);
     return sess;
   }
-
-  function openFloatingWindow(bid, retry) {
-    if (!enabled || covered || locked() || !canList(bid)) return;
-    const launch=++pendingLaunch;
-    if (!ensureHandleWindow() || !ensurePanelWindow()) return;
-
-    windowsStashed = false;
-
-    // If app is already open as a floating window, un-minimize & focus it to front!
-    if (sessions.has(bid)) {
-      const existing = sessions.get(bid);
-      if (existing.minimized) {
-        changeMini(existing,false,0);
-      }
-      focusSession(existing);
-      syncPanelVisibility();
-      if (!existing.leaseActive || !existing.scene) activateSessionScene(existing);
-      return;
-    }
-
-    // If this app is currently frontmost fullscreen, transition home first then spawn window!
-    if (frontmostBundleID() === bid) {
-      if (!retry && dismissFrontmostToHomeScreen()) {
-        after(0.48, () => {if(launch===pendingLaunch) openFloatingWindow(bid,true);});
-        return;
-      }
-    }
-
-    // Do not discard a window the user is still working in.
-    if(sessions.size>=maxOpenWindows()) {
-      menuTab=0;
-      syncPanelVisibility();
-      openMenu();
-      return;
-    }
-
-    const sess = createFloatingSession(bid);
-    sessions.set(bid, sess);
-    zOrder.push(bid);
-    focusSession(sess);
-    recordWindowPlacement(sess);
-    saveState();
-    syncPanelVisibility();
-    activateSessionScene(sess);
-    if (menuOpen) rebuildMenuRows();
-  }
-
-  function closeFloatingWindow(bid, forNativeTakeover) {
-    const sess = sessions.get(bid);
-    if (!sess) return;
-    recordWindowPlacement(sess);
-    releaseSessionLease(sess, !!forNativeTakeover);
-    clearTargetPool(sess.targets);
-    if (sess.frameView && has(sess.frameView, "removeFromSuperview")) {
-      sess.frameView.removeFromSuperview();
-    }
+  function closeFloatingWindow(bid,takeover) {
+    const sess=sessions.get(bid);
+    if(!sess) return;
+    ++motion;
     sessions.delete(bid);
-    const idx = zOrder.indexOf(bid);
-    if (idx >= 0) zOrder.splice(idx, 1);
-
-    if (focusedBid === bid) {
-      focusedBid = zOrder.length ? zOrder[zOrder.length - 1] : "";
-    }
-    updateWindowFocusStyles();
-    updateHandleAppearance();
+    focusedBid="";
+    travel=0;
+    windowsStashed=false;
     syncPanelVisibility();
-    saveState();
-    if (menuOpen) rebuildMenuRows();
-    if (sessions.size === 0) scheduleAutoNub();
-  }
-
-  function closeAllFloatingWindows() {
-    for (const bid of Array.from(sessions.keys())) {
-      closeFloatingWindow(bid, false);
-    }
-    windowsStashed = false;
-    syncPanelVisibility();
-  }
-
-  function toggleStashAllWindows() {
-    if (sessions.size === 0 || !showEdgeHandlePref()) return;
-    windowsStashed = !windowsStashed;
-    syncPanelVisibility();
+    clearTargetPool(sess.targets);
+    sess.bodyView.removeFromSuperview();
+    safe("release",()=>releaseSessionLease(sess,!!takeover));
+    layoutHandle(false);
+    if(railOpen) showRail();
+    if(menuOpen) {rebuildMenuRows();layoutMenu();}
     scheduleAutoNub();
   }
-
-  // ---- POHandle Edge Launcher with Multi-Tab Badge ----
-  function handleMetrics() {
-    const raw = Number(pref("handleSize"));
-    const side = raw >= 32 && raw <= 58 ? raw : 40;
-    const touchBox = Math.max(52, side + 12);
-    return [side, touchBox];
+  function closeAllFloatingWindows(){
+    pan=null;
+    ++pendingLaunch;
+    ++motion;
+    closeRail();
+    closeMenu();
+    if(focusedBid) closeFloatingWindow(focusedBid,false);
   }
-
-  function updateHandleBadge() {
-    if (!handleBadge) return;
-    const n = sessions.size;
-    if (n <= 0) {
-      handleBadge.setHidden_(true);
-      return;
-    }
-    handleBadge.setText_(String(n));
-    handleBadge.setBackgroundColor_(
-      windowsStashed
-        ? cls("UIColor").colorWithRed_green_blue_alpha_(0.96, 0.58, 0.12, 0.96)
-        : cls("UIColor").colorWithRed_green_blue_alpha_(0.16, 0.56, 0.98, 0.96)
-    );
-    handleBadge.setHidden_(false);
-  }
-
-  function scheduleAutoNub() {
-    const sec = roundedSetting("autoNubSec",4,0,30);
-    const mine = ++nubTurn;
-    if (isNubbed) {
-      isNubbed = false;
-      layoutHandle(true);
-    }
-    if (!sec || sec <= 0 || menuOpen) return;
-    after(sec, () => {
-      if (mine !== nubTurn || menuOpen || !handleWin) return;
-      isNubbed = true;
-      layoutHandle(true);
+  function collapse() {
+    ++pendingLaunch;
+    closeRail();
+    closeMenu();
+    const sess=sessions.get(focusedBid);
+    if(!sess) return;
+    const token=++motion;
+    travel=0;
+    windowsStashed=true;
+    panelWin.setUserInteractionEnabled_(false);
+    releaseKeyboardFocusRule();
+    layoutHandle(true);
+    after(.25,()=>{
+      if(token===motion && sessions.get(sess.bid)===sess) closeFloatingWindow(sess.bid,false);
     });
   }
-
-  function layoutHandle(animated) {
-    if (!handleWin) return;
-    const [side, box] = handleMetrics();
-    const minY = 72, maxY = Math.max(minY + 20, screen[1] - side - 72);
-    const centerY = Math.round(minY + (maxY - minY) * Math.min(1, Math.max(0, handleYRatio)) + side / 2);
-    const boxY = Math.round(centerY - box / 2);
-
-    const nubPct = isNubbed ? Math.min(0.80, Math.max(0, roundedSetting("nubPercent",50,0,75) / 100)) : 0;
-    const hidden = Math.round(side * nubPct);
-    const pillScreenX = leftSide ? (EDGE_GAP - hidden) : (screen[0] - side - EDGE_GAP + hidden);
-    const boxX = leftSide ? 0 : (screen[0] - box);
-    const pillLocalX = pillScreenX - boxX;
-    const pillLocalY = Math.round((box - side) / 2);
-    const radius = Math.round(side * ((isNubbed ? 6.0 : 8.5) / 34.0));
-    const iconPad = 5;
-    const iconSide = Math.max(16, side - iconPad * 2);
-
-    const apply = () => {
-      handleWin.setFrame_([boxX, boxY, box, box]);
-      handleTouchBox.setFrame_([0, 0, box, box]);
-      handlePill.setFrame_([pillLocalX, pillLocalY, side, side]);
-      handlePill.setAlpha_(isNubbed ? 0.68 : 0.98);
-      handlePill.layer().setCornerRadius_(radius);
-      handleBlur.setFrame_([0, 0, side, side]);
-      handleBlur.layer().setCornerRadius_(radius);
-      handleIconView.setFrame_([iconPad, iconPad, iconSide, iconSide]);
-      handleIconView.layer().setCornerRadius_(Math.round(iconSide * 0.23));
-      handleBadge.setFrame_([leftSide ? (side - 14) : -4, -4, 18, 18]);
-    };
-
-    if (animated) {
-      const V = cls("UIView");
-      V.beginAnimations_context_(null, null);
-      V.setAnimationDuration_(0.22);
-      apply();
-      V.commitAnimations();
-    } else {
-      apply();
+  function openFloatingWindow(bid,retry) {
+    if(!enabled || covered || locked() || !canList(bid)) return;
+    const generation=++pendingLaunch;
+    closeRail();
+    closeMenu();
+    if(frontmostBundleID()===bid){
+      if(!retry && dismissFrontmostToHomeScreen()){
+        after(.48,()=>{if(generation===pendingLaunch)openFloatingWindow(bid,true);});
+      } else showRail();
+      return;
+    }
+    if(!ensureHandleWindow() || !ensurePanelWindow()) return;
+    if(focusedBid && focusedBid!==bid) closeFloatingWindow(focusedBid,false);
+    ++motion; ++nubTurn;
+    windowsStashed=false;
+    isNubbed=false;
+    let sess=sessions.get(bid);
+    if(!sess) {
+      sess=createFloatingSession(bid);
+      sessions.set(bid,sess);
+      focusedBid=bid;
+      pinnedBid=bid;
+      saveState();
+      travel=0;
+      layoutSessionWindow(sess,false);
+    }
+    syncPanelVisibility();
+    travel=1;
+    layoutHandle(true);
+    if(!sess.leaseActive && !sess.loading){
+      sess.loading=true;
+      safe("Mado",()=>activateSessionScene(sess));
     }
   }
-
-  function updateHandleAppearance() {
-    if (!handleIconView) return;
-    const activeBid = focusedBid || (pinnedBid && canList(pinnedBid) ? pinnedBid : "");
-    const img = activeBid ? appIconFor(activeBid) : null;
-    if (img) {
-      handleIconView.setImage_(img);
-    } else {
-      const sym = safe("sym", () => cls("UIImage").systemImageNamed_("macwindow.on.rectangle"));
-      handleIconView.setImage_(sym);
-      handleIconView.setTintColor_(color("whiteColor"));
+  function railList() {
+    const front=frontmostBundleID();
+    const count=Math.min(roundedSetting("railCount",5,3,8),Math.floor((screen[1]-164)/54));
+    const ids=[];
+    for(const bid of [...allFavorites(),pinnedBid,...recentBundleIDs()]){
+      if(ids.length>=count) break;
+      if(bid && bid!==front && !ids.includes(bid) && canList(bid)) ids.push(bid);
     }
-    updateHandleBadge();
+    return ids;
   }
-
+  function closeRail() {
+    if(!railOpen) return;
+    railOpen=false;
+    railWin.setHidden_(true);
+    clearTargetPool(railTargets);
+    for(const view of toArray(railRoot.subviews())) view.removeFromSuperview();
+    railIds=[];
+    scheduleAutoNub();
+  }
+  function placeRail(slide) {
+    if(!railOpen) return;
+    const [hx,hy,hw,hh]=handleWin.frame();
+    const height=(railIds.length+1)*54+10, width=64;
+    const x=hx<screen[0]/2 ? hx+hw+2 : hx-width-2;
+    const y=clamp(Math.round(hy+hh/2-height/2),54,screen[1]-height-40);
+    railRoot.setFrame_([0,0,width,height]);
+    if(slide) {
+      railWin.setFrame_([x+(hx<screen[0]/2?-24:24),y,width,height]);
+      railRoot.setAlpha_(0);
+      railWin.setHidden_(false);
+    }
+    animate(slide,()=>{
+      railWin.setFrame_([x,y,width,height]);
+      railRoot.setAlpha_(1);
+    });
+  }
+  function showRail() {
+    if(!enabled || covered || locked() || !ensureHandleWindow()) return;
+    ++pendingLaunch;
+    closeMenu();
+    closeRail();
+    isNubbed=false;
+    ++nubTurn;
+    layoutHandle(false);
+    const sc=handleWin.windowScene();
+    if(!railWin) {
+      railWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
+      railWin.setWindowLevel_(1054);
+      railWin.setHidden_(true);
+      railWin.setBackgroundColor_(color("clearColor"));
+      const root=cls("UIViewController").alloc().init();
+      railWin.setRootViewController_(root);
+      railRoot=root.view();
+      railRoot.setClipsToBounds_(true);
+      railRoot.layer().setCornerRadius_(28);
+      railRoot.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.105,.09,.17,.96));
+      whenGone(railWin,"setHidden:",1);
+    } else if(!sc.isEqual_(railWin.windowScene())) railWin.setWindowScene_(sc);
+    railIds=railList();
+    railOpen=true;
+    [...railIds,null].forEach((bid,i)=>{
+      const b=cls("UIButton").buttonWithType_(0);
+      b.setFrame_([5,5+54*i,54,54]);
+      b.layer().setCornerRadius_(19);
+      if(bid===focusedBid) b.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1,.19));
+      const name=bid?appNameFor(bid):"Chọn ứng dụng khác";
+      if(has(b,"setAccessibilityLabel:")) b.setAccessibilityLabel_(name);
+      const image=bid?appIconFor(bid):null;
+      if(image) {
+        const v=cls("UIImageView").alloc().initWithFrame_([6,6,42,42]);
+        v.setUserInteractionEnabled_(false);
+        v.setClipsToBounds_(true);
+        v.layer().setCornerRadius_(10);
+        v.setImage_(image);b.addSubview_(v);
+      } else {
+        b.setTitle_forState_(bid?(Array.from(name)[0]||"☆").toUpperCase():"•••",0);
+        b.setTitleColor_forState_(accents(),0);
+        b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(18));
+      }
+      b.addTarget_action_forControlEvents_(makeTarget(()=>{
+        if(!railOpen || locked()) return;
+        if(bid) openFloatingWindow(bid);
+        else {closeRail();openMenu();}
+      },railTargets),TARGET_SEL,64);
+      railRoot.addSubview_(b);
+    });
+    placeRail(true);
+  }
+  function handleTap() {
+    if(!enabled || covered || locked()) return;
+    if(menuOpen) return closeMenu();
+    if(railOpen) return closeRail();
+    if(focusedBid && !windowsStashed) return collapse();
+    showRail();
+  }
+  function handleDrag(g) {
+    const st=Number(g.state());
+    if(!enabled || covered || !handleWin) return;
+    if(st===1){
+      if(locked()) return;
+      pan={axis:"",ratio:handleYRatio,open:!!focusedBid && !windowsStashed};
+      ++nubTurn;
+    }
+    if(!pan) return;
+    const coords=handleWin.windowScene().screen().fixedCoordinateSpace();
+    const [px,py]=handleTouchBox.convertPoint_toCoordinateSpace_(g.locationInView_(handleTouchBox),coords);
+    if(st===1){
+      const d=g.translationInView_(handleTouchBox);
+      pan.x=px-d[0];pan.y=py-d[1];
+      return;
+    }
+    const dx=(px-pan.x)*(leftSide?1:-1),dy=py-pan.y;
+    if(!pan.axis && Math.max(Math.abs(dx),Math.abs(dy))>6) pan.axis=Math.abs(dy)>Math.abs(dx)?"y":"x";
+    const cancelled=st===4 || st===5;
+    if(pan.axis==="y"){
+      handleYRatio=cancelled?pan.ratio:clamp(pan.ratio+dy/(screen[1]-152),0,1);
+      isNubbed=false;layoutHandle(false);placeRail(false);
+      if(menuOpen) layoutMenu();
+    } else if(pan.axis==="x" && pan.open && !railOpen && !menuOpen && focusedBid){
+      const w=positionFor(sessions.get(focusedBid))[2];
+      travel=clamp(1+dx/(w+6),0,1);
+      layoutHandle(false);
+    }
+    if(st!==3 && !cancelled) return;
+    const finished=pan;
+    pan=null;
+    const threshold=roundedSetting("pull",24,12,60);
+    if(!cancelled && finished.axis==="x" && dx<=-threshold){
+      if(menuOpen) return closeMenu();
+      if(railOpen) return closeRail();
+      if(finished.open) return collapse();
+    }
+    travel=focusedBid && !windowsStashed?1:0;
+    layoutHandle(true);
+    if(!cancelled && finished.axis==="x" && dx>=threshold) return showRail();
+    if(!cancelled && finished.axis==="y") saveState();
+    scheduleAutoNub();
+  }
   function ensureHandleWindow() {
     if(!enabled || covered || locked()) return false;
-    const sc = updateScreenMetrics();
-    if (!sc) return false;
-    if (handleWin) {
-      if (!sc.isEqual_(handleWin.windowScene())) handleWin.setWindowScene_(sc);
-      handleWin.setHidden_(!enabled || covered || !showEdgeHandlePref());
+    const sc=updateScreenMetrics();
+    if(!sc) return false;
+    if(handleWin){
+      if(!sc.isEqual_(handleWin.windowScene())) handleWin.setWindowScene_(sc);
+      handleWin.setHidden_(false);
       return true;
     }
-    const [side, box] = handleMetrics();
-    handleWin = cls("UIWindow").alloc().initWithWindowScene_(sc);
+    handleWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
     handleWin.setWindowLevel_(1052);
     handleWin.setTag_(HANDLE_TAG);
     handleWin.setBackgroundColor_(color("clearColor"));
     handleWin.setOpaque_(false);
-    handleVC = cls("UIViewController").alloc().init();
+    handleVC=cls("UIViewController").alloc().init();
     handleWin.setRootViewController_(handleVC);
-    whenGone(handleWin, "setHidden:", 1);
-
-    handleTouchBox = handleVC.view();
-    handleTouchBox.setFrame_([0, 0, box, box]);
+    whenGone(handleWin,"setHidden:",1);
+    handleTouchBox=handleVC.view();
     handleTouchBox.setBackgroundColor_(color("clearColor"));
-    handleTouchBox.setClipsToBounds_(false);
-
-    handlePill = cls("UIView").alloc().initWithFrame_([0, 0, side, side]);
-    handlePill.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.05));
-    handlePill.layer().setShadowOpacity_(0.32);
-    handlePill.layer().setShadowRadius_(4);
-    handlePill.layer().setShadowOffset_([0, 1]);
+    handlePill=cls("UIView").alloc().initWithFrame_([0,0,27,64]);
+    handlePill.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.14,.12,.23,.96));
+    handlePill.setUserInteractionEnabled_(false);
     handleTouchBox.addSubview_(handlePill);
-
-    handleBlur = cls("UIVisualEffectView").alloc().initWithEffect_(cls("UIBlurEffect").effectWithStyle_(17));
-    handleBlur.setFrame_([0, 0, side, side]);
-    handleBlur.setClipsToBounds_(true);
-    handleBlur.setUserInteractionEnabled_(false);
-    handlePill.addSubview_(handleBlur);
-
-    handleIconView = cls("UIImageView").alloc().initWithFrame_([5, 5, side - 10, side - 10]);
-    handleIconView.setContentMode_(1);
-    handleIconView.setClipsToBounds_(true);
-    handleIconView.setUserInteractionEnabled_(false);
-    handlePill.addSubview_(handleIconView);
-
-    handleBadge = cls("UILabel").alloc().initWithFrame_([-4, -4, 18, 18]);
-    handleBadge.setFont_(cls("UIFont").boldSystemFontOfSize_(10.5));
-    handleBadge.setTextColor_(color("whiteColor"));
-    handleBadge.setTextAlignment_(1);
-    handleBadge.setClipsToBounds_(true);
-    handleBadge.layer().setCornerRadius_(9);
-    handleBadge.setHidden_(true);
-    handlePill.addSubview_(handleBadge);
-
-    // Tap handle: close menu -> stash/unstash open floating windows -> or open pinned/QuickSwitch
-    const tap = cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(() => {
-      scheduleAutoNub();
-      if (menuOpen) { closeMenu(); return; }
-      if (sessions.size > 0) {
-        toggleStashAllWindows();
-        return;
-      }
-      openMenu();
-    }), TARGET_SEL);
-
-    // Long-press handle: open Quick Switch to spawn additional windows/tabs!
-    const hold = cls("UILongPressGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-      if (Number(g.state()) !== 1) return;
-      scheduleAutoNub();
-      if (menuOpen) closeMenu(); else openMenu();
-    }), TARGET_SEL);
-    hold.setMinimumPressDuration_(0.28);
-
-    const pan = cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g => {
-      const st = Number(g.state());
-      const wsc = handleWin ? handleWin.windowScene() : mainWindowScene();
-      const coord = wsc ? wsc.screen().fixedCoordinateSpace() : null;
-      if (!coord) return;
-      const pt = handleTouchBox.convertPoint_toCoordinateSpace_(g.locationInView_(handleTouchBox), coord);
-
-      if (st === 1) {
-        handlePanMode = 0;
-        handlePanStartPt = [pt[0], pt[1]];
-        handlePanStartYRatio = handleYRatio;
-        nubTurn++;
-      } else if (st === 2) {
-        const dx = pt[0] - handlePanStartPt[0];
-        const dy = pt[1] - handlePanStartPt[1];
-        if (handlePanMode === 0) {
-          if (Math.hypot(dx, dy) < 7) return;
-          handlePanMode = Math.abs(dx) > Math.abs(dy) * 1.15 ? 1 : 2;
-        }
-        if (handlePanMode === 2) {
-          if (isNubbed) isNubbed = false;
-          const [sNow] = handleMetrics();
-          const span = Math.max(120, screen[1] - sNow - 144);
-          handleYRatio = Math.min(1, Math.max(0, handlePanStartYRatio + dy / span));
-          leftSide = pt[0] < screen[0] / 2;
-          layoutHandle(false);
-          if (menuOpen) layoutMenu();
-        }
-      } else if (st === 3 || st === 4) {
-        if (handlePanMode === 1) {
-          const dx = pt[0] - handlePanStartPt[0];
-          const inward = leftSide ? dx > 22 : dx < -22;
-          const outward = leftSide ? dx < -18 : dx > 18;
-          if (inward) {
-            isNubbed = false;
-            openMenu();
-            return;
-          }
-          if (outward) {
-            isNubbed = true;
-            layoutHandle(true);
-            return;
-          }
-        }
-        for(const sess of sessions.values()) if(sess.minimized){sess.pos=placeMini(sess);layoutSessionWindow(sess,true);}
-        saveState();
-        scheduleAutoNub();
-      }
-    }), TARGET_SEL);
-
+    handleGlyph=cls("UILabel").alloc().initWithFrame_([0,0,27,62]);
+    handleGlyph.setTextAlignment_(1);
+    handleGlyph.setFont_(cls("UIFont").boldSystemFontOfSize_(26));
+    handlePill.addSubview_(handleGlyph);
+    const tap=cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleTap),TARGET_SEL);
+    const hold=cls("UILongPressGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g=>{
+      if(Number(g.state())===1) showRail();
+    }),TARGET_SEL);
+    hold.setMinimumPressDuration_(.30);
+    const drag=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleDrag),TARGET_SEL);
     tap.requireGestureRecognizerToFail_(hold);
-    tap.requireGestureRecognizerToFail_(pan);
-    handleTouchBox.addGestureRecognizer_(tap);
-    handleTouchBox.addGestureRecognizer_(hold);
-    handleTouchBox.addGestureRecognizer_(pan);
-
-    updateHandleAppearance();
+    tap.requireGestureRecognizerToFail_(drag);
+    for(const g of [tap,hold,drag])handleTouchBox.addGestureRecognizer_(g);
     layoutHandle(false);
-    handleWin.setHidden_(!enabled || covered || !showEdgeHandlePref());
+    handleWin.setHidden_(false);
     scheduleAutoNub();
     return true;
   }
-
-  // ---- Multi-Window Quick Switch Launcher (Recents / Favorites / All Apps) ----
   function rebuildMenuRows() {
     if (!menuScroll) return;
     clearTargetPool(menuRowTargets);
@@ -2077,15 +1567,15 @@
     const others=list.filter(id=>!sessions.has(id) && id!==front);
     const perPage=18;
     menuPage=Math.max(0,Math.min(menuPage,Math.ceil(others.length/perPage)-1));
-    const bids=[...zOrder.slice().reverse(),...others.slice(menuPage*perPage,(menuPage+1)*perPage)].filter(canList);
-    const atLimit=sessions.size>=maxOpenWindows();
+    const bids=[...(focusedBid?[focusedBid]:[]),...others.slice(menuPage*perPage,(menuPage+1)*perPage)].filter(canList);
+
     const reset=()=>menuScroll.setContentOffset_animated_([0,0],false);
     reset();
     const mW = 260, rowH = 50, pad = 8;
     let y = 4;
 
     // Action 1: Turn current fullscreen app into a floating window!
-    if (!atLimit && canList(front)) {
+    if (canList(front)) {
       const pinRow = cls("UIView").alloc().initWithFrame_([pad, y, mW - pad * 2, 42]);
       pinRow.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(0.14, 0.52, 0.96, 0.30));
       pinRow.layer().setCornerRadius_(12);
@@ -2108,56 +1598,6 @@
       y += 46;
     }
 
-    // Action 2: Stash/Unstash or Close All when multiple windows are open
-    if(atLimit) {
-      const note=cls("UILabel").alloc().initWithFrame_([12,y,mW-24,40]);
-      note.setFont_(cls("UIFont").systemFontOfSize_(12));
-      note.setNumberOfLines_(2);
-      note.setTextColor_(accents());
-      note.setText_("Đã đủ "+sessions.size+" cửa sổ. Bấm × ở một app để nhường chỗ.");
-      menuScroll.addSubview_(note);
-      y+=44;
-    }
-    if (sessions.size > 0) {
-      const barRow = cls("UIView").alloc().initWithFrame_([pad, y, mW - pad * 2, 36]);
-      barRow.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(1, 0.08));
-      barRow.layer().setCornerRadius_(10);
-
-      const halfW = Math.floor((mW - pad * 2 - 6) / 2);
-      const stashBtn = cls("UIButton").buttonWithType_(1);
-      stashBtn.setFrame_([2, 3, halfW, 30]);
-      stashBtn.setTitle_forState_(windowsStashed ? ("Hiện lại (" + sessions.size + ")") : ("Tạm ẩn (" + sessions.size + ")"), 0);
-      stashBtn.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(11.5));
-      stashBtn.setTintColor_(color("systemTealColor"));
-      stashBtn.addTarget_action_forControlEvents_(makeTarget(() => {
-        closeMenu();
-        toggleStashAllWindows();
-      }, menuRowTargets), TARGET_SEL, 64);
-      barRow.addSubview_(stashBtn);
-
-      const closeAllBtn = cls("UIButton").buttonWithType_(1);
-      closeAllBtn.setFrame_([4 + halfW, 3, halfW, 30]);
-      closeAllBtn.setTitle_forState_(confirmClose ? "Chạm để xác nhận" : "Đóng tất cả",0);
-      closeAllBtn.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(11.5));
-      closeAllBtn.setTintColor_(color("systemRedColor"));
-      closeAllBtn.addTarget_action_forControlEvents_(makeTarget(() => {
-        if(!confirmClose) {
-          confirmClose=true;
-          const turn=++confirmGeneration;
-          rebuildMenuRows();
-          after(3,()=>{ if(turn===confirmGeneration && menuOpen && confirmClose){confirmClose=false;rebuildMenuRows();} });
-          return;
-        }
-        closeMenu();
-        closeAllFloatingWindows();
-      }, menuRowTargets), TARGET_SEL, 64);
-      barRow.addSubview_(closeAllBtn);
-
-      if(!showEdgeHandlePref()) stashBtn.setHidden_(true);
-      menuScroll.addSubview_(barRow);
-      y += 40;
-    }
-
     if (!bids.length && others.length<=perPage) {
       const empty = cls("UILabel").alloc().initWithFrame_([16, y + 28, mW - 32, 48]);
       empty.setText_(menuTab === 1 ? "Nhấn ☆ cạnh tên app để ghim ở đây." : "Thử chọn mục Tất cả hoặc nhấn giữ biểu tượng ứng dụng.");
@@ -2172,7 +1612,7 @@
 
     for (const bid of bids) {
       const isOpenWin = sessions.has(bid);
-      if(atLimit && !isOpenWin) continue;
+
       const row = cls("UIView").alloc().initWithFrame_([pad, y, mW - pad * 2, rowH - 4]);
       row.setBackgroundColor_(
         isOpenWin
@@ -2187,7 +1627,7 @@
       ic.setImage_(appIconFor(bid));
       row.addSubview_(ic);
 
-      const rightPad = isOpenWin ? 72 : 38;
+      const rightPad = 38;
       const tl = cls("UILabel").alloc().initWithFrame_([48, 6, mW - pad * 2 - 48 - rightPad, 18]);
       tl.setText_(appNameFor(bid));
       tl.setFont_(cls("UIFont").systemFontOfSize_weight_(13, 0.25));
@@ -2195,7 +1635,7 @@
       row.addSubview_(tl);
 
       const dl = cls("UILabel").alloc().initWithFrame_([48, 25, mW - pad * 2 - 48 - rightPad, 14]);
-      dl.setText_(isOpenWin ? (sessions.get(bid).minimized?"Đang thu nhỏ":windowsStashed?"Đang ẩn":"Đang mở"):"Chạm để mở nổi");
+      dl.setText_(isOpenWin ? "Đang ở bảng cạnh" : isFavorite(bid) ? "Đã ghim lên dải icon" : "Chạm để mở");
       dl.setFont_(cls("UIFont").systemFontOfSize_(10));
       dl.setTextColor_(isOpenWin ? color("systemGreenColor") : color("lightGrayColor"));
       row.addSubview_(dl);
@@ -2215,22 +1655,10 @@
       star.setTintColor_(isFavorite(bid)?color("systemYellowColor"):accents());
       star.addTarget_action_forControlEvents_(makeTarget(()=>toggleFavorite(chosen),menuRowTargets),TARGET_SEL,64);
       row.addSubview_(star);
-      if (isOpenWin) {
-        const xTab = cls("UIButton").buttonWithType_(1);
-        xTab.setFrame_([mW - pad * 2 - 30, 9, 26, 28]);
-        xTab.setTitle_forState_("✕", 0);
-        xTab.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(13));
-        xTab.setTintColor_(color("systemRedColor"));
-        xTab.addTarget_action_forControlEvents_(makeTarget(() => {
-          closeFloatingWindow(chosen, false);
-        }, menuRowTargets), TARGET_SEL, 64);
-        row.addSubview_(xTab);
-      }
-
       menuScroll.addSubview_(row);
       y += rowH;
     }
-    if(!atLimit && others.length>perPage){
+    if(others.length>perPage){
       for(const delta of [-1,1]){
         const page=menuPage+delta;
         if(page<0 || page*perPage>=others.length) continue;
@@ -2250,9 +1678,9 @@
     if (!menuWin) return;
     const mW = 260, mH = 368;
     let x, y;
-    if (handleWin && showEdgeHandlePref()) {
+    if (handleWin) {
       const hf = handleWin.frame();
-      x = leftSide
+      x = hf[0]<screen[0]/2
         ? Math.min(screen[0] - mW - 8, hf[0] + hf[2] + 6)
         : Math.max(8, hf[0] - mW - 6);
       y = Math.max(52, Math.min(screen[1] - mH - 34, Math.round(hf[1] + hf[3] / 2 - mH / 2)));
@@ -2269,7 +1697,7 @@
     if(!enabled || covered || locked()) return;
     menuTab=defaultTab();
     menuPage=0;
-    confirmClose=false;
+
     const sc = updateScreenMetrics();
     if (!sc) return;
     ensureHandleWindow();
@@ -2302,7 +1730,7 @@
         b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(12));
         b.setTitle_forState_(text,0);
         b.addTarget_action_forControlEvents_(makeTarget(()=>{
-          menuTab=i;menuPage=0;confirmClose=false;rebuildMenuRows();
+          menuTab=i;menuPage=0;rebuildMenuRows();
         }),TARGET_SEL,64);
         menuRoot.addSubview_(b);
         tabs.push(b);
@@ -2327,9 +1755,10 @@
   function closeMenu() {
     if (!menuOpen || !menuWin) return;
     menuOpen = false;
-    confirmClose=false;
-    ++confirmGeneration;
+
+
     menuWin.setHidden_(true);
+    clearTargetPool(menuRowTargets);
     scheduleAutoNub();
   }
 
@@ -2389,7 +1818,7 @@
     });
   }
 
-  // ---- Multi-Session SpringBoard Foreground & Layer Hooks ----
+  // Redraw when the selected app changes its layout.
   function findSessionForScene(scene) {
     if (!enabled || sessions.size === 0 || !scene) return null;
     const sid = sceneIdentifierOf(scene);
@@ -2419,20 +1848,6 @@
     });
   }
 
-  // Fallback passthrough hitTest hook ONLY if MWPassthroughWindow/MWPassthroughView is not built into jinsb
-  if ((!cls("MWPassthroughWindow") || !cls("MWPassthroughView")) && cls("UIWindow")) {
-    hook("UIWindow", "hitTest:withEvent:", (self, orig) => {
-      if (enabled && panelWin && has(self, "tag") && Number(self.tag()) === PANEL_TAG) {
-        const hit = orig();
-        if (!hit) return null;
-        const hitTag = has(hit, "tag") ? Number(hit.tag()) : 0;
-        if (hitTag === PANEL_TAG || hitTag === PANEL_ROOT_TAG) return null;
-        return hit;
-      }
-      return orig();
-    });
-  }
-
   if (cls("SBKeyboardFocusCoordinator") && cls("SBKeyboardFocusCoordinator").instancesRespondToSelector_("shouldAllowInteractionTrackingKeyboardFocusUpdateForWindow:")) {
     hook("SBKeyboardFocusCoordinator", "shouldAllowInteractionTrackingKeyboardFocusUpdateForWindow:", (self, orig, w) => {
       if (enabled && sessions.size > 0 && !windowsStashed && w && has(w, "tag")) {
@@ -2443,7 +1858,7 @@
     });
   }
 
-  // Keep-alive heartbeat for all open floating windows
+  // Hide the panel and picker when the device locks.
   every(1.0, () => {
     if (!enabled) return;
     const wasCovered=covered;
@@ -2474,8 +1889,6 @@
     for (const [bid, sess] of Array.from(sessions.entries())) {
       if (!canList(bid)) {closeFloatingWindow(bid,false);continue;}
       if (front && front === bid) {
-        // Only close the specific window that the user opened natively fullscreen; keep other floating tabs alive!
-
         closeFloatingWindow(bid, true);
         continue;
       }
@@ -2491,55 +1904,32 @@
     }
   });
 
-  onPrefs(() => {
-    leftSide = !!pref("left");
-    const sc = Number(pref("windowScale"));
-    const oldScale=defaultScale;
-    defaultScale = (sc >= 40 && sc <= 92 ? sc : 66) / 100;
-    if(defaultScale!==oldScale){
-      savedPositions={};
-      for(const current of sessions.values()){ current.scale=defaultScale;current.customBodyH=0; }
-      saveState();
-    }
-    if (handleWin) {
-      handleWin.setHidden_(!enabled || covered || !showEdgeHandlePref());
-      isNubbed = false;
-      layoutHandle(true);
-      scheduleAutoNub();
-    }
-    focusBorderCol=null;
-    menuTab=defaultTab(); menuPage=0;
-    if(!showEdgeHandlePref() && windowsStashed){windowsStashed=false;syncPanelVisibility();}
-    for (const sess of sessions.values()) {
-      if(sess.minimized) sess.pos=placeMini(sess);
-      updateSessionStar(sess);
-      layoutSessionWindow(sess, true);
-    }
-    updateWindowFocusStyles();
-    if (menuWin && menuOpen) { rebuildMenuRows(); layoutMenu(); }
+  onPrefs(()=>{
+    leftSide=!!pref("left");
+    if(!enabled || covered || locked())return;
+    pan=null;
+    isNubbed=false;
+    travel=focusedBid&&!windowsStashed?1:0;
+    if(focusedBid)layoutSessionWindow(sessions.get(focusedBid),true);
+    else layoutHandle(true);
+    if(railOpen)showRail();
+    if(menuOpen)openMenu();
+    scheduleAutoNub();
   });
-
-  onSwitch(on => {
-    enabled = !!on;
-    ++pendingLaunch;
-    if (!enabled) {
-      closeMenu();
+  onSwitch(on=>{
+    enabled=!!on;
+    if(!enabled){
       closeAllFloatingWindows();
-      if (handleWin) handleWin.setHidden_(true);
+      if(handleWin)handleWin.setHidden_(true);
     } else {
       covered=locked();
-      if(covered) return;
-      ensureHandleWindow();
-      if (handleWin) handleWin.setHidden_(!showEdgeHandlePref());
-      layoutHandle(false);
+      if(!covered && ensureHandleWindow()){layoutHandle(false);scheduleAutoNub();}
     }
   });
-
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      ensurePanelWindow();
-      log("Mado 2.0.0 ready (iOS " + sysMajor + ", screen " + screen[0] + "x" + screen[1] + ", nativePassthrough=" + hasNativePassthrough + ")");
+      log("Mado 3.0.0 ready · iOS "+sysMajor);
     }
   });
 })();

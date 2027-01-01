@@ -23,42 +23,52 @@ figure{grid-column:2;grid-row:1/5;margin:0;min-width:0}figcaption{font-size:13px
 button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulation}button:focus-visible{outline:3px solid #f9ae3b;outline-offset:2px}
 #reset{position:absolute;right:13px;top:12px;width:38px;height:38px;border-radius:50%;background:#ffffff25;color:white;display:grid;place-items:center}
 #stage button{font-family:inherit;color:inherit}
-#launcher{display:grid;place-items:center;position:absolute;right:5px;top:43%;width:46px;height:46px;border:1px solid #ffffff6b;border-radius:15px;background:#302950de;box-shadow:0 4px 15px #271b573b;z-index:301;touch-action:none}
-#launcher img{width:32px;height:32px}
-#count{position:absolute;top:-6px;left:-6px;font-size:11px;background:#7951ef;color:white;line-height:19px;min-width:19px;border-radius:50%}#count:empty{display:none}
-#reset{z-index:302}#stage #reset{color:white}
-.win{position:absolute;background:#fff9ef;border-radius:15px;overflow:hidden;box-shadow:0 8px 18px #150e4150;touch-action:none;transition:width .18s,height .18s,left .18s,top .18s}
-.win.drag{transition:none}
-.bar{height:36px;color:white;background:#322752;display:flex;align-items:center;touch-action:none;justify-content:space-between;cursor:grab}
-.bar strong{flex:1;font-size:12px;text-align:center;pointer-events:none}
-.bar button,.tabs button,.entry button,.resize{padding:0;background:none;width:32px;height:36px;font-size:18px;font-weight:600}
-.bar button[aria-pressed=true]{color:#ffcd5a!important}
-.win section{padding:14px 15px;color:#372d40;line-height:1.55;font-size:13px}
-.win section b{font-size:16px;display:block;letter-spacing:-.35px;margin-bottom:8px}
-.win section p{margin-top:6px}.resize{position:absolute;bottom:0;right:0;cursor:nwse-resize;color:#766592!important;font-size:14px}
-.mini{border-radius:24px}.mini section,.mini .resize,.mini .add,.mini .star{display:none}
-.dock{border-radius:12px}.dock button{display:none}
-#switcher{position:absolute;z-index:303;left:12px;top:50%;transform:translateY(-50%);width:min(calc(100% - 73px),255px);padding:8px;background:#201b35eF;color:white;border:1px solid #ffffff35;backdrop-filter:blur(20px);border-radius:22px;box-shadow:0 12px 24px #130e3959}
-.tabs,.entry{display:flex;align-items:center;gap:5px}.tabs button{flex:1;font-size:12px;border-radius:14px}.tabs button:last-child{flex:0 0 26px;font-size:18px}
+#launcher{position:absolute;z-index:4;right:0;top:50%;transform:translateY(-50%);padding:0;display:flex;align-items:center;justify-content:flex-end;width:44px;height:72px;background:transparent;touch-action:none;cursor:grab;transition:right .23s ease}
+#launcher span{display:grid;place-items:center;margin-right:4px;width:26px;height:64px;border-radius:16px;border:1px solid #ffffff3d;background:#231e3ce8;box-shadow:0 4px 20px #271b5740;color:#d8c5ff;font-size:29px;line-height:1}
+#launcher:active{cursor:grabbing}
+#reset{z-index:2}#stage #reset{color:white}
+#guide{position:absolute;right:45px;top:50%;transform:translateY(-50%);border-radius:24px;padding:8px 15px;color:#fff;font-size:13px;font-weight:600;background:#281a4fa8;pointer-events:none}
+#guide:before{content:"←";margin-right:9px;font-size:17px}
+#rail{display:flex;flex-direction:column;gap:3px;position:absolute;z-index:5;background:#1c172ef2;padding:6px;border:1px solid #ffffff45;box-shadow:0 10px 24px #1f0d3752;border-radius:26px;transform:translateY(-50%);animation:appear .18s ease both}
+#rail[hidden],#switcher[hidden]{display:none}
+#rail button{display:grid;place-items:center;width:45px;height:45px;padding:4px;background:transparent;color:#dbc9ff;font-weight:bold;letter-spacing:2px;border-radius:14px}
+#rail button:hover,#rail button.live{background:#ffffff38}
+.appicon{width:36px;height:36px;display:block;border-radius:9px;box-shadow:inset 0 0 0 1px #ffffff22}
+@keyframes appear{from{opacity:0;transform:translate(14px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+#panel{position:absolute;right:6px;top:50%;z-index:3;transform:translate(108%,-50%);transition:transform .23s ease;width:min(74%,260px);height:min(80%,322px);overflow:auto;border-radius:25px;box-shadow:0 12px 30px #20134650;visibility:hidden;overscroll-behavior:contain}
+#panel.show{transform:translate(0,-50%);visibility:visible}
+#panel.exit{visibility:visible}
+#stage.drag #panel,#stage.drag #launcher{transition:none}
+.sample{padding:22px 16px 14px;color:#2d243a;font-size:14px;min-height:100%;background:#fffbf1}
+.sample h2{margin:8px 0 14px;font-size:20px;letter-spacing:-.8px}
+.sample small{color:#775811;font-size:12px;font-weight:600}
+.sample label{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid #d9cdbf80}
+.sample label input{width:17px;height:17px;accent-color:#da9827;margin:0}
+.sample label:has(:checked){text-decoration:line-through;color:#807475}
+.sample.msg{background:#f8f8ff}.msg p{border-radius:16px 16px 16px 3px;margin:9px 0;padding:8px 12px;background:#e4e2fa;width:fit-content;max-width:95%}
+.msg p:nth-of-type(even){background:#5454cb;color:#fff;border-radius:16px 16px 3px 16px;margin-left:auto}
+.sample.sky{background:linear-gradient(150deg,#3a80ba,#93cee2);text-align:center;color:#fff}.sky b{font-size:55px;font-weight:300}.sky p{padding-top:12px}.calendar strong{font-size:55px;font-weight:350}.calendar small{color:#c23052}.calendar p{border-left:3px solid #9461cf;padding:5px 10px;margin:7px 0}
+#switcher{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100% - 26px),265px);padding:8px;background:#201b35f5;color:white;border:1px solid #ffffff35;backdrop-filter:blur(20px);border-radius:22px;box-shadow:0 12px 24px #130e3959}
+.tabs,.entry{display:flex;align-items:center;gap:5px}.tabs button,.entry button{height:38px;width:38px;background:transparent;border-radius:12px;font-size:17px}
+.tabs button{flex:1;font-size:12px;font-weight:600;padding:0}.tabs button:last-child{flex:0 0 26px;font-size:18px}
 .tabs button.current{background:#cbbaff;color:#241844!important}
-.entry{margin-top:5px;padding:2px 8px;border-radius:12px;background:#ffffff13}
-.entry button:first-child{font-size:13px;flex:1;text-align:left;padding-left:3px}
-.entry button+button{color:#ffdc90!important}#items{max-height:147px;overflow-y:auto}#items p{padding:12px;font-size:13px}
-#stage #launcher.dim #count{background:#da8119}
+.entry{margin-top:5px;padding:4px 6px;border-radius:12px;background:#ffffff13}
+.entry button:first-child{font-size:13px;flex:1;text-align:left;padding-left:3px;display:flex;align-items:center;gap:10px}
+.entry button+button{color:#ffdc90!important}#items{max-height:185px;overflow-y:auto}#items p{padding:12px;font-size:13px}
 .link{background:#fff;padding:6px 7px 7px;border:1px solid #e4def1;border-radius:20px;box-shadow:0 4px 8px #35195505}
 input{width:100%;padding:11px 4px 14px;text-align:center;font-size:clamp(12px,3.52vw,15px);color:#655784;background:transparent;border:none;letter-spacing:-.28px}
 #copy{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:650;letter-spacing:-.2px;background:#6541c3;color:white;border-radius:14px;font-size:16px;padding:16px 12px}
 #copy:hover{background:#5536a6}#copy.ok{background:#18725e}
 ol{padding:0;list-style:none;counter-reset:n;margin:1px 0}li{list-style:none;position:relative;counter-increment:n;padding:5px 0 6px 33px;color:#473d5f;font-size:15px;line-height:1.55}li:before{content:counter(n);position:absolute;left:0;top:6px;background:#e7e0f9;color:#522b9e;font-weight:650;border-radius:50%;width:22px;text-align:center;line-height:22px;font-size:12px}
 footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid #dfd9ef;padding:14px 0 0;gap:12px;font-size:12px;color:#6d627f}a{color:#6343b3;text-decoration:none}
-@media(max-width:770px){main{max-width:500px;padding:26px 20px 28px;display:flex;flex-direction:column;gap:15px;align-items:stretch}#stage{height:clamp(254px,36svh,330px);border-radius:24px}h1{font-size:34px}header img{width:59px;height:59px}.lead{font-size:17px}figcaption{min-height:0}footer{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){.win{transition:none}}
+@media(max-width:770px){main{max-width:500px;padding:26px 20px 28px;display:flex;flex-direction:column;gap:15px;align-items:stretch}#stage{height:clamp(322px,41svh,386px);border-radius:24px}h1{font-size:34px}header img{width:59px;height:59px}.lead{font-size:17px}figcaption{min-height:0}footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#stage *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header><img src="icon.svg" alt=""><div><h1>Mado <small>v2.0.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
-<p class="lead">Chọn app ngay từ nút cạnh. Mở thêm bằng dấu cộng, thu gọn bằng dấu trừ.</p>
+<header><img src="icon.svg" alt=""><div><h1>Mado <small>v3.0.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
+<p class="lead">Kéo tay nắm vào để hiện dải icon. Chạm ứng dụng anh muốn dùng, bảng sẽ trượt vào từ cạnh màn hình.</p>
 <figure>
 <div id="stage">
 <svg viewBox="0 0 420 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -87,22 +97,25 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1p
 </svg>
 <span class="tag">Mô phỏng</span>
 <button id="reset" title="Đặt lại" aria-label="Đặt lại mô phỏng"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
-<button type="button" id="launcher" aria-label="Nút cạnh Mado"><img src="icon.svg" alt=""><b id="count"></b></button>
+<span id="guide">Kéo vào</span>
+<div id="panel" aria-live="polite" aria-hidden="true"></div>
+<button type="button" id="launcher" aria-label="Tay nắm Mado"><span>‹</span></button>
+<div id="rail" aria-label="Dải ứng dụng" hidden></div>
 <div id="switcher" hidden>
 <div class="tabs"><button class="current">Gần đây</button><button>Đã ghim</button><button>Tất cả</button><button aria-label="Đóng menu">×</button></div>
 <div id="items"></div>
 </div>
 </div>
-<figcaption id="hint" role="status">Thử dấu ＋ để mở thêm một ứng dụng.</figcaption>
+<figcaption id="hint" role="status">Kéo nút bên phải sang trái để thử.</figcaption>
 </figure>
 <div class="link"><input id="url" aria-label="Link repo Mado" value="https://zhengzhin07.github.io/mado/repo.json" readonly>
 <button id="copy"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/></svg><span role="status">Sao chép link repo</span></button></div>
 <ol>
-<li>Vào <b>jinsb → Sources → +</b>, dán link trên. Nếu đã có Mado, chỉ cần làm mới nguồn và cập nhật lên <b>2.0.0</b>.</li>
-<li>Tắt <b>PullOverX</b> và <b>MilkyWay</b> nếu đang chạy. Bật <b>Mado</b>.</li>
-<li>Chạm nút cạnh để chọn app. Khi đã có cửa sổ, nhấn giữ nút cạnh để chọn thêm, chạm nhanh để ẩn hoặc hiện tất cả.</li>
+<li>Vào <b>jinsb → Sources → +</b>, dán link trên. Nếu đã có Mado, chỉ cần làm mới nguồn và cập nhật lên <b>3.0.0</b>.</li>
+<li>Bật <b>Mado</b>. Bấm <b>…</b> trên dải icon rồi chọn <b>☆</b> để ghim ứng dụng.</li>
+<li>Nhấn giữ tay nắm để đổi app. Kéo tay nắm trở ra cạnh hoặc chạm một lần để cất bảng.</li>
 </ol>
 <footer><span>Bản mô phỏng · Chưa thử trên iPhone thật</span><a href="https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado">Mã nguồn · GPL-3.0</a><a href="https://github.com/ChiinL/jinsb-PullOverX-AppData">Dựa trên PullOverX 2.1.0</a></footer>
 </main>
-<script src="preview.js?v=2"></script>
+<script src="preview.js?v=3"></script>
 </body></html>

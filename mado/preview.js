@@ -1,109 +1,121 @@
-// Browser-only interaction demo. Does not execute device code or launch apps.
+// Gesture simulation with local sample content. Never loads the device script.
 const get=id=>document.getElementById(id);
-const stage=get('stage'), launcher=get('launcher'), menu=get('switcher'), hint=get('hint');
-const items=get('items'),tabs=[...document.querySelectorAll('.tabs button')];
+const stage=get('stage'),launcher=get('launcher'),rail=get('rail'),panel=get('panel');
+const menu=get('switcher'),hint=get('hint'),items=get('items'),tabs=[...document.querySelectorAll('.tabs button')];
 const samples=[
-  ['Ghi chú','Hẹn chiều nay','✓   Sạc máy ảnh','○   Mua hai ly matcha','○   Ngắm hoàng hôn'],
-  ['Tin nhắn','Hana','Mình đến hồ rồi ☀','Chờ tớ năm phút nha!','Hẹn gặp ở cổng gỗ.'],
-  ['Lịch','Thứ Sáu, 1 tháng 1','16:30  •  Hẹn Hana','17:15  •  Chụp ảnh','18:00  •  Về nhà']
+ ['Ghi chú','#fffcee','<path fill="#ffca32" d="M0 0H40V12H0z"/><path stroke="#c5bdad" stroke-width="1.4" d="M4 18h32M4 25h32M4 32h32"/>',
+  '<div class="sample"><small>Ghi chú</small><h2>Hẹn chiều nay</h2><label><input type="checkbox" checked>Sạc máy ảnh</label><label><input type="checkbox">Mua hai ly matcha</label><label><input type="checkbox">Ngắm hoàng hôn</label></div>'],
+ ['Tin nhắn','#25b86d','<path fill="#fff" d="M20 7c8 0 14 5 14 12S28 31 20 31q-3 0-6-1l-7 3 2-6Q5 24 5 19C5 12 12 7 20 7"/>',
+  '<div class="sample msg"><h2>Hana</h2><p>Tớ đến hồ rồi ☀</p><p>Chờ tớ năm phút nha!</p><p>Ừ, bên cổng gỗ nhé.</p></div>'],
+ ['Thời tiết','#4c98f7','<circle cx="15" cy="15" r="9" fill="#ffe159"/><path d="M12 31a6 6 0 0 1-1-12 9 9 0 0 1 17 0 6 6 0 1 1 0 12Z" fill="white"/>',
+  '<div class="sample sky"><h2>Đà Lạt</h2><b>21°</b><p>Trời hửng nắng</p><p>Hoàng hôn · 17:39</p></div>'],
+ ['Lịch','#fff','<path fill="#ee4261" d="M0 0H40V11H0Z"/><text x="20" y="33" text-anchor="middle" font-size="23" fill="#221935">1</text>',
+  '<div class="sample calendar"><small>Thứ Sáu · Tháng Một</small><br><strong>01</strong><p>16:30 · Hẹn Hana</p><p>17:15 · Chụp ảnh</p><p>18:00 · Về nhà</p></div>']
 ];
-const windows=new Map(),stars=new Set([0]);
-const clamp=(x,max)=>Math.max(0,Math.min(x,max));
-let hide=false,front=2,current=0,hold=0,long=false;
-function button(host,title,aria,fn,c=''){
- const b=document.createElement('button');b.className=c;b.textContent=title;b.setAttribute('aria-label',aria);b.onclick=fn;host.append(b);return b;
+const pins=new Set([0,1,2]);
+let current=null,last=null,mode=2,drag=null,holdTimer,exitTimer,ignoreClick=false,topRatio=.5;
+function button(host,label,cb,html){
+ const b=document.createElement('button');b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=cb;host.append(b);return b;
 }
-function visible(on){
- hide=!on;
- windows.forEach(w=>w.el.hidden=hide);
- launcher.classList.toggle('dim',hide);
- get('count').textContent=windows.size||'';
- hint.textContent=hide?'Chạm nút cạnh để hiện lại các cửa sổ.':windows.size?'Bấm ＋ để mở thêm hoặc kéo thanh trên ra cạnh.':'Chạm nút cạnh để chọn ứng dụng.';
+function icon(i){
+ const [,bg,paths]=samples[i];
+ return '<svg class="appicon" viewBox="0 0 40 40" aria-hidden="true"><rect fill="'+bg+'" width="40" height="40"/>'+paths+'</svg>';
 }
-function paint(w){
- const width=w.side?46:w.mini?148:w.width, height=w.mini?36:w.height;
- if(w.side)w.x=w.side<0?0:stage.clientWidth-width;
- w.x=clamp(w.x,stage.clientWidth-width);w.y=clamp(w.y,stage.clientHeight-height);
- w.el.classList.toggle('mini',w.mini);w.el.classList.toggle('dock',!!w.side);
- w.title.textContent=w.side?samples[w.id][0][0]:samples[w.id][0];
- w.min.textContent=w.mini?'↗':'−';
- w.min.setAttribute('aria-label',w.mini?'Mở lại':'Thu nhỏ');
- w.star.textContent=stars.has(w.id)?'★':'☆';w.star.setAttribute('aria-pressed',stars.has(w.id));
- Object.assign(w.el.style,{left:w.x+'px',top:w.y+'px',width:width+'px',height:height+'px'});
-}
-function toggle(w,side=0){
- if(!w.mini){w.old=[w.x,w.y];w.mini=true;w.side=side;}
- else{[w.x,w.y]=w.old;w.side=0;w.mini=false;}
- paint(w);
-}
-function drag(w,area,resize){
- let start;
- area.onpointerdown=e=>{
-  if(!e.isPrimary||(!resize&&e.target.closest('button')))return;
-  start=[e.clientX,e.clientY,w.x,w.y,w.width,w.height];area.setPointerCapture(e.pointerId);w.el.classList.add('drag');
- };
- area.onpointermove=e=>{
-  if(!start)return;
-  const [x,y,a,b,width,height]=start,dx=e.clientX-x,dy=e.clientY-y;
-  if(resize){w.width=Math.max(178,Math.min(width+dx,stage.clientWidth-a));w.height=Math.max(125,Math.min(height+dy,stage.clientHeight-b));paint(w);}
-  else{w.el.style.left=(a+dx)+'px';w.el.style.top=(b+dy)+'px';}
- };
- function end(e){
-  if(!start)return;
-  const [x,y,a,b]=start;start=null;w.el.classList.remove('drag');
-  if(resize||e.type!=='pointerup'){paint(w);return;}
-  const dx=e.clientX-x,dy=e.clientY-y;
-  if(w.mini && (Math.hypot(dx,dy)<6 || -w.side*dx>=30)){toggle(w);return;}
-  const side=a+dx<-24?-1:a+dx+w.el.offsetWidth>stage.clientWidth+24?1:0;
-  if(side&&!w.mini)toggle(w,side);
-  else if(side)w.side=side;
-  w.x=a+dx;w.y=b+dy;paint(w);
+function layout(){
+ const pw=panel.offsetWidth, sw=stage.clientWidth, sh=stage.clientHeight;
+ const y=Math.max(49,Math.min(sh-45,sh*topRatio));
+ launcher.style.top=y+'px';
+ launcher.style.right=(current===null?0:pw+6)+'px';
+ launcher.querySelector('span').textContent=current===null?'‹':'›';
+ get('guide').hidden=current!==null || !rail.hidden || !menu.hidden;
+ if(!rail.hidden){
+  rail.style.right=(current===null?48:Math.max(8,pw-rail.offsetWidth))+'px';
+  const half=rail.offsetHeight/2+6;
+  rail.style.top=Math.max(half,Math.min(sh-half,y))+'px';
  }
- area.onpointerup=end;area.onpointercancel=end;area.onlostpointercapture=end;
+ hint.textContent=!menu.hidden?'Chạm ☆ để ghim app lên đầu dải.':!rail.hidden?'Chọn một icon để mở ứng dụng mẫu.':current===null?'Kéo nút bên phải sang trái để thử.':'Giữ tay nắm để đổi app. Vuốt ra cạnh để cất.';
 }
-function favorite(id){
- if(stars.has(id))stars.delete(id);else stars.add(id);
- if(windows.has(id))paint(windows.get(id));
- if(!menu.hidden)drawMenu();
+function choose(i){
+ rail.hidden=menu.hidden=true;current=last=i;clearTimeout(exitTimer);
+ panel.classList.remove('exit','show');panel.innerHTML=samples[i][3];
+ panel.setAttribute('aria-hidden','false');
+ void panel.offsetWidth;panel.classList.add('show');layout();
 }
-function raise(w){w.el.style.zIndex=++front;if(front>250){front=2;[...windows.values()].sort((a,b)=>+a.el.style.zIndex- +b.el.style.zIndex).forEach(a=>a.el.style.zIndex=++front);}}
-function show(id){
- menu.hidden=true;
- if(windows.has(id)){const w=windows.get(id);if(w.mini)toggle(w);raise(w);visible(true);return;}
- const root=document.createElement('div'),bar=document.createElement('div'),content=document.createElement('section');
- const n=windows.size, w={id,el:root,x:Math.round(stage.clientWidth*.09)+n*38,y:Math.round((stage.clientHeight-182)/2)+n*26+5,width:202,height:182,mini:false,side:0};
- root.className='win';bar.className='bar';root.dataset.sample=id;root.onpointerdown=()=>raise(w);
- w.star=button(bar,'☆','Ghim',()=>favorite(id),'star');
- button(bar,'+','Mở thêm',openMenu,'add');
- w.title=document.createElement('strong');bar.append(w.title);
- w.min=button(bar,'−','Thu nhỏ',()=>toggle(w));
- button(bar,'×','Đóng cửa sổ',()=>{windows.delete(id);root.remove();visible(true);});
- for(const [i,str] of samples[id].slice(1).entries()){
-  const node=document.createElement(i?'p':'b');node.textContent=str;content.append(node);
+function collapse(){
+ menu.hidden=rail.hidden=true;
+ if(current!==null){
+  current=null;panel.setAttribute('aria-hidden','true');
+  panel.classList.add('exit');panel.classList.remove('show');
+  exitTimer=setTimeout(()=>panel.classList.remove('exit'),260);
  }
- root.append(bar,content);
- const grip=button(root,'◢','Kéo đổi cỡ',null,'resize');
- drag(w,bar,false);drag(w,grip,true);
- stage.append(root);windows.set(id,w);raise(w);paint(w);visible(true);
+ layout();
+}
+function openRail(){
+ menu.hidden=true;rail.hidden=false;rail.replaceChildren();
+ const ids=new Set([...pins,last,0,1,2,3]);
+ for(const i of ids){
+  if(i===null)continue;
+  const b=button(rail,samples[i][0],()=>choose(i),icon(i));
+  if(current===i)b.classList.add('live');
+ }
+ button(rail,'Thêm ứng dụng',()=>{rail.hidden=true;mode=2;drawMenu();},'•••');layout();
 }
 function drawMenu(){
- tabs.forEach((b,i)=>b.classList.toggle('current',current===i));items.replaceChildren();
- const ids=current===1?[...stars]:current===0?[...new Set([...windows.keys(),1,0,2])]:[0,2,1];
- for(const id of ids){
+ menu.hidden=false;items.replaceChildren();
+ tabs.forEach((b,i)=>b.classList.toggle('current',i===mode));
+ const list=mode===1?[...pins]:mode===2?[0,3,2,1]:[...new Set([last,1,0,2])].filter(i=>i!==null);
+ for(const i of list){
   const row=document.createElement('div');row.className='entry';
-  button(row,(windows.has(id)?'●  ':'＋  ')+samples[id][0],samples[id][0],()=>show(id));
-  button(row,stars.has(id)?'★':'☆','Ghim '+samples[id][0],()=>favorite(id));items.append(row);
+  button(row,samples[i][0],()=>choose(i),icon(i)+samples[i][0]);
+  button(row,'Ghim '+samples[i][0],()=>{
+    if(pins.has(i))pins.delete(i);
+    else{const old=[...pins];pins.clear();pins.add(i);old.forEach(k=>pins.add(k));}
+    drawMenu();
+  },pins.has(i)?'★':'☆');
+  items.append(row);
  }
- if(!ids.length)items.innerHTML='<p>Nhấn ☆ để ghim ứng dụng.</p>';
+ if(!list.length)items.innerHTML='<p>Chạm ☆ để ghim ứng dụng.</p>';
+ layout();
 }
-function openMenu(){menu.hidden=false;current=0;drawMenu();}
-tabs.forEach((b,i)=>b.onclick=()=>{if(i===3)menu.hidden=true;else{current=i;drawMenu();}});
-launcher.onpointerdown=()=>{long=false;hold=setTimeout(()=>{long=true;openMenu();},320);};
-launcher.onpointerup=launcher.onpointercancel=launcher.onpointerleave=()=>clearTimeout(hold);
+tabs.forEach((b,i)=>b.onclick=()=>{if(i===3){menu.hidden=true;layout();}else{mode=i;drawMenu();}});
+function tap(){
+ if(!menu.hidden || !rail.hidden){menu.hidden=rail.hidden=true;layout();}
+ else if(current!==null)collapse();
+ else openRail();
+}
+launcher.onpointerdown=e=>{
+ if(!e.isPrimary)return;
+ launcher.setPointerCapture(e.pointerId);
+ drag={x:e.clientX,y:e.clientY,r:topRatio,dir:''};ignoreClick=false;
+ holdTimer=setTimeout(()=>{if(drag&&!drag.dir){ignoreClick=true;drag=null;openRail();}},310);
+};
+launcher.onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.dir && Math.hypot(dx,dy)<6)return;
+ if(!drag.dir)drag.dir=Math.abs(dy)>Math.abs(dx)?'y':'x';
+ clearTimeout(holdTimer);ignoreClick=true;
+ stage.classList.add('drag');
+ if(drag.dir==='y'){topRatio=Math.max(.14,Math.min(.86,drag.r+dy/stage.clientHeight));layout();}
+ else if(current!==null && rail.hidden && menu.hidden){
+  const move=Math.max(0,Math.min(panel.offsetWidth+6,dx));
+  panel.style.transform='translate('+move+'px,-50%)';launcher.style.right=(panel.offsetWidth+6-move)+'px';
+ }
+};
+function release(e){
+ clearTimeout(holdTimer);if(!drag)return;
+ const d=drag;drag=null;const dx=e.clientX-d.x;
+ stage.classList.remove('drag');panel.style.transform='';
+ if(e.type!=='pointerup'){topRatio=d.r;layout();return;}
+ if(d.dir==='x' && dx<=-24)openRail();
+ else if(d.dir==='x' && dx>=24){if(!rail.hidden || !menu.hidden)tap();else collapse();}
+ else layout();
+}
+launcher.onpointerup=launcher.onpointercancel=launcher.onlostpointercapture=release;
 launcher.oncontextmenu=e=>e.preventDefault();
-launcher.onclick=()=>{if(long){long=false;return;}if(!menu.hidden)menu.hidden=true;else if(!windows.size)openMenu();else visible(hide);};
-get('reset').onclick=()=>{windows.forEach(w=>w.el.remove());windows.clear();stars.clear();stars.add(0);show(0);};
-window.onresize=()=>windows.forEach(paint);show(0);
+launcher.onclick=e=>{if(!ignoreClick||!e.detail)tap();ignoreClick=false;};
+get('reset').onclick=()=>{topRatio=.5;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
+window.onresize=layout;layout();
 const copy=get('copy'),input=get('url'),out=copy.querySelector('span');
 input.onclick=()=>input.select();
 let resetCopy;
