@@ -810,7 +810,7 @@ h2{font-size:clamp(22px,6vw,28px)!important}
     </nav>
     <div>ZhengzhinDev © 2026</div>
   </footer>
-<audio id="background-music" preload="none" playsinline></audio>
+<audio id="background-music" preload="auto" playsinline></audio>
 </main>
 
 <nav class="dock" id="dock" aria-label="Điều hướng chính">
@@ -1391,37 +1391,118 @@ document.getElementById('aiBtn').addEventListener('click',function(){
  closeSheet();bindDialogClose(aiDialog);
  if(!aiLog.children.length)aiSay('Xin chào! Mình là trợ lý AI của Zhengzhin. Mình có thể tìm ứng dụng, kiểm tra thông tin phiên bản và giúp bạn liên hệ Zhengzhin.');
  if(aiDialog.showModal)aiDialog.showModal();});
-/* music: bai anh gui 2027-01-01, tu thu phat sau intro / cham dau tien */
+/* music: bai anh gui 2027-01-01, chuan bi trong intro, cham dau tien mo khoa, het intro tu phat */
 var musicBtn=document.getElementById('musicBtn'),bgMusic=document.getElementById('background-music');
 var playlist=['music/bg-2027-01-01.b64'];
-var trackIndex=0,musicWanted=true,musicLoading=false;
-bgMusic.volume=.55;bgMusic.loop=true;
-function syncMusicBtn(){var on=!bgMusic.paused&&!bgMusic.ended;
+var trackIndex=0,musicWanted=true,musicLoading=false,musicReady=false,musicLoadPromise=null;
+var musicUnlocked=false,musicPriming=false;
+var introEl=document.getElementById('intro');
+var introDone=!introEl||introEl.classList.contains('leaving');
+var SILENT_SRC='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+bgMusic.volume=.55;bgMusic.loop=true;bgMusic.preload='auto';
+function syncMusicBtn(){var on=!bgMusic.paused&&!bgMusic.ended&&!bgMusic.muted;
  musicBtn.classList.toggle('playing',on);musicBtn.setAttribute('aria-pressed',on?'true':'false');}
-function loadMusic(cb){if(bgMusic.getAttribute('src')){cb&&cb();return;}
- if(musicLoading)return;musicLoading=true;
- fetch(playlist[trackIndex]).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
- .then(function(t){var bin=atob(t.replace(/\s/g,'')),bytes=new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+function decodeMusic(text){
+ var clean=text.replace(/\s/g,''),bytes=new Uint8Array(Math.floor(clean.length*3/4)),offset=0,pos=0;
+ return new Promise(function(resolve,reject){
+  function step(){
+   try{
+    var chunk=clean.slice(pos,pos+262144);pos+=chunk.length;
+    var bin=atob(chunk);
+    for(var i=0;i<bin.length;i++)bytes[offset++]=bin.charCodeAt(i);
+    if(pos<clean.length){setTimeout(step,0);return;}
+    resolve(bytes.subarray(0,offset));
+   }catch(e){reject(e);}
+  }
+  step();
+ });
+}
+function loadMusic(){
+ if(musicReady)return Promise.resolve();
+ if(musicLoadPromise)return musicLoadPromise;
+ musicLoading=true;
+ var request;
+ try{request=fetch(playlist[trackIndex],{priority:'low'});}
+ catch(e){request=fetch(playlist[trackIndex]);}
+ musicLoadPromise=request.then(function(r){if(!r.ok)throw new Error(r.status);return r.text();})
+ .then(decodeMusic)
+ .then(function(bytes){
   bgMusic.src=URL.createObjectURL(new Blob([bytes],{type:'audio/mp4'}));
-  musicLoading=false;cb&&cb();})
- .catch(function(){musicLoading=false;});}
-function playMusic(){if(!bgMusic.getAttribute('src')){loadMusic(function(){if(musicWanted)playMusic();});return;}
- var p=bgMusic.play();if(p&&p.catch)p.catch(function(){});setTimeout(syncMusicBtn,80);}
+  musicReady=true;musicLoading=false;
+  if(introDone&&musicWanted)playMusic();
+ })
+ .catch(function(){musicLoading=false;musicLoadPromise=null;});
+ return musicLoadPromise;
+}
+function playMusic(){
+ if(!musicWanted||!introDone)return;
+ if(!musicReady){loadMusic();return;}
+ if(!bgMusic.paused&&!bgMusic.muted){syncMusicBtn();return;}
+ bgMusic.muted=false;bgMusic.volume=.55;
+ var p;
+ try{p=bgMusic.play();}catch(e){p=null;}
+ if(p&&p.then)p.then(function(){musicUnlocked=true;syncMusicBtn();},function(){syncMusicBtn();});
+ setTimeout(syncMusicBtn,80);
+}
+function primeMusic(){
+ if(musicUnlocked||musicPriming||!musicWanted)return;
+ if(musicReady&&!bgMusic.paused&&!bgMusic.muted){musicUnlocked=true;return;}
+ musicPriming=true;
+ if(!musicReady&&bgMusic.src!==SILENT_SRC)bgMusic.src=SILENT_SRC;
+ bgMusic.muted=true;
+ var p;
+ try{p=bgMusic.play();}catch(e){p=null;}
+ function done(ok){
+  musicPriming=false;
+  if(ok)musicUnlocked=true;
+  if(bgMusic.src===SILENT_SRC||!introDone){
+   try{bgMusic.pause();bgMusic.currentTime=0;}catch(e){}
+  }
+  bgMusic.muted=false;bgMusic.volume=.55;syncMusicBtn();
+  if(ok&&introDone&&musicWanted&&musicReady&&bgMusic.paused)playMusic();
+ }
+ if(p&&p.then)p.then(function(){done(true);},function(){done(false);});
+ else done(!bgMusic.paused);
+}
 bgMusic.addEventListener('ended',function(){bgMusic.currentTime=0;if(musicWanted)playMusic();});
 bgMusic.addEventListener('play',syncMusicBtn);bgMusic.addEventListener('pause',syncMusicBtn);
 musicBtn.addEventListener('click',function(){
- if(bgMusic.paused){musicWanted=true;playMusic();showToast('Đang phát nhạc nền ♪');}
- else{musicWanted=false;bgMusic.pause();showToast('Đã tắt nhạc nền');}syncMusicBtn();});
-function startMusicAfterIntro(){if(musicWanted)playMusic();}
-if(document.getElementById('intro'))document.addEventListener('zz:intro-finished',startMusicAfterIntro,{once:true});
-else startMusicAfterIntro();
-['pointerdown','touchend','keydown'].forEach(function(ev){
- document.addEventListener(ev,function h(e){
-  if(e.target.closest&&e.target.closest('#musicBtn'))return;
-  if(document.body.classList.contains('intro-on'))return;
-  document.removeEventListener(ev,h,true);
-  if(musicWanted&&bgMusic.paused)playMusic();},true);});
+ if(bgMusic.paused||bgMusic.muted){
+  musicWanted=true;
+  if(musicReady)playMusic();else{primeMusic();loadMusic();}
+  showToast('Đang bật nhạc nền ♪');
+ }else{
+  musicWanted=false;bgMusic.pause();showToast('Đã tắt nhạc nền');
+ }
+ syncMusicBtn();
+});
+function markIntroDone(){
+ if(introDone)return;
+ introDone=true;
+ if(musicWanted)playMusic();
+}
+if(introEl&&!introDone){
+ document.addEventListener('zz:intro-finished',markIntroDone,{once:true});
+ if(window.MutationObserver){
+  var introObserver=new MutationObserver(function(){
+   if(introEl.classList.contains('leaving')){introObserver.disconnect();markIntroDone();}
+  });
+  introObserver.observe(introEl,{attributes:true,attributeFilter:['class']});
+ }
+}
+['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(function(ev){
+ document.addEventListener(ev,function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#musicBtn'))return;
+  if(!musicWanted)return;
+  if(introDone&&musicReady)playMusic();
+  else{primeMusic();loadMusic();}
+ },true);
+});
+function preloadMusic(){loadMusic();}
+if(window.requestIdleCallback)requestIdleCallback(preloadMusic,{timeout:1200});
+else setTimeout(preloadMusic,350);
+if(introDone)playMusic();
+syncMusicBtn();
 /* sheet / glass */
 var sheet=document.getElementById('settingsSheet'),backdrop=document.getElementById('sheetBackdrop');
 var segBtns=document.querySelectorAll('#glassSeg button'),blurRange=document.getElementById('blurRange'),blurVal=document.getElementById('blurVal');
