@@ -36,11 +36,21 @@ function icon(i){
 const shade=get('shade'),target=get('target'),back=get('back');
 const dock=get('dock'),bar=get('bar'),content=get('app'),previous=get('prev'),next=get('next'),counter=get('counter');
 const ids=[],recent=[],views=new Map();
-let page=0,choices=[],expanded=false,adding=false,offsetX=0,offsetY=0,headingDrag=null;
+let page=0,choices=[],expanded=false,adding=false,headingDrag=null;
 let context,when=-500;
+// A browser cannot inspect system playback. Use ambient audio only on iOS.
+const mobileApple=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(mobileApple&&!navigator.audioSession){
+ get('sound').checked=false;get('sound').disabled=true;
+ get('sound').parentElement.lastChild.textContent='Tắt tiếng để giữ nhạc';
+}
 function prepare(){
  if(!get('sound').checked)return;
  try{
+  if(mobileApple){
+   navigator.audioSession.type='ambient';
+   if(navigator.audioSession.type!=='ambient')return;
+  }
   if(!context)context=new (window.AudioContext||window.webkitAudioContext)();
   if(context.state==='suspended')context.resume().catch(()=>{});
  }catch{}
@@ -50,7 +60,7 @@ function feedback(strong=false){
  if(t-when<(strong?42:80))return;
  when=t;
  try{if(get('vibrate').checked&&navigator.vibrate)navigator.vibrate(strong?14:7);}catch{}
- if(!get('sound').checked||!context)return;
+ if(!get('sound').checked||!context||(mobileApple&&navigator.audioSession?.type!=='ambient'))return;
  const b=context.createBuffer(1,280,22050),v=b.getChannelData(0);
  for(let i=0;i<280;i++)v[i]=(strong ? .27 : .15)*Math.exp(-i/56)*(.54*Math.sin(i*.62)+.46*(Math.random()*2-1));
  const out=context.createBufferSource();out.buffer=b;out.connect(context.destination);out.start();
@@ -63,17 +73,18 @@ function layout(){
  stage.classList.toggle('picking',picking);
  panel.classList.toggle('full',full);
  panel.classList.toggle('large',expanded&&!full);
- const w=panel.offsetWidth,h=panel.offsetHeight;
- const x=full?0:expanded?W-w:Math.max(37,Math.min(W-w-45,Math.round((W-w)*.4)+offsetX));
- const midpoint=H/2+(expanded||full?0:Math.max(-(H-h)/2+6,Math.min((H-h)/2-6,offsetY)));
- panel.style.right=(W-w-x)+'px';panel.style.top=midpoint+'px';
+ get('expand').textContent=expanded?'⤡':'⤢';
+ const {x,y:top,width,height}=measure();
+ panel.style.width=width+'px';panel.style.height=height+'px';
+ panel.classList.toggle('slim',width<227);
+ panel.style.right=(W-width-x)+'px';panel.style.top=(top+height/2)+'px';
  launcher.style.top=get('guide').style.top=y+'px';
  launcher.style.right=(showing?W-x:0)+'px';
  launcher.querySelector('span').innerHTML=icon(last??0);
  launcher.hidden=full;
  get('number').hidden=showing||!ids.length||picking;get('number').textContent=ids.length;
  back.hidden=!full;bar.hidden=full;
- dock.hidden=!showing||full||expanded||picking;
+ get('dockWrap').hidden=!showing||full||expanded||picking;
  shade.hidden=!picking;
  get('guide').hidden=showing||picking;
  get('guide').textContent=ids.length?'Mở lại tab':'Giữ rồi rê';
@@ -88,7 +99,7 @@ function layout(){
   previous.style.top=(top-40)+'px';next.style.top=(top+rail.offsetHeight+4)+'px';
   counter.style.top=(top-63)+'px';counter.textContent=(page+1)+'/'+Math.ceil(choices.length/6);
  }
- hint.textContent=picking?'Dùng ▲ ▼ để lật trang. Rê qua icon rồi thả để chọn.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?'Bấm ＋ để thêm tab. Chạm icon bên phải để đổi tab.':ids.length?'Chạm thẻ để mở lại. Giữ thẻ để chọn app khác.':'Giữ thẻ rồi rê ngón tay đến app anh muốn mở.';
+ hint.textContent=picking?'Dùng ▲ ▼ để lật trang. Rê qua icon rồi thả để chọn.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?'Kéo góc thanh kính để đổi cỡ. Chạm ＋ để thêm tab.':ids.length?'Chạm thẻ để mở lại. Giữ thẻ để chọn app khác.':'Giữ thẻ rồi rê ngón tay đến app anh muốn mở.';
 }
 function hideRail(){
  rail.hidden=true;target.classList.remove('armed');rail.replaceChildren();
@@ -103,7 +114,6 @@ function toolbar(){
  get('star').textContent=pins.has(current)?'★':'☆';
  get('star').setAttribute('aria-pressed',String(pins.has(current)));
  get('title').innerHTML=icon(current)+'<span>'+samples[current][0]+'</span>';
- get('expand').textContent=expanded?'⤡':'⤢';
  for(const i of ids){
   const b=button(dock,'Tab '+samples[i][0],()=>choose(i),icon(i));
   b.setAttribute('aria-pressed',String(current===i));
@@ -164,23 +174,73 @@ get('expand').onclick=()=>{expanded=!expanded;layout();toolbar();feedback();};
 get('minimize').onclick=collapse;
 get('close').onclick=()=>{
  forget(current);
- if(recent.length)choose(recent.at(-1));else{expanded=false;offsetY=offsetX=0;collapse();}
+ if(recent.length)choose(recent.at(-1));else{expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];collapse();}
 };
-get('title').onpointerdown=e=>{
- if(!e.isPrimary||expanded)return;
+let resizing=null,portraitSize=null,landscapeSize=null;
+const offsets=[[0,0],[0,0]];
+const horizontal=()=>stage.clientWidth>stage.clientHeight;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function glow(x){
+ stage.classList.toggle('glowing',x!==null);
+ stage.style.setProperty('--glint',(x===null?40:clamp(x*100,5,95))+'%');
+}
+function measure(){
+ const W=stage.clientWidth,H=stage.clientHeight,wide=horizontal();
+ const maxW=Math.min(W-94,wide?H*1.43:400);
+ const minW=Math.max(146,Math.min(maxW*.83,wide?190:174));
+ const desired=wide?landscapeSize:portraitSize;
+ const width=full?W:expanded?Math.min(W-41,wide?H*1.9:455):clamp(desired??(wide?H*1.1:W*.66),minW,maxW);
+ const height=full?H:expanded?H-20:clamp(Math.round(width*(wide ? .65 : 1.43))+38,Math.min(195,H-20),H-32);
+ const [dx,dy]=offsets[+wide];
+ const x0=(W-width)/2-5,y0=(H-height)/2;
+ const x=full?0:expanded?W-width:clamp(x0+dx,40,W-width-52);
+ const y=full?0:expanded?y0:clamp(y0+dy,9,H-height-9);
+ return {x,y,x0,y0,width,height,maxW,minW,W,H,wide};
+}
+function setPosition(f,x,y){
+ offsets[+f.wide]=[clamp(x,40,f.W-f.width-52)-f.x0,clamp(y,9,f.H-f.height-9)-f.y0];
+}
+function grab(e,side){
+ if(!e.isPrimary||full||resizing||headingDrag)return;
+ if(!side&&expanded)return;
+ const info={id:e.pointerId,x:e.clientX,y:e.clientY,frame:measure(),side,expanded,
+   previous:horizontal()?landscapeSize:portraitSize,offset:offsets[+horizontal()]};
+ if(side)resizing=info;else headingDrag=info;
  e.currentTarget.setPointerCapture(e.pointerId);
- headingDrag=[e.clientX,e.clientY,offsetX,offsetY];feedback();
- stage.classList.add('drag');
-};
-get('title').onpointermove=e=>{
- if(!headingDrag)return;
- const freeX=stage.clientWidth-panel.offsetWidth,freeY=(stage.clientHeight-panel.offsetHeight)/2-6;
- offsetX=Math.max(37-.4*freeX,Math.min(.6*freeX-45,headingDrag[2]+e.clientX-headingDrag[0]));
- offsetY=Math.max(-freeY,Math.min(freeY,headingDrag[3]+e.clientY-headingDrag[1]));layout();
-};
-get('title').onlostpointercapture=()=>{
- if(headingDrag){headingDrag=null;stage.classList.remove('drag');feedback(true);}
-};
+ stage.classList.add('drag');glow(side<0?0:side>0?1:.5);feedback();
+}
+function changeBox(e){
+ const d=headingDrag||resizing;
+ if(!d||d.id!==e.pointerId)return;
+ const dx=e.clientX-d.x,dy=e.clientY-d.y,f=d.frame;
+ if(d.side){
+  expanded=false;
+  const a=d.side*dx,b=dy/(f.wide ? .65 : 1.43);
+  const value=clamp(f.width+(Math.abs(a)>Math.abs(b)?a:b),f.minW,f.maxW);
+  if(f.wide)landscapeSize=value;else portraitSize=value;
+  setPosition(measure(),f.x+(d.side<0?f.width-value:0),f.y);
+ }else{
+  setPosition(f,f.x+dx,f.y+dy);
+  glow(.5+dx/f.width);
+ }
+ layout();
+}
+function finishBox(cancel){
+ const d=headingDrag||resizing;
+ if(!d)return;
+ if(cancel){
+  expanded=d.expanded;
+  if(d.frame.wide)landscapeSize=d.previous;else portraitSize=d.previous;
+  offsets[+d.frame.wide]=d.offset;
+ }else feedback(true);
+ headingDrag=resizing=null;stage.classList.remove('drag');glow(null);layout();
+}
+for(const [key,n] of [['title',0],['leftGrip',-1],['rightGrip',1]]){
+ const node=get(key);
+ node.onpointerdown=e=>grab(e,n);node.onpointermove=changeBox;
+ node.onpointerup=e=>finishBox(false);
+ node.onpointercancel=node.onlostpointercapture=()=>finishBox(true);
+}
 shade.onclick=()=>{hideRail();layout();};
 back.onclick=collapse;
 function tap(){
@@ -199,6 +259,7 @@ function aim(x,y){
  if(inward<10||(distance<=90&&Math.abs(x-drag.lastX)<2&&Math.abs(y-drag.lastY)>4)){drag.dragged=null;drag.anchor=x;}
  else if(inward>18&&!drag.dragged)drag.dragged=drag.selected;
  drag.lastX=x;drag.lastY=y;
+ rail.style.setProperty('--lens',clamp((rail.classList.contains('left')?distance:90-distance)/84,0,1)*100+'%');
  const over=drag.selected && x>=box.left && x<=box.right && y>=box.top && y<=box.bottom && (drag.moved||drag.hold);
  if(over){drag.moved=true;if(drag.dragged)drag.selected=drag.dragged;}
  else if(distance>=-5&&distance<=100&&rail.children[row])drag.selected=rail.children[row];
@@ -216,9 +277,24 @@ stage.addEventListener('click',e=>{
   e.preventDefault();e.stopImmediatePropagation();finishedTouch=0;
  }
 },true);
+// Some touch browsers withhold a click just after a resize. Complete a
+// deliberate tap on the original button and consume any synthetic click.
+for(const b of bar.querySelectorAll('button:not(.grip)')){
+ let press=null;
+ b.onpointerdown=e=>{
+  if(e.isPrimary&&e.pointerType==='touch')press=e;
+ };
+ b.onpointercancel=()=>{press=null;};
+ b.onpointerup=e=>{
+  if(!press||press.pointerId!==e.pointerId)return;
+  const distance=Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY);
+  press=null;finishedTouch=performance.now();
+  if(distance<10&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))b.click();
+ };
+}
 function down(e){
  if(!e.isPrimary||e.button!==0||drag)return;
- const fromRail=e.currentTarget===rail;
+ const fromRail=e.currentTarget===rail;glow(.5);
  const owner=fromRail?rail:launcher;
  owner.setPointerCapture(e.pointerId);
  drag={x:e.clientX,y:e.clientY,r:topRatio,dir:'',id:e.pointerId,picking:fromRail,moved:fromRail};
@@ -230,6 +306,7 @@ function down(e){
 }
 function move(e){
  if(!drag||e.pointerId!==drag.id)return;
+ glow(.5+(e.clientX-drag.x)/88);
  if(drag.picking){aim(e.clientX,e.clientY);return;}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!drag.dir&&Math.hypot(dx,dy)<6)return;
@@ -251,7 +328,7 @@ function release(e){
  const d=drag,dx=e.clientX-d.x;
  if(e.pointerType==='touch'&&e.type==='pointerup')finishedTouch=performance.now();
  if(d.picking&&e.type==='pointerup')aim(e.clientX,e.clientY);
- drag=null;stage.classList.remove('drag');panel.style.transform='';
+ drag=null;glow(null);stage.classList.remove('drag');panel.style.transform='';
  if(e.type!=='pointerup'){topRatio=d.r;hideRail();layout();return;}
  if(d.picking){
   const active=rail.querySelector('.active');
@@ -271,8 +348,18 @@ for(const node of [launcher,rail]){
  node.oncontextmenu=e=>e.preventDefault();
 }
 launcher.onclick=e=>{if(!e.detail)tap();};
-get('reset').onclick=()=>{ids.length=recent.length=0;views.clear();expanded=false;offsetX=offsetY=0;topRatio=.60;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
-window.onresize=layout;layout();
+get('reset').onclick=()=>{ids.length=recent.length=0;views.clear();expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];topRatio=.60;portraitSize=landscapeSize=null;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
+let wasHorizontal=horizontal();
+window.onresize=()=>{
+ // Visual viewport and browser chrome updates can fire during a held gesture.
+ if(horizontal()===wasHorizontal){layout();return;}
+ wasHorizontal=horizontal();
+ finishBox(true);clearTimeout(holdTimer);
+ drag=null;panel.style.transform='';stage.classList.remove('drag');glow(null);
+ target.classList.remove('armed');
+ for(const b of rail.children)b.classList.remove('active');
+ layout();
+};layout();
 const copy=get('copy'),input=get('url'),out=copy.querySelector('span');
 input.onclick=()=>input.select();
 let resetCopy;

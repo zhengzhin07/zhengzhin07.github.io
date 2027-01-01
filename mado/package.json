@@ -1,14 +1,26 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Mở nhiều tab app trong một bảng. Bấm + để thêm, dùng ▲ ▼ để lật trang và chạm icon ở cạnh để đổi tab.",
+  "description": "Thanh Liquid Glass, đổi cỡ từ hai góc, hỗ trợ xoay ngang. Tự bỏ qua tiếng tách khi phát hiện nhạc nền.",
   "prefs": [
     {
       "kind": "note",
-      "title": "Giữ thẻ và rê chọn app. Bấm + để thêm tab. ▲ ▼ lật trang, ☆ ghim app, − thu gọn, × đóng tab đang xem."
+      "title": "Kéo hai vạch góc để đổi kích thước. Kéo tên app để di chuyển. ⤢ phóng lớn, ⤡ về cỡ cũ. Nút + ở cuối dải tab."
+    },
+    {
+      "kind": "choice",
+      "key": "displayMode",
+      "title": "Hướng Mado khi dùng app hoặc chơi game",
+      "default": "Tự động",
+      "options": [
+        "Tự động",
+        "Dọc",
+        "Ngang · tai thỏ trái",
+        "Ngang · tai thỏ phải"
+      ]
     },
     {
       "kind": "switch",
@@ -21,6 +33,10 @@
       "key": "haptics",
       "title": "Rung nhẹ khi kéo và đổi tab",
       "default": true
+    },
+    {
+      "kind": "note",
+      "title": "Khi đang phát nhạc hoặc không đọc được trạng thái âm thanh, Mado sẽ bỏ qua tiếng tách. Rung vẫn theo cài đặt ở trên."
     },
     {
       "kind": "slider",

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.2.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.3.0 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
-// Modified for tabbed presentation, a paged edge picker and optional touch feedback.
+// Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
 // Only user-selected applications. No AppData requests. Standard layer validation.
 // Corresponding source and license https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado
 // Provided without warranty. See LICENSE for conditions.
@@ -229,14 +229,119 @@
     return uiList.find(x => safe("actSt", () => Number(x.activationState()), 1) === 0) || uiList[0] || null;
   }
 
-  function updateScreenMetrics() {
-    const sc = mainWindowScene();
-    if (!sc) return null;
-    const fixedB = safe("fixedB", () => sc.screen().fixedCoordinateSpace().bounds(), null);
-    const b = fixedB || safe("scrB", () => sc.screen().bounds(), [0, 0, screen[0], screen[1]]);
-    const w = Math.min(b[2], b[3]), h = Math.max(b[2], b[3]);
-    if (w > 100 && h > 100) screen = [w, h];
+  // The system overlay and the app underneath can use different coordinate
+  // spaces, especially when a game locks its interface to landscape.
+  let fixed=screen.slice(),orientation=1,quarter=0,edgeL=0,edgeR=0;
+  let handleBox=[0,0,50,46],lastGeometry="",reflowing=false,activeScene=null;
+  const rotatedWindows=new Set();
+  const wide=()=>screen[0]>screen[1];
+  const isWide=o=>o===3 || o===4;
+  const turn=o=>[0,0,2,1,3][o]||0;
+  function readDirection(obj,method="interfaceOrientation"){
+    if(!has(obj,method))return 0;
+    const v=Number(safe("orientation",()=>obj.call(method),0));
+    return [1,2,3,4].includes(v)?v:0;
+  }
+  function displayDirection(sc,geometry){
+    const forced={"Dọc":1,"Ngang · tai thỏ trái":3,"Ngang · tai thỏ phải":4}[pref("displayMode")];
+    if(forced)return forced;
+    const a=app();
+    const front=has(a,"_accessibilityFrontMostApplication")?safe("visibleApp",()=>a.call("_accessibilityFrontMostApplication")):null;
+    // Only read display metadata. Do not set the orientation of the foreground app.
+    const scene=has(front,"mainScene")?safe("displayScene",()=>front.mainScene()):null;
+    const settings=has(scene,"settings")?safe("displaySettings",()=>scene.settings()):null;
+    const actual=readDirection(settings)||readDirection(front);
+    if(actual)return actual;
+    const active=readDirection(a,"activeInterfaceOrientation");
+    if(isWide(active))return active;
+    if(isWide(geometry))return geometry;
+    const status=readDirection(a,"statusBarOrientation");
+    return isWide(status)?status:geometry||active||status||1;
+  }
+  function readGeometry(sc){
+    const scr=sc.screen();
+    const b=safe("fixedB",()=>scr.fixedCoordinateSpace().bounds(),null)||scr.bounds();
+    const w=Math.min(b[2],b[3]),h=Math.max(b[2],b[3]);
+    if(w<100||h<100)return null;
+    const coords=has(sc,"coordinateSpace")?sc.coordinateSpace():null;
+    const bounds=coords?coords.bounds():null;
+    const geo=has(sc,"effectiveGeometry")?safe("sceneGeometry",()=>sc.effectiveGeometry()):null;
+    const reported=readDirection(geo)||readDirection(sc);
+    const direction=displayDirection(sc,reported||(bounds&&bounds[2]>bounds[3]?3:1));
+    // Let UIKit do rotations already reflected in the scene's own coordinate space.
+    const base=bounds?(bounds[2]>bounds[3]?(isWide(reported)?reported:isWide(direction)?direction:3):(reported===2?2:1)):reported||1;
+    const key=[w,h,base,direction].join("/");
+    if(key===lastGeometry && activeScene && sc.isEqual_(activeScene))return false;
+    lastGeometry=key;activeScene=sc;
+    fixed=[w,h];orientation=direction;
+    screen=isWide(direction)?[h,w]:[w,h];
+    quarter=(turn(direction)-turn(base)+4)%4;
+    const cutout=h/w>2?48:8;
+    edgeL=direction===3?cutout:0;
+    edgeR=direction===4?cutout:0;
+    return true;
+  }
+  function updateScreenMetrics(){
+    const sc=mainWindowScene();
+    if(!sc)return null;
+    const previousMode=wide()?1:0;
+    if(!reflowing && safe("display",()=>readGeometry(sc),false) && handleWin) reflow(sc,previousMode);
     return sc;
+  }
+  // UIKit does not define frame on a non-identity transform. Use center/bounds
+  // in that case, and keep all child controls in logical, upright coordinates.
+  function box(win,frame){
+    if(!win)return;
+    const [x,y,w,h]=frame,[W,H]=screen;
+    if(!quarter){
+      if(rotatedWindows.delete(win))win.setTransform_([1,0,0,1,0,0]);
+      win.setFrame_(frame);
+      return;
+    }
+    const cx=x+w/2,cy=y+h/2;
+    const center=quarter===1?[H-cy,cx]:quarter===2?[W-cx,H-cy]:[cy,W-cx];
+    win.setBounds_([0,0,w,h]);win.setCenter_(center);
+    win.setTransform_(quarter===1?[0,1,-1,0,0,0]:quarter===2?[-1,0,0,-1,0,0]:[0,-1,1,0,0,0]);
+    rotatedWindows.add(win);
+  }
+  function fromFixed([x,y]){
+    if(orientation===3)return [y,fixed[0]-x];
+    if(orientation===4)return [fixed[1]-y,x];
+    if(orientation===2)return [fixed[0]-x,fixed[1]-y];
+    return [x,y];
+  }
+  function cancelGestures(mode){
+    if(resizeDrag){
+      sizeByMode[mode]=resizeDrag.old;
+      offsets[mode]=resizeDrag.offset;
+      expanded=resizeDrag.large;
+    }else if(dragTitle)offsets[mode]=dragTitle.old;
+    if(pan && pan.axis==="y")handleYRatio=pan.ratio;
+    pan=dragTitle=resizeDrag=tracking=null;
+    setGlow(handleGlass,null);setGlow(barGlass,null);
+  }
+  function reflow(sc,previousMode){
+    reflowing=true;
+    try{
+      const picker=railOpen,wasAdding=addingTab,page=railPage;
+      const wanted=picker?railIds[0]:null;
+      const oldList=picker?catalog:null;
+      cancelGestures(previousMode);
+      if(picker)closeRail();
+      for(const win of [handleWin,railWin,panelDim,panelWin,dockWin]){
+        if(win && !sc.isEqual_(win.windowScene()))win.setWindowScene_(sc);
+      }
+      travel=focusedBid&&!windowsStashed?1:0;
+      box(panelDim,[0,0,...screen]);
+      const session=sessions.get(focusedBid);
+      if(session)layoutSessionWindow(session,false);
+      else layoutHandle(false);
+      layoutDock();
+      if(picker){
+        const index=oldList?oldList.indexOf(wanted):-1;
+        showRail(index<0?page:Math.floor(index/pageCapacity()),wasAdding,oldList);
+      }
+    }finally{reflowing=false;}
   }
 
   function canonicalDisplaySize(settings) {
@@ -254,7 +359,7 @@
         return [Math.min(b[2], b[3]), Math.max(b[2], b[3])];
       }
     }
-    return [screen[0], screen[1]];
+    return fixed.slice();
   }
 
   // ---- App Info, Icons, PID, Recents & All Installed Apps ----
@@ -840,8 +945,7 @@
     if (!sess || !sess.container || bodyW <= 0 || bodyH <= 0) return;
     const refW = sess.nativeSize[0] > 100 ? sess.nativeSize[0] : screen[0];
     const refH = sess.nativeSize[1] > 100 ? sess.nativeSize[1] : screen[1];
-    const sx = bodyW / Math.max(1, refW);
-    const sy = bodyH / Math.max(1, refH);
+    const sx=Math.min(bodyW/refW,bodyH/refH), sy=sx;
     sess.container.setTransform_([1, 0, 0, 1, 0, 0]);
     sess.container.setBounds_([0, 0, refW, refH]);
     sess.container.setCenter_([bodyW / 2, bodyH / 2]);
@@ -852,7 +956,9 @@
     if (!sess || !sess.leaseActive || !sess.scene || !sess.container) return 0;
     const layers = sceneLayersOf(sess.scene);
     const [sceneW, sceneH] = sceneNativeCanvasSize(sess.scene);
+    const sizeChanged=sceneW!==sess.nativeSize[0]||sceneH!==sess.nativeSize[1];
     sess.nativeSize = [sceneW, sceneH];
+    if(sizeChanged && sess.bid===focusedBid)layoutSessionWindow(sess,false);
 
     const sig = layerSignature(layers, sceneW, sceneH);
     if (!force && sess.mountedCount > 0 && sig === sess.mountedSig) {
@@ -980,14 +1086,19 @@
     }
   }
 
+  function layoutStatus(sess) {
+    const bf = sess.bodyView.bounds();
+    const bW = bf[2], bH = bf[3], width = Math.min(156, Math.max(1, bW-8));
+    const y = Math.max(0, Math.min(bH-34,bH/2+24));
+    sess.statusLabel.setFrame_([4,Math.max(0,y-82),Math.max(1,bW-8),Math.min(78,y)]);
+    sess.retryBtn.setTitle_forState_(width<145?"Thử lại":"Đánh thức / Thử lại",0);
+    sess.retryBtn.setFrame_([(bW-width)/2,y,width,34]);
+  }
   function showSessionStatus(sess, msg, showWakeBtn) {
     if (!sess || !sess.statusLabel || !sess.bodyView) return;
-    const bf = sess.bodyView.bounds();
-    const bW = Math.max(150, bf[2]), bH = Math.max(150, bf[3]);
+    layoutStatus(sess);
     sess.statusLabel.setText_(msg);
-    sess.statusLabel.setFrame_([12, Math.round(bH / 2 - 58), bW - 24, 78]);
     sess.statusLabel.setHidden_(false);
-    sess.retryBtn.setFrame_([Math.round(bW / 2 - 78), Math.round(bH / 2 + 24), 156, 34]);
     sess.retryBtn.setHidden_(!showWakeBtn);
   }
 
@@ -1158,11 +1269,22 @@
   // A tab keeps its place while iOS manages its background state. Only the
   // selected tab owns the presentation and keyboard at any given time.
   const tabIds=[], history=[], dockTargets=[];
-  const barHeight=35, dockSlot=44;
+  const barHeight=48, dockSlot=44;
   let dockWin=null,dockScroll=null,buttons=null,bar=null,tabName=null,tabImage=null;
-  let expanded=false, badge=null, dockButtons=[], dragTitle=null, shiftY=0, shiftX=0;
+  let expanded=false, badge=null, dockButtons=[], dragTitle=null;
   let lastTick=-1000, player=null, selector=null, impact=null;
   const clickWav="UklGRlQCAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YTACAACyJ3pIblXxDGAnkvuX52+09rhk3WPmlxOvBOALOyyY/07tzes4z+jGJww9FoEqmCv3Ngv/cwFc2+7i+e/t7Sr1iBixKToczAWv/aPZ8NSB4a0FzPliAwUIUgGX/yH95/oa4kHn1u4j/SYa5BbPCVT7fQYG+bX3Q+Z3+GMPGA/tHh8Gvxbm8ffyAuOE+V/8Cg0lEaUZ0Q5ZFAsGW/Ql/lzwBfEW9igGJQXqFAgRUftG8if2ve5W+V4EigDzBxgRMgYI/0QCvfwC/SX8wvxwBlwMkgqyAjH/2PsL/fD4j/oBAmz9igceBXUGOwYy++X/wvRG+x7+sP5CBasFkQSBBBP6wvo8/fj39AAz/igFJQIDBLEBEPx0/l77Uf0B/r0A7AKcAqQGZP9qAgsAUvw1/uz+nwDIADoCbAL1AMQCW/1p/IP8p/+c/8cBdAG8AfX/CP+g/Tb/af1w/Gb/d/9sAicCMwOM/3cAH/2e/9X+zv3VAewAigFhALABEf4//9X9Ev/I/jv/jgIgAnYA7QG+APf9NP37/nr+3AD4AOYBYwE8AYYAUP/v/nz+n/5L/4gBjwDrADwAJQBd/57/5f4u/0sABgGoAZwAMAHHADoAlf74/t7/bwDL/54AGQHfAB4APf8y/7f+Rv/R/7YAuACSADAA6f/q/2T/Cv/i//P/sgCHAK8AXAA+ADEA//+g/4n/e/9wAEwAYQAIAMv/zP8DAL//y//3//D/EwB2AAwANwDw/w==";
+  // Read the host session only. Never activate it, change its category or
+  // send a media command. Require explicit silence on each tick, including
+  // after the click player has been created. Unknown state means haptics only.
+  function audioIsQuiet(){
+    try{
+      const session=cls("AVAudioSession").sharedInstance();
+      const no=v=>v===false||v===0;
+      return has(session,"isOtherAudioPlaying") && has(session,"secondaryAudioShouldBeSilencedHint")
+        && no(session.isOtherAudioPlaying()) && no(session.secondaryAudioShouldBeSilencedHint());
+    }catch(_){return false;}
+  }
   function tick(strong=false) {
     if(covered || !enabled)return;
     const now=Date.now();
@@ -1177,7 +1299,7 @@
         selector.selectionChanged();selector.prepare();
       }
     });
-    if(pref("clickSound")===false || pref("clickSound")===0)return;
+    if(pref("clickSound")===false || pref("clickSound")===0 || !audioIsQuiet())return;
     safe("tab click",()=>{
       const P=cls("AVAudioPlayer"),Data=cls("NSData");
       if(!player && P && Data){
@@ -1223,31 +1345,152 @@
     forgetTab(bid);
     const next=latestTab();
     if(next)openFloatingWindow(next);
-    else {expanded=false;shiftX=shiftY=0;closeFloatingWindow(bid,false);}
+    else {expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];closeFloatingWindow(bid,false);}
+  }
+  // Native interactive glass where available. A material blur and an edge
+  // highlight also work with earlier UIKit versions exposed by jinsb.
+  let handleGlass=null,barGlass=null,dockGlass=null,dockRoot=null;
+  const tint=(r,g,b,a)=>cls("UIColor").colorWithRed_green_blue_alpha_(r,g,b,a);
+  function glass(host,radius,strength){
+    const native=safe("glass class",()=>cls("UIGlassEffect")),blur=cls("UIBlurEffect"),fx=cls("UIVisualEffectView");
+    let effect=null;
+    if(native && has(native,"effectWithStyle:")){
+      effect=safe("glass",()=>native.effectWithStyle_(0));
+      if(has(effect,"setInteractive:"))safe("interactive",()=>effect.setInteractive_(true));
+    }
+    host.setBackgroundColor_(color("clearColor"));host.setClipsToBounds_(true);
+    host.layer().setCornerRadius_(radius);
+    let backdrop=effect && fx?safe("backdrop",()=>fx.alloc().initWithEffect_(effect)):null;
+    const liquid=!!backdrop;
+    if(!backdrop && fx && has(blur,"effectWithStyle:")){
+      backdrop=safe("material",()=>fx.alloc().initWithEffect_(blur.effectWithStyle_(16)));
+    }
+    if(backdrop){backdrop.setUserInteractionEnabled_(false);host.addSubview_(backdrop);}
+    const wash=decoration(host,[0,0,0,0],tint(.045,.10,.17,backdrop?(liquid?strength*.7:strength):.87));
+    const shine=decoration(host,[0,0,0,0],tint(.87,1,1,.64),1);
+    const rim=decoration(host,[0,0,0,0],tint(.71,.97,1,.4),1);
+    const glow=decoration(host,[0,0,0,0],tint(.52,1,.94,.18),21);
+    glow.setAlpha_(0);
+    if(has(host.layer(),"setBorderWidth:") && has(host.layer(),"setBorderColor:")){
+      host.layer().setBorderWidth_(.75);
+      host.layer().setBorderColor_(tint(.88,.98,1,.54).CGColor());
+    }
+    return {host,backdrop,wash,shine,rim,glow,liquid,x:null,w:0,h:0};
+  }
+  function glassSize(g,w,h){
+    if(!g || (g.w===w && g.h===h))return;
+    g.w=w;g.h=h;
+    if(g.backdrop)g.backdrop.setFrame_([0,0,w,h]);
+    g.wash.setFrame_([0,0,w,h]);
+    setGlow(g,g.x);
+  }
+  function setGlow(g,x){
+    if(!g)return;
+    g.x=x;
+    const t=x===null ? .36:clamp(x,0,1);
+    const w=g.w,h=g.h,length=Math.min(w*.52,65),mid=clamp(t*w,length/2+5,w-length/2-5);
+    g.shine.setFrame_([mid-length/2,1,length,x===null?1:2]);
+    g.rim.setFrame_([w-mid-length*.29,h-2,length*.58,1]);
+    g.glow.setFrame_([t*w-23,h/2-23,46,46]);
+    g.glow.setAlpha_(x===null?0:1);
+    g.shine.setAlpha_(x===null ? .7:1);
+  }
+  let resizeDrag=null, gripLeft=null, gripRight=null;
+  const sizeByMode=[null,null], offsets=[[0,0],[0,0]];
+  const modeIndex=()=>wide()?1:0;
+  const railY=()=>wide()?46:76;
+  function layoutRange(sess,large){
+    const [W,H]=screen;
+    const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
+      ? sess.nativeSize[1]/sess.nativeSize[0]:fixed[1]/fixed[0];
+    const insetT=wide()?10:52,insetB=wide()?25:40;
+    const avail=W-edgeL-edgeR,side=large?0:56;
+    const marginLeft=edgeL+(leftSide?side:slotWidth);
+    const marginRight=edgeR+(leftSide?slotWidth:side);
+    const cap=H-insetT-insetB;
+    const maxW=Math.max(1,W-marginLeft-marginRight);
+    const maxContent=Math.min(maxW,(cap-48)/ratio);
+    const compact=maxContent<205;
+    const footer=compact?72:48;
+    const max=Math.max(1,Math.min(maxW,(cap-footer)/ratio));
+    const min=Math.min(max*.86,compact?Math.max(80,max*.63):Math.min(190,max*.69));
+    const initial=wide()?max*.83:Math.min(max,avail*roundedSetting("tabWidth",66,56,78)/100);
+    const offset=offsets[modeIndex()];
+    const width=Math.round(large?max:clamp(sizeByMode[modeIndex()]??initial,min,max));
+    const w=Math.min(maxW,Math.max(compact?148:204,width));
+    const bodyH=Math.min(cap-footer,Math.round(width*ratio)),h=bodyH+footer;
+    const baseX=marginLeft+(W-marginLeft-marginRight-w)*(wide() || large ? .5 : leftSide ? .8 : .2),baseY=(H-h)/2;
+    const startX=clamp(baseX+(large?0:offset[0]),marginLeft,W-marginRight-w);
+    const top=clamp(baseY+(large?0:offset[1]),insetT,H-insetB-h);
+    return {w,h,width,bodyH,footer,compact,baseX,baseY,ratio,min,max,startX,top,marginLeft,marginRight,insetT,insetB};
+  }
+  function positionFor(sess){
+    const f=layoutRange(sess,expanded),start=leftSide?-f.w:screen[0];
+    return [Math.round(start+(f.startX-start)*travel),Math.round(f.top),f.w,f.h];
+  }
+  function moveTo(f,x,y){
+    offsets[modeIndex()]=[
+      clamp(x,f.marginLeft,screen[0]-f.marginRight-f.w)-f.baseX,
+      clamp(y,f.insetT,screen[1]-f.insetB-f.h)-f.baseY
+    ];
   }
   function titleDrag(g){
-    if(!focusedBid||windowsStashed||railOpen||expanded||covered||!enabled)return;
-    const st=Number(g.state());
+    if(!focusedBid||windowsStashed||railOpen||expanded||covered||!enabled||resizeDrag)return;
+    const st=Number(g.state()),sess=sessions.get(focusedBid);
     if(st===1){
-      const [x,y]=pointOnScreen(g,tabName);
-      const [dx,dy]=g.translationInView_(tabName);
-      dragTitle=[x-dx,y-dy,shiftX,shiftY];tick();
+      const [x,y]=pointOnScreen(g,tabName),[dx,dy]=g.translationInView_(tabName);
+      const f=layoutRange(sess,false);
+      dragTitle={x:x-dx,y:y-dy,frame:f,old:offsets[modeIndex()]};tick();
     }
     if(!dragTitle)return;
     const [x,y]=pointOnScreen(g,tabName);
-    const [ox,oy,a,b]=dragTitle;
-    const [,,w,h]=positionFor(sessions.get(focusedBid)),[W,H]=screen;
-    const origin=Math.round((W-w)*.4);
-    const dx=clamp((leftSide?-1:1)*(a+x-ox),slotWidth-origin,W-w-56-origin);
-    shiftX=leftSide?-dx:dx;
-    shiftY=clamp(b+y-oy,52-(H-h)/2,(H-h)/2-40);
-    if(st===4||st===5){shiftX=a;shiftY=b;}
-    if(st>=3){dragTitle=null;if(st===3)tick(true);}
+    const t=dragTitle;
+    moveTo(t.frame,t.frame.startX+x-t.x,t.frame.top+y-t.y);
+    setGlow(barGlass,(x-t.frame.startX)/t.frame.w);
+    if(st===4||st===5)offsets[modeIndex()]=t.old;
+    if(st>=3){dragTitle=null;setGlow(barGlass,null);if(st===3)tick(true);}
     layoutHandle(false);
+  }
+  function resizeCorner(g,side){
+    const sess=sessions.get(focusedBid);
+    if(!sess||covered||!enabled||windowsStashed||railOpen||dragTitle)return;
+    const st=Number(g.state()),view=side<0?gripLeft:gripRight,i=modeIndex();
+    if(st===1){
+      const [x,y]=pointOnScreen(g,view),[dx,dy]=g.translationInView_(view);
+      resizeDrag={x:x-dx,y:y-dy,old:sizeByMode[i],offset:offsets[i],large:expanded,
+        frame:layoutRange(sess,expanded),side};
+      expanded=false;tick();
+    }
+    const d=resizeDrag;
+    if(!d||d.side!==side)return;
+    const [x,y]=pointOnScreen(g,view),f=d.frame;
+    const px=side*(x-d.x),py=(y-d.y)/f.ratio;
+    const delta=Math.abs(px)>Math.abs(py)?px:py;
+    const limits=layoutRange(sess,false);
+    sizeByMode[i]=clamp(f.width+delta,limits.min,limits.max);
+    const next=layoutRange(sess,false);
+    moveTo(next,f.startX+(side<0?f.w-next.w:0),f.top);
+    if(st===4||st===5){expanded=d.large;sizeByMode[i]=d.old;offsets[i]=d.offset;}
+    if(st>=3){resizeDrag=null;if(st===3)tick(true);}
+    setGlow(barGlass,st>=3?null:(side>0?1:0));
+    layoutSessionWindow(sess,false);
+    layoutDock();
+  }
+  function makeGrip(side){
+    const v=cls("UIView").alloc().initWithFrame_([0,0,30,44]);
+    v.setBackgroundColor_(color("clearColor"));
+    if(has(v,"setAccessibilityLabel:"))v.setAccessibilityLabel_(side<0?"Kéo góc trái để đổi cỡ":"Kéo góc phải để đổi cỡ");
+    for(let j=0;j<2;j++){
+      const mark=decoration(v,[side>0?5+j*5:6+j*2,22+j*5,16-5*j,2.5],tint(.66,1,.91,.96),1.25);
+      mark.setTransform_([.707,-side*.707,side*.707,.707,0,0]);
+    }
+    const drag=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(g=>resizeCorner(g,side),dockTargets),TARGET_SEL);
+    v.addGestureRecognizer_(drag);bar.addSubview_(v);
+    return v;
   }
   function makeToolbar(){
     bar=cls("UIView").alloc().initWithFrame_([0,0,1,barHeight]);
-    bar.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.105,.13,.17,.985));
+    barGlass=glass(bar,17,.54);
     panelRoot.addSubview_(bar);
     function control(name,sign,action) {
       const b=actionButton(bar,name,()=>{
@@ -1261,15 +1504,18 @@
     }
     buttons={
       star:control("Ghim hoặc bỏ ghim","☆",()=>{toggleFavorite(focusedBid);updateStar();tick();}),
-      add:control("Thêm tab","+",()=>{tick();showRail(0,true);}),
+      add:null,
       minimize:control("Thu gọn các tab","−",collapse),
       expand:control("Phóng to hoặc thu nhỏ","⤢",()=>{
         expanded=!expanded;tick();layoutSessionWindow(sessions.get(focusedBid),true);layoutDock();
       }),
       close:control("Đóng tab","×",closeTab)
     };
+    buttons.close.setTitleColor_forState_(tint(1,.67,.71,1),0);
+    buttons.expand.setTitleColor_forState_(tint(.56,.98,.90,1),0);
+    gripLeft=makeGrip(-1);gripRight=makeGrip(1);
     tabName=cls("UILabel").alloc().initWithFrame_([0,0,1,barHeight]);
-    tabName.setText_(appNameFor(focusedBid));
+    tabName.setText_(appNameFor(focusedBid));tabName.setTextAlignment_(1);
     tabName.setTextColor_(color("whiteColor"));
     tabName.setFont_(cls("UIFont").boldSystemFontOfSize_(12.5));
     tabName.setUserInteractionEnabled_(true);
@@ -1285,21 +1531,31 @@
     buttons.star.setTitle_forState_(pinned?"★":"☆",0);
     buttons.star.setTitleColor_forState_(pinned?accents():color("whiteColor"),0);
   }
-  function layoutToolbar(w){
+  function layoutToolbar(f){
     if(!bar)return;
-    bar.setFrame_([0,0,w,barHeight]);
-    const a=clamp(Math.floor((w-66)/5),24,34);
-    const btns=[buttons.star,buttons.add,buttons.minimize,buttons.expand,buttons.close];
-    btns.forEach((b,i)=>b.setFrame_([i<2?i*a:w-(5-i)*a,0,a,barHeight]));
+    const {w,footer,bodyH,compact}=f;
+    bar.setFrame_([0,bodyH,w,footer]);
+    glassSize(barGlass,w,footer);
+    const a=compact?Math.floor((w-40)/4):clamp(Math.floor((w-100)/4),27,38);
+    const y=compact?34:4,H=compact?36:40;
+    buttons.star.setFrame_([compact?20:28,y,a,H]);
+    [buttons.minimize,buttons.expand,buttons.close].forEach((b,i)=>{
+      b.setFrame_([w-(compact?20:28)-(3-i)*a,y,a,H]);
+    });
     buttons.expand.setTitle_forState_(expanded?"⤡":"⤢",0);
-    const skip=w-5*a<75;
-    tabImage.setHidden_(skip);
-    tabImage.setFrame_([2*a+1,8,19,19]);
-    const x=2*a+(skip?1:24);
-    tabName.setFrame_([x,0,Math.max(1,w-3*a-x),barHeight]);
+    const x=compact?30:28+a,mid=compact?w-60:w-56-4*a;
+    const showIcon=mid>=82;
+    tabImage.setHidden_(!showIcon);
+    tabImage.setFrame_([x,compact?8:15,18,18]);
+    tabName.setFrame_([x+(showIcon?21:0),0,Math.max(1,mid-(showIcon?21:0)),compact?35:footer]);
+    const grip=compact?20:29;
+    gripLeft.setFrame_([0,1,grip,footer-2]);
+    gripRight.setFrame_([w-grip,1,grip,footer-2]);
   }
   function clearDock(){
-    dragTitle=null;
+    dragTitle=resizeDrag=null;
+    if(buttons && buttons.add)buttons.add.removeFromSuperview();
+    gripLeft=gripRight=barGlass=null;
     if(dockWin)dockWin.setHidden_(true);
     for(const b of dockButtons)b.removeFromSuperview();
     dockButtons=[];
@@ -1310,11 +1566,15 @@
   function layoutDock(){
     if(!dockWin)return;
     const [W,H]=screen;
-    const h=Math.min(Math.max(1,Math.floor((H-144)/dockSlot)),tabIds.length)*dockSlot;
-    dockWin.setFrame_([leftSide?7:W-51,Math.round((H-h)/2),44,h]);
-    dockScroll.setFrame_([0,0,44,h]);
+    const slots=Math.min(Math.max(1,Math.floor((H-(wide()?92:148))/dockSlot)),tabIds.length);
+    const h=slots*dockSlot,outer=h+50;
+    box(dockWin,[leftSide?edgeL+4:W-edgeR-52,Math.round((H-outer)/2),48,outer]);
+    dockRoot.setFrame_([0,0,48,outer]);
+    glassSize(dockGlass,48,outer);
+    dockScroll.setFrame_([2,4,44,h]);
     dockScroll.setContentSize_([44,tabIds.length*dockSlot]);
     dockScroll.setContentOffset_animated_([0,clamp(tabIds.indexOf(focusedBid)*dockSlot-(h-dockSlot)/2,0,tabIds.length*dockSlot-h)],false);
+    if(buttons)buttons.add.setFrame_([5,h+6,38,38]);
     dockWin.setHidden_(!enabled||covered||!focusedBid||windowsStashed||expanded||railOpen);
   }
   function makeDock(){
@@ -1327,11 +1587,22 @@
       dockWin.setRootViewController_(vc);
       dockScroll=cls("UIScrollView").alloc().initWithFrame_([0,0,44,44]);
       dockScroll.setClipsToBounds_(true);
-      vc.view().addSubview_(dockScroll);
+      dockRoot=vc.view();
+      dockGlass=glass(dockRoot,23,.5);
+      dockRoot.addSubview_(dockScroll);
       whenGone(dockWin,"setHidden:",1);
     }else if(!sc.isEqual_(dockWin.windowScene()))dockWin.setWindowScene_(sc);
     for(const b of dockButtons)b.removeFromSuperview();
     dockButtons=[];
+    buttons.add=actionButton(dockRoot,"Thêm tab",()=>{
+      if(!enabled||covered||locked()||windowsStashed||!focusedBid)return;
+      tick();showRail(0,true);
+    },dockTargets);
+    buttons.add.setTitle_forState_("+",0);
+    buttons.add.titleLabel().setFont_(cls("UIFont").systemFontOfSize_(25));
+    buttons.add.setTitleColor_forState_(tint(.03,.19,.21,1),0);
+    buttons.add.setBackgroundColor_(tint(.64,1,.91,.92));
+    buttons.add.layer().setCornerRadius_(19);
     tabIds.forEach((bid,i)=>{
       const active=bid===focusedBid;
       const name=appNameFor(bid);
@@ -1341,7 +1612,7 @@
       },dockTargets);
       b.setFrame_([0,i*dockSlot,44,dockSlot]);
       b.layer().setCornerRadius_(13);
-      b.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(active?1:0,active ? .38 : .20));
+      b.setBackgroundColor_(active?tint(.52,1,.93,.3):color("clearColor"));
       const img=appIconFor(bid);
       if(img){
         const v=cls("UIImageView").alloc().initWithFrame_([7,7,30,30]);
@@ -1353,27 +1624,14 @@
     });
     layoutDock();
   }
-  function positionFor(sess) {
-    const [W,H]=screen;
-    const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
-      ? sess.nativeSize[1]/sess.nativeSize[0] : H/W;
-    const width=Math.floor(Math.min(W*(expanded ? .90 : roundedSetting("tabWidth",66,56,78)/100),
-      W-(expanded?slotWidth:slotWidth+56),(H-106-barHeight)/ratio));
-    const height=Math.round(width*ratio)+barHeight;
-    const top=clamp(Math.round((H-height)/2)+(expanded?0:shiftY),52,H-height-40);
-    const spare=W-width;
-    const offset=expanded?slotWidth:clamp(Math.round(spare*.4)+(leftSide?-shiftX:shiftX),slotWidth,spare-56);
-    const x=(leftSide?-width:W)+(leftSide?1:-1)*(W-offset)*travel;
-    return [Math.round(x),Math.round(top),width,height];
-  }
   let handleImage=null,handleBid="",panelDim=null;
   function layoutHandle(animated) {
     if(!handleWin) return;
     const [W,H]=screen;
     const sess=sessions.get(focusedBid);
     const [x,y,w,h]=positionFor(sess);
-    const bx=clamp(leftSide?x+w:x-slotWidth,0,W-slotWidth);
-    const center=clamp(76+(H-152)*handleYRatio,76,H-76);
+    const bx=clamp(leftSide?x+w:x-slotWidth,edgeL,W-edgeR-slotWidth);
+    const center=clamp(railY()+(H-2*railY())*handleYRatio,railY(),H-railY());
     const off=isNubbed && !travel && !railOpen && !tabIds.length;
     const bid=focusedBid||history[history.length-1]||pinnedBid||(!covered && enabled && allFavorites()[0])||"";
     if(handleBid!==bid){
@@ -1391,19 +1649,22 @@
     }
     handleGlyph.setText_(leftSide===!!travel?"‹":"›");
     handleGlyph.setTextColor_(accents());
-    handlePill.setBackgroundColor_(pref("mint")
-      ?cls("UIColor").colorWithRed_green_blue_alpha_(.06,.27,.23,.97):ink());
+    if(handleGlass){
+      const opacity=handleGlass.liquid ? .30 : handleGlass.backdrop ? .47 : .85;
+      handleGlass.wash.setBackgroundColor_(pref("mint")?tint(.03,.31,.27,opacity):tint(.057,.13,.22,opacity));
+    }
     const px=leftSide?-17:0;
     const ix=leftSide?30:14;
     animate(animated,()=>{
-      handleWin.setFrame_([Math.round(bx),Math.round(center-23),slotWidth,46]);
+      handleBox=[Math.round(bx),Math.round(center-23),slotWidth,46];
+      box(handleWin,handleBox);
       handleTouchBox.setFrame_([0,0,slotWidth,46]);
       handlePill.setFrame_([px+(off?(leftSide?-39:39):0),6,slotWidth+17,34]);
       handlePill.layer().setCornerRadius_(17);
       handlePill.setAlpha_(railOpen ? 0 : off ? .78 : 1);
       handleGlyph.setFrame_([ix,0,22,32]);
       handleImage.setFrame_([ix,6,22,22]);
-      if(sess && panelWin) panelWin.setFrame_([x,y,w,h]);
+      if(sess && panelWin)box(panelWin,[x,y,w,h]);
       if(panelDim) panelDim.setAlpha_(.17*travel);
     });
   }
@@ -1428,7 +1689,7 @@
       panelDim.setAlpha_(0);
       whenGone(panelDim,"setHidden:",1);
     } else if(!sc.isEqual_(panelDim.windowScene())) panelDim.setWindowScene_(sc);
-    panelDim.setFrame_([0,0,screen[0],screen[1]]);
+    box(panelDim,[0,0,...screen]);
     if(panelWin){
       if(!sc.isEqual_(panelWin.windowScene())) panelWin.setWindowScene_(sc);
       return true;
@@ -1440,10 +1701,11 @@
     panelWin.setUserInteractionEnabled_(false);
     panelWin.setClipsToBounds_(true);
     panelWin.layer().setCornerRadius_(17);
-    panelWin.setBackgroundColor_(color("blackColor"));
+    panelWin.setBackgroundColor_(color("clearColor"));
     panelVC=cls("UIViewController").alloc().init();
     panelWin.setRootViewController_(panelVC);
     panelRoot=panelVC.view();
+    panelRoot.setBackgroundColor_(color("clearColor"));
     whenGone(panelWin,"setHidden:",1);
     return true;
   }
@@ -1458,20 +1720,22 @@
   }
   function layoutSessionWindow(sess,animated) {
     if(!sess || sessions.get(sess.bid)!==sess) return;
-    const [,,w,h]=positionFor(sess);
-    panelRoot.setFrame_([0,0,w,h]);
-    layoutToolbar(w);
-    sess.bodyView.setFrame_([0,barHeight,w,h-barHeight]);
-    layoutSessionHostedContent(sess,w,h-barHeight);
+    const f=layoutRange(sess,expanded);
+    panelRoot.setFrame_([0,0,f.w,f.h]);
+    layoutToolbar(f);
+    sess.bodyView.setFrame_([Math.round((f.w-f.width)/2),0,f.width,f.bodyH]);
+    layoutSessionHostedContent(sess,f.width,f.bodyH);
+    if(sess.statusLabel)layoutStatus(sess);
     layoutHandle(animated);
   }
   function createFloatingSession(bid) {
     const sess={bid,sceneId:"",scene:null,leaseActive:false,origSettings:null,
-      container:null,presCtx:null,fallbackHM:null,nativeSize:screen.slice(),assertion:null,
+      container:null,presCtx:null,fallbackHM:null,nativeSize:fixed.slice(),assertion:null,
       mountedSig:"",mountedCount:0,probeId:0,targets:[]};
     const [,,w,h]=positionFor(sess);
     const bodyView=cls("UIView").alloc().initWithFrame_([0,0,w,h]);
     bodyView.setClipsToBounds_(true);
+    bodyView.layer().setCornerRadius_(17);
     bodyView.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(.07,1));
     panelRoot.addSubview_(bodyView);
     sess.bodyView=bodyView;
@@ -1485,11 +1749,10 @@
     sess.statusLabel = statusLabel;
 
     const retryBtn = cls("UIButton").buttonWithType_(1);
-    retryBtn.setFrame_([Math.round(w / 2 - 78), 144, 156, 34]);
+    retryBtn.setFrame_([4,0,Math.min(w-8,156),34]);
     retryBtn.setBackgroundColor_(color("systemBlueColor"));
     retryBtn.setTitleColor_forState_(color("whiteColor"), 0);
     retryBtn.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(12.5));
-    retryBtn.setTitle_forState_("Đánh thức / Thử lại", 0);
     retryBtn.layer().setCornerRadius_(17);
     retryBtn.addTarget_action_forControlEvents_(makeTarget(() => {
       if (covered || locked() || sessions.get(sess.bid)!==sess) return;
@@ -1532,7 +1795,7 @@
     ++motion;
     closeRail();
     tabIds.length=history.length=0;
-    expanded=false;shiftX=shiftY=0;
+    expanded=false;offsets[0]=[0,0];offsets[1]=[0,0];
     if(focusedBid) closeFloatingWindow(focusedBid,false);
     else clearDock();
   }
@@ -1596,13 +1859,18 @@
   const step=34, railWidth=50, bubbleWidth=90;
   const ink=()=>cls("UIColor").colorWithWhite_alpha_(.105,1);
   let railScene=null, railBar=null, railRows=[], railSide=false, railTop=0;
+  let railGlass=null, lens=null;
   let selection=-1, armed=false, tracking=null, rocket=null;
   let railPage=0,addingTab=false,prevPage=null,nextPage=null,pageInfo=null;
   let pageCount=0;
   let catalog=null;
+  function pageCapacity(){
+    const limit=Math.floor((screen[1]-(wide()?148:196))/step);
+    return Math.max(1,Math.min(roundedSetting("railCount",6,3,8),limit));
+  }
   function railList(page,adding,previous) {
     const front=frontmostBundleID();
-    const count=Math.min(roundedSetting("railCount",6,3,8),Math.floor((screen[1]-195)/step));
+    const count=pageCapacity();
     // Keep one ordered list while paging. Check visibility again for each page.
     let visible=previous;
     if(!visible){
@@ -1651,12 +1919,13 @@
   function closeRail() {
     tracking=null;
     if(!railOpen) return;
+    setGlow(handleGlass,null);
     railOpen=false;
     railWin.setHidden_(true);
     clearTargetPool(railTargets);
     for(const v of toArray(railScene.subviews())) v.removeFromSuperview();
     catalog=null;railIds=[];railRows=[];selection=-1;armed=false;
-    railRoot=railBar=prevPage=nextPage=pageInfo=null;
+    railRoot=railBar=railGlass=lens=prevPage=nextPage=pageInfo=null;
     layoutDock();
     layoutHandle(false);
     scheduleAutoNub();
@@ -1677,16 +1946,17 @@
   }
   function placeRail(slide) {
     if(!railOpen) return;
-    const [W,H]=screen, [hx,hy,hw,hh]=handleWin.frame();
+    const [W,H]=screen, [hx,hy,hw,hh]=handleBox;
     const height=railIds.length*step;
     railSide=addingTab?leftSide:hx+hw/2<W/2;
-    railTop=clamp(Math.round(hy+hh/2-step/2),118,H-height-78);
-    const x=railSide?0:W-bubbleWidth;
-    railWin.setFrame_([0,0,W,H]);
+    railTop=clamp(Math.round(hy+hh/2-step/2),wide()?76:118,H-height-(wide()?72:78));
+    const x=railSide?edgeL:W-edgeR-bubbleWidth;
+    box(railWin,[0,0,W,H]);
     railScene.setFrame_([0,0,W,H]);
     railBar.setFrame_([railSide?-16:bubbleWidth-railWidth,0,railWidth+16,height]);
+    glassSize(railGlass,railWidth+16,height);
     if(prevPage){
-      const edge=railSide?2:W-48;
+      const edge=railSide?edgeL+2:W-edgeR-48;
       prevPage.setFrame_([edge,railTop-42,46,38]);
       nextPage.setFrame_([edge,railTop+height+4,46,38]);
       pageInfo.setFrame_([edge-2,railTop-63,50,19]);
@@ -1703,24 +1973,24 @@
   }
   function pointOnScreen(g,view) {
     const coords=handleWin.windowScene().screen().fixedCoordinateSpace();
-    return view.convertPoint_toCoordinateSpace_(g.locationInView_(view),coords);
+    return fromFixed(view.convertPoint_toCoordinateSpace_(g.locationInView_(view),coords));
   }
   function highlight(index,over=false,initial=false) {
     if(!railOpen || (!initial && index===selection && over===armed)) return;
     if(index>=0 && (index!==selection || over!==armed))tick();
+    const wasVisible=selection>=0;
     selection=index;armed=over;
     if(index>=0) railRoot.bringSubviewToFront_(railRows[index].button);
+    const layerFrame=[railSide?6:0,index*step+(step-54)/2,84,54];
+    if(index>=0&&!wasVisible)lens.host.setFrame_(layerFrame);
     animate(!initial,()=>{
+      if(index>=0)lens.host.setFrame_(layerFrame);
+      lens.host.setAlpha_(index>=0?1:0);
       for(let i=0;i<railRows.length;i++){
         const {button,icon}=railRows[i], active=i===index;
         const s=active?36:18, width=active?bubbleWidth:railWidth;
-        const h=active?66:step;
         // Keep each hit region at the same height as its row.
         button.setFrame_([railSide?0:bubbleWidth-width,i*step,width,step]);
-        const bubble=railRows[i].bubble;
-        bubble.setFrame_([railSide?-step:0,(step-h)/2,width+step,h]);
-        bubble.layer().setCornerRadius_(h/2);
-        bubble.setAlpha_(active?1:0);
         const center=active?32:17;
         icon.setFrame_([(railSide?width-center:center)-s/2,(step-s)/2,s,s]);
         icon.layer().setCornerRadius_(s*.235);
@@ -1738,7 +2008,7 @@
     const t=tracking;
     if(!t || !railOpen) return;
     const [W,H]=screen;
-    const d=railSide?x:W-x;
+    const d=railSide?x-edgeL:W-edgeR-x;
     const row=Math.floor((y-railTop)/step);
     if(Math.abs(y-t.y)>=9) t.moved=true;
     // Preserve the last selected icon while dragging it toward the rocket.
@@ -1752,6 +2022,7 @@
       highlight(t.dragged>=0?t.dragged:t.index,true);
     } else if(d<=bubbleWidth+10 && d>=-5 && row>=0 && row<railIds.length) {
       t.index=row;
+      setGlow(lens,railSide?(d-6)/84:(bubbleWidth-d)/84);
       highlight(row);
     } else highlight(-1);
   }
@@ -1842,11 +2113,14 @@
     railRoot=cls("UIView").alloc().initWithFrame_([0,0,bubbleWidth,step*railIds.length]);
     railRoot.setClipsToBounds_(false);
     railScene.addSubview_(railRoot);
-    railBar=decoration(railRoot,[0,0,0,0],ink(),16);
+    railBar=decoration(railRoot,[0,0,0,0],color("clearColor"));
+    railGlass=glass(railBar,16,.52);
+    // One movable lens per page keeps the cost independent of the icon count.
+    lens=glass(decoration(railRoot,[0,0,84,54],color("clearColor")),27,.44);
+    glassSize(lens,84,54);
     for(const bid of railIds){
       const name=appNameFor(bid);
       const button=actionButton(railRoot,name,()=>chooseApp(bid,false));
-      const bubble=decoration(button,[0,0,0,0],ink());
       const image=appIconFor(bid);
       const icon=cls(image?"UIImageView":"UILabel").alloc().initWithFrame_([0,0,18,18]);
       icon.setUserInteractionEnabled_(false);icon.setClipsToBounds_(true);
@@ -1857,7 +2131,7 @@
         icon.setFont_(cls("UIFont").boldSystemFontOfSize_(14));
       }
       button.addSubview_(icon);
-      railRows.push({button,bubble,icon});
+      railRows.push({button,icon});
     }
     const scrub=cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(slideOnRail,railTargets),TARGET_SEL);
     railRoot.addGestureRecognizer_(scrub);
@@ -1899,12 +2173,13 @@
     }
     if(!pan) return;
     const cancelled=st===4 || st===5;
-    if(cancelled && pan.picking){pan=null;return endTracking(true);}
+    if(cancelled && pan.picking){pan=null;setGlow(handleGlass,null);return endTracking(true);}
     const [px,py]=pointOnScreen(g,handleTouchBox);
     if(st===1){
       const d=g.translationInView_(handleTouchBox);
       pan.x=px-d[0];pan.y=py-d[1];
     }
+    setGlow(handleGlass,st>=3?null:.5+(px-pan.x)/100);
     const dx=(px-pan.x)*(leftSide?1:-1),dy=py-pan.y;
     const threshold=roundedSetting("pull",24,12,60);
     if(!pan.axis && Math.max(Math.abs(dx),Math.abs(dy))>6){
@@ -1913,7 +2188,7 @@
     }
     if(!cancelled && pan.axis==="x" && !pan.open && dx>=threshold && !pan.picking){
       showRail();
-      if(!railOpen){pan=null;return;}
+      if(!pan || !railOpen){pan=null;return;}
       pan.picking=true;
       startTracking(pan.x,pan.y,"pull");
     }
@@ -1923,7 +2198,7 @@
       return;
     }
     if(pan.axis==="y"){
-      handleYRatio=cancelled?pan.ratio:clamp(pan.ratio+dy/(screen[1]-152),0,1);
+      handleYRatio=cancelled?pan.ratio:clamp(pan.ratio+dy/(screen[1]-2*railY()),0,1);
       isNubbed=false;layoutHandle(false);
     } else if(pan.axis==="x" && pan.open && focusedBid){
       const [x,,w]=positionFor(sessions.get(focusedBid));
@@ -1965,7 +2240,7 @@
     handleTouchBox.setClipsToBounds_(true);
     handleWin.setClipsToBounds_(true);
     handlePill=cls("UIView").alloc().initWithFrame_([0,0,67,34]);
-    handlePill.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.14,.12,.23,.96));
+    handleGlass=glass(handlePill,17,.52);glassSize(handleGlass,67,34);
     handlePill.setUserInteractionEnabled_(false);
     handleTouchBox.addSubview_(handlePill);
     handleGlyph=cls("UILabel").alloc().initWithFrame_([0,0,27,62]);
@@ -2091,6 +2366,11 @@
     });
   }
 
+  // Refresh only the overlay geometry. Opening or closing tabs is not part of rotation.
+  every(.38,()=>{
+    if(enabled && !covered && handleWin && !locked())updateScreenMetrics();
+  });
+
   // Hide the panel and picker when the device locks.
   every(1.0, () => {
     if (!enabled) return;
@@ -2147,7 +2427,8 @@
   onPrefs(()=>{
     leftSide=!!pref("left");
     if(!enabled || covered || locked())return;
-    pan=null;tracking=null;
+    cancelGestures(modeIndex());
+    updateScreenMetrics();
     isNubbed=false;
     travel=focusedBid&&!windowsStashed?1:0;
     if(focusedBid)layoutSessionWindow(sessions.get(focusedBid),true);
@@ -2169,7 +2450,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.2.0 ready · iOS "+sysMajor);
+      log("Mado 3.3.0 ready · iOS "+sysMajor);
     }
   });
 })();
