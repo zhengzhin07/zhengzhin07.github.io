@@ -25,7 +25,7 @@ button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulati
 #stage button{font-family:inherit;color:inherit}
 #stage{height:clamp(496px,68svh,665px);--step:34px;--edge:49px}
 #launcher{position:absolute;z-index:4;right:0;top:66%;transform:translateY(-50%);padding:0;display:grid;place-items:center;width:var(--edge);height:46px;background:transparent;touch-action:none;cursor:grab;transition:right .26s ease-out;-webkit-touch-callout:none}
-#launcher span,#stage #grid{display:grid;place-items:center;width:100%;height:34px;background:#1b1b1ef7;box-shadow:0 3px 15px #1114;color:#fff;border-radius:18px 0 0 18px}
+#launcher span{display:grid;place-items:center;width:100%;height:34px;background:#1b1b1ef7;box-shadow:0 3px 15px #1114;color:#fff;border-radius:18px 0 0 18px}
 #launcher .appicon{width:22px;height:22px;border-radius:5px}
 #launcher:active{cursor:grabbing}
 #reset{z-index:2}#stage #reset{color:white}
@@ -38,12 +38,10 @@ button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulati
 #stage.picking #launcher{opacity:0}
 #stage.picking:after{background:transparent}
 #shade{position:absolute;z-index:5;inset:0;background:#0007;touch-action:none;animation:fade .15s ease}
-#stage #grid{position:absolute;z-index:6;top:47%;left:0;transform:translateY(-50%);width:46px;border-radius:0 22px 22px 0}
 #target{position:absolute;display:grid;place-items:center;left:50%;top:50%;width:min(26%,96px);aspect-ratio:1;border:1.5px dashed #fffb;transform:translate(-50%,-50%);color:white;background:#ffffff09;transition:scale .15s,background .15s,transform .15s}
 #target.armed{transform:translate(-50%,-50%) scale(1.13);background:#ffffff44}
 #rail{display:flex;flex-direction:column;position:absolute;right:0;top:55%;z-index:6;background:#1b1b1e;border-radius:18px 0 0 18px;box-shadow:0 6px 20px #1711254a;touch-action:none;-webkit-touch-callout:none;animation:fade .15s ease}
 #rail.left{right:auto;left:0;border-radius:0 18px 18px 0}
-#stage.switching #grid{right:0;left:auto;border-radius:20px 0 0 20px}
 #rail button{position:relative;display:grid;place-items:center;width:var(--edge);height:var(--step);padding:0 14px 0 0;background:transparent;touch-action:none}
 #rail.left button{padding:0 0 0 14px}
 #rail button:before{content:"";position:absolute;right:0;width:90px;height:66px;background:#1b1b1e;border-radius:33px 0 0 33px;opacity:0;transform-origin:right;transform:scale(.55);transition:opacity .08s,transform .12s;pointer-events:none}
@@ -55,13 +53,38 @@ button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulati
 #rail button.active .appicon{transform:translateX(-22px) scale(2)}
 #rail.left button.active .appicon{transform:translateX(22px) scale(2)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-#panel{position:absolute;right:0;top:50%;z-index:3;transform:translate(108%,-50%);transition:transform .26s ease-out;width:min(87%,calc(100% - var(--edge)));height:87%;overflow:auto;border-radius:17px 0 0 17px;box-shadow:0 12px 30px #20134650;visibility:hidden;overscroll-behavior:contain}
+#stage{--edge:40px}
+#stage.open:after{background:#0003}
+#guide{right:47px}
+#launcher{width:var(--edge);transition:right .24s ease}
+#stage.open #launcher span{border-radius:18px 0 0 18px}
+#launcher #number{position:absolute;top:-2px;left:-3px;font-size:11px;font-weight:600;background:#3279ef;color:white;padding:3px 5px;border-radius:14px}
+#stage .arrow,#counter{position:absolute;z-index:6;right:1px;width:39px;display:grid;place-items:center;background:#1b1b1e;border-radius:14px;color:#efe7ff;font-size:13px;height:36px}
+#stage .arrow.left,#counter.left{right:auto;left:1px}
+#counter{height:20px;font-size:11px;background:#15112390;font-weight:650}
+#panel{position:absolute;right:17%;top:50%;z-index:3;transform:translate(175%,-50%);transition:transform .24s ease-out;width:min(66%,calc(100% - 86px));height:74%;overflow:hidden;border-radius:21px;box-shadow:0 12px 30px #20134650;visibility:hidden;background:#19232f;display:flex;flex-direction:column}
+#panel.large{width:calc(100% - var(--edge));height:93%}
 #panel.show{transform:translate(0,-50%);visibility:visible}
 #panel.full{width:100%;height:100%;border-radius:0}
 #panel.exit{visibility:visible}
 #stage.drag #panel,#stage.drag #launcher{transition:none}
 #stage #back{position:absolute;z-index:4;right:14px;top:14px;padding:8px 13px;background:#221935;color:#fff;border-radius:18px;font-size:13px}
-#stage .sample{padding:34px 18px 20px}
+#bar{display:flex;align-items:center;flex:none;background:#1b2635;color:white;height:35px;font-size:17px}
+#bar button{height:35px;width:clamp(23px,7vw,32px);padding:0;font-size:18px;background:none}
+#stage #star[aria-pressed=true]{color:#ffe8a5}
+#stage #expand{font-size:15px}
+#title{display:flex;align-items:center;gap:5px;flex:1;min-width:0;height:100%;touch-action:none;cursor:move}
+#title span{font-size:12px;font-weight:600;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#title .appicon{width:18px;height:18px;border-radius:5px;flex:none}
+#app{min-height:0;overflow:auto;flex:1;overscroll-behavior:contain}
+#dock{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:5px;max-height:74%;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+#dock button{flex:none;background:#1a152b3d;padding:5px;border-radius:12px}
+#dock button[aria-pressed=true]{background:#ffffff6b;box-shadow:inset 0 0 0 1px #ffffffa6}
+#dock .appicon{width:28px;height:28px;border-radius:7px}
+#stage .sample{padding:22px 13px 18px}
+.effects{display:flex;align-items:center;justify-content:center;gap:20px;font-size:13px;color:#514470;margin-top:8px}
+.effects label{display:flex;align-items:center;gap:5px}
+.effects input{width:16px;height:16px;accent-color:#6541c3;padding:0;margin:0}
 .sample .chip{background:#e2daff;color:#543a9e;font-size:13px;padding:12px;border-radius:12px}
 .sample.moon{color:#eeeaff;background:linear-gradient(#272048,#594595);text-align:center}
 .moon strong{font-size:clamp(44px,6vw,58px);font-weight:300}
@@ -74,13 +97,6 @@ button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulati
 .sample.msg{background:#f8f8ff}.msg p{border-radius:16px 16px 16px 3px;margin:9px 0;padding:8px 12px;background:#e4e2fa;width:fit-content;max-width:95%}
 .msg p:nth-of-type(even){background:#5454cb;color:#fff;border-radius:16px 16px 3px 16px;margin-left:auto}
 .sample.sky{background:linear-gradient(150deg,#3a80ba,#93cee2);text-align:center;color:#fff}.sky b{font-size:55px;font-weight:300}.sky p{padding-top:12px}.calendar strong{font-size:55px;font-weight:350}.calendar small{color:#c23052}.calendar p{border-left:3px solid #9461cf;padding:5px 10px;margin:7px 0}
-#switcher{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100% - 26px),265px);padding:8px;background:#201b35f5;color:white;border:1px solid #ffffff35;backdrop-filter:blur(20px);border-radius:22px;box-shadow:0 12px 24px #130e3959}
-.tabs,.entry{display:flex;align-items:center;gap:5px}.tabs button,.entry button{height:38px;width:38px;background:transparent;border-radius:12px;font-size:17px}
-.tabs button{flex:1;font-size:12px;font-weight:600;padding:0}.tabs button:last-child{flex:0 0 26px;font-size:18px}
-.tabs button.current{background:#cbbaff;color:#241844!important}
-.entry{margin-top:5px;padding:4px 6px;border-radius:12px;background:#ffffff13}
-.entry button:first-child{font-size:13px;flex:1;text-align:left;padding-left:3px;display:flex;align-items:center;gap:10px}
-.entry button+button{color:#ffdc90!important}#items{max-height:185px;overflow-y:auto}#items p{padding:12px;font-size:13px}
 .link{background:#fff;padding:6px 7px 7px;border:1px solid #e4def1;border-radius:20px;box-shadow:0 4px 8px #35195505}
 input{width:100%;padding:11px 4px 14px;text-align:center;font-size:clamp(12px,3.52vw,15px);color:#655784;background:transparent;border:none;letter-spacing:-.28px}
 #copy{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:650;letter-spacing:-.2px;background:#6541c3;color:white;border-radius:14px;font-size:16px;padding:16px 12px}
@@ -93,8 +109,8 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1p
 </head>
 <body>
 <main>
-<header><img src="icon.svg" alt=""><div><h1>Mado <small>v3.1.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
-<p class="lead">Giữ thẻ bên phải, rê dọc để chọn app. Khi icon phóng to, thả tay để mở bảng trượt.</p>
+<header><img src="icon.svg" alt=""><div><h1>Mado <small>v3.2.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
+<p class="lead">Giữ thẻ cạnh và rê chọn app. Bấm <b>＋</b> để mở thêm tab rồi chạm icon bên phải để chuyển qua lại.</p>
 <figure>
 <div id="stage">
 <svg viewBox="0 0 420 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -104,10 +120,10 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1p
 <linearGradient id="snow"><stop stop-color="#d9c1f1"/><stop offset="1" stop-color="#fff1cc"/></linearGradient>
 <radialGradient id="glow"><stop stop-color="#ffd29d" stop-opacity=".76"/><stop offset="1" stop-color="#ffc7ae" stop-opacity="0"/></radialGradient>
 <path id="tree" d="M0 0l-5 15 3-1-7 14 5-2-10 18 11-3v9h6v-9l11 3-10-18 5 2-7-14 3 1z"/>
-<path id="star" d="M0-5Q0 0 4 0Q0 0 0 5Q0 0-4 0Q0 0 0-5Z"/>
+<path id="skyStar" d="M0-5Q0 0 4 0Q0 0 0 5Q0 0-4 0Q0 0 0-5Z"/>
 </defs>
 <path fill="url(#sky)" d="M0 0H420V400H0Z"/>
-<g fill="white" opacity=".85"><use href="#star" x="160" y="52"/><use href="#star" x="102" y="106"/><use href="#star" x="255" y="84"/><use href="#star" x="295" y="45"/><circle cx="194" cy="30" r="1.3"/><circle cx="68" cy="88" r="1.5"/><circle cx="334" cy="91" r="1.2"/><circle cx="285" cy="118" r="1"/><circle cx="39" cy="135" r="1.4"/><circle cx="205" cy="80" r="1"/><circle cx="381" cy="107" r="1.2"/><circle cx="135" cy="71" r=".9"/></g>
+<g fill="white" opacity=".85"><use href="#skyStar" x="160" y="52"/><use href="#skyStar" x="102" y="106"/><use href="#skyStar" x="255" y="84"/><use href="#skyStar" x="295" y="45"/><circle cx="194" cy="30" r="1.3"/><circle cx="68" cy="88" r="1.5"/><circle cx="334" cy="91" r="1.2"/><circle cx="285" cy="118" r="1"/><circle cx="39" cy="135" r="1.4"/><circle cx="205" cy="80" r="1"/><circle cx="381" cy="107" r="1.2"/><circle cx="135" cy="71" r=".9"/></g>
 <circle cx="319" cy="160" r="113" fill="url(#glow)"/><circle cx="319" cy="160" r="39" fill="#fff3d4"/>
 <path fill="#ffd4df" opacity=".56" d="M265 175h180v-17l-59 7-30-1-15 6zM244 183l98-4 31 6zM-20 112l161 11L0 128z"/>
 <path fill="#ad759e" d="M0 242l80-31 28 13 22-3 64 26 41-6 41-21 30 6 26-3 47-24 41 7v94H0Z"/>
@@ -124,27 +140,33 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1p
 <span class="tag">Mô phỏng</span>
 <button id="reset" title="Đặt lại" aria-label="Đặt lại mô phỏng"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
 <span id="guide">Giữ rồi rê</span>
-<div id="panel" aria-live="polite" aria-hidden="true"></div>
-<button type="button" id="launcher" aria-label="Tay nắm Mado"><span>‹</span></button>
+<div id="panel" aria-hidden="true" inert>
+<div id="bar">
+<button id="star" aria-label="Ghim hoặc bỏ ghim">☆</button><button id="add" aria-label="Thêm tab">＋</button>
+<div id="title"></div>
+<button id="minimize" aria-label="Thu gọn các tab">−</button><button id="expand" aria-label="Phóng to hoặc thu nhỏ">⤢</button><button id="close" aria-label="Đóng tab">×</button>
+</div>
+<div id="app" aria-live="polite"></div></div>
+<button type="button" id="launcher" aria-label="Tay nắm Mado"><span>‹</span><b id="number" hidden></b></button>
 <div id="shade" hidden><div id="target"><svg width="31" viewBox="0 0 32 32" fill="white" aria-hidden="true"><path fill-rule="evenodd" d="M11 13Q18 3 29 3 29 14 19 21l-1 6-5-6-2 1-2-2 1-2-6-4ZM19 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/><path d="m7 22 3 3-7 4z"/></svg></div></div>
-<button id="grid" hidden aria-label="Tất cả ứng dụng"><svg width="18" height="18" viewBox="0 0 18 18" fill="white"><rect width="8" height="8" rx="1.5"/><rect y="10" width="8" height="8" rx="1.5"/><rect x="10" width="8" height="8" rx="1.5"/><rect x="10" y="10" width="8" height="8" rx="1.5"/></svg></button>
 <button id="back" hidden>Đóng</button>
 <div id="rail" aria-label="Dải ứng dụng" hidden></div>
-<div id="switcher" hidden>
-<div class="tabs"><button class="current">Gần đây</button><button>Đã ghim</button><button>Tất cả</button><button aria-label="Đóng menu">×</button></div>
-<div id="items"></div>
-</div>
+<button class="arrow" id="prev" aria-label="Trang ứng dụng trước" hidden>▲</button>
+<button class="arrow" id="next" aria-label="Trang ứng dụng sau" hidden>▼</button>
+<span id="counter" hidden></span>
+<div id="dock" aria-label="Các tab đang mở" hidden></div>
 </div>
 <figcaption id="hint" role="status">Kéo nút bên phải sang trái để thử.</figcaption>
+<div class="effects"><label><input type="checkbox" checked id="sound">Tiếng tách</label><label><input type="checkbox" checked id="vibrate">Rung nếu hỗ trợ</label></div>
 </figure>
 <div class="link"><input id="url" aria-label="Link repo Mado" value="https://zhengzhin07.github.io/mado/repo.json" readonly>
 <button id="copy"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/></svg><span role="status">Sao chép link repo</span></button></div>
 <ol>
-<li>Vào <b>jinsb → Sources → +</b>, dán link trên. Nếu đã có Mado, chỉ cần làm mới nguồn và cập nhật lên <b>3.1.0</b>.</li>
-<li>Khi dải icon hiện ra, bấm <b>nút bốn ô</b> ở cạnh đối diện rồi chạm <b>☆</b> để ghim app.</li>
-<li>Vuốt thẻ ra cạnh để cất. Nếu muốn mở toàn màn hình, kéo icon từ dải vào ô tên lửa rồi thả.</li>
+<li>Vào <b>jinsb → Sources → +</b>, dán link trên. Nếu đã có Mado, chỉ cần làm mới nguồn và cập nhật lên <b>3.2.0</b>.</li>
+<li>Dùng <b>▲ ▼</b> để lật trang tìm app. Chạm <b>☆</b> trên thanh tiêu đề để ghim app lên đầu dải.</li>
+<li>Bấm <b>−</b> để cất các tab rồi chạm thẻ để mở lại. Bấm <b>×</b> để đóng riêng tab đang xem.</li>
 </ol>
 <footer><span>Bản mô phỏng · Chưa thử trên iPhone thật</span><a href="https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado">Mã nguồn · GPL-3.0</a><a href="https://github.com/ChiinL/jinsb-PullOverX-AppData">Dựa trên PullOverX 2.1.0</a></footer>
 </main>
-<script src="preview.js?v=31"></script>
+<script src="preview.js?v=32"></script>
 </body></html>

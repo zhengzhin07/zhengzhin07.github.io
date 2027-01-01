@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.1.0 • Zhengzhin, modified 2027-01-01.
+// Mado 3.2.0 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
-// Modified for a single slide-in app, a sliding icon selector and a compact app picker.
+// Modified for tabbed presentation, a paged edge picker and optional touch feedback.
 // Only user-selected applications. No AppData requests. Standard layer validation.
 // Corresponding source and license https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado
 // Provided without warranty. See LICENSE for conditions.
@@ -20,7 +20,6 @@
   const SHORTCUT_TYPE = "vn.zhengzhin.mado.openwindow";
   const REQUESTER_PREFIX = "vn.zhengzhin.mado.";
   const HANDLE_TAG = 0x4D445848;
-  const MENU_TAG = 0x4D44584D;
   const PANEL_TAG = 0x4D445843;
 
   const HOST_LAYER_TAG = 0x4D444C59;
@@ -114,10 +113,6 @@
       return !has(m,"isUILocked") || !!m.isUILocked();
     },true);
   }
-  function defaultTab() {
-    const key = pref("quickMode");
-    return key==="Đã ghim" ? 1 : key==="Tất cả" ? 2 : 0;
-  }
   function roundedSetting(key, fallback, lo, hi) {
     const value=pref(key), n=Number(value);
     return value==null || !Number.isFinite(n) ? fallback : Math.max(lo,Math.min(hi,Math.round(n)));
@@ -149,15 +144,7 @@
   let handleWin=null,handleVC=null,handleTouchBox=null,handlePill=null,handleGlyph=null;
   let panelWin = null, panelVC = null, panelRoot = null;
 
-  let menuWin = null, menuVC = null, menuRoot = null, menuScroll = null;
-  const tabs=[];
-  let menuPage=0;
-
-  let menuOpen = false;
-  let menuTab = 0; // 0 = Recents, 1 = Favorites, 2 = All Apps
-  const menuRowTargets = [];
-
-  // At most one selected app. Lookups also guard delayed UI callbacks.
+  // One foreground scene, multiple independent app tabs.
   const sessions = new Map();
 
   let focusedBid = "";
@@ -177,7 +164,6 @@
       if (Array.isArray(d.favs)) extraFavs = d.favs.filter(x => typeof x === "string" && x.length > 0);
     }
     leftSide=!!pref("left");
-    menuTab = defaultTab();
   }
 
   function saveState() {
@@ -214,7 +200,6 @@
     else if (String(pref("favorites")||"").split(/[\s,;]+/).includes(bid)) hiddenFavorites.push(bid);
     saveState();
 
-    if (menuOpen) rebuildMenuRows();
   }
 
   // ---- Main Display UIWindowScene & Canonical Screen Bounds ----
@@ -1170,16 +1155,216 @@
     if(has(V,"setAnimationBeginsFromCurrentState:")) V.setAnimationBeginsFromCurrentState_(true);
     try {fn();} finally {V.commitAnimations();}
   }
+  // A tab keeps its place while iOS manages its background state. Only the
+  // selected tab owns the presentation and keyboard at any given time.
+  const tabIds=[], history=[], dockTargets=[];
+  const barHeight=35, dockSlot=44;
+  let dockWin=null,dockScroll=null,buttons=null,bar=null,tabName=null,tabImage=null;
+  let expanded=false, badge=null, dockButtons=[], dragTitle=null, shiftY=0, shiftX=0;
+  let lastTick=-1000, player=null, selector=null, impact=null;
+  const clickWav="UklGRlQCAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YTACAACyJ3pIblXxDGAnkvuX52+09rhk3WPmlxOvBOALOyyY/07tzes4z+jGJww9FoEqmCv3Ngv/cwFc2+7i+e/t7Sr1iBixKToczAWv/aPZ8NSB4a0FzPliAwUIUgGX/yH95/oa4kHn1u4j/SYa5BbPCVT7fQYG+bX3Q+Z3+GMPGA/tHh8Gvxbm8ffyAuOE+V/8Cg0lEaUZ0Q5ZFAsGW/Ql/lzwBfEW9igGJQXqFAgRUftG8if2ve5W+V4EigDzBxgRMgYI/0QCvfwC/SX8wvxwBlwMkgqyAjH/2PsL/fD4j/oBAmz9igceBXUGOwYy++X/wvRG+x7+sP5CBasFkQSBBBP6wvo8/fj39AAz/igFJQIDBLEBEPx0/l77Uf0B/r0A7AKcAqQGZP9qAgsAUvw1/uz+nwDIADoCbAL1AMQCW/1p/IP8p/+c/8cBdAG8AfX/CP+g/Tb/af1w/Gb/d/9sAicCMwOM/3cAH/2e/9X+zv3VAewAigFhALABEf4//9X9Ev/I/jv/jgIgAnYA7QG+APf9NP37/nr+3AD4AOYBYwE8AYYAUP/v/nz+n/5L/4gBjwDrADwAJQBd/57/5f4u/0sABgGoAZwAMAHHADoAlf74/t7/bwDL/54AGQHfAB4APf8y/7f+Rv/R/7YAuACSADAA6f/q/2T/Cv/i//P/sgCHAK8AXAA+ADEA//+g/4n/e/9wAEwAYQAIAMv/zP8DAL//y//3//D/EwB2AAwANwDw/w==";
+  function tick(strong=false) {
+    if(covered || !enabled)return;
+    const now=Date.now();
+    if(now-lastTick<(strong?42:80))return;
+    lastTick=now;
+    if(pref("haptics")!==false && pref("haptics")!==0) safe("touch feedback",()=>{
+      if(strong && cls("UIImpactFeedbackGenerator")){
+        if(!impact)impact=cls("UIImpactFeedbackGenerator").alloc().initWithStyle_(0);
+        impact.impactOccurred();impact.prepare();
+      }else if(cls("UISelectionFeedbackGenerator")){
+        if(!selector)selector=cls("UISelectionFeedbackGenerator").alloc().init();
+        selector.selectionChanged();selector.prepare();
+      }
+    });
+    if(pref("clickSound")===false || pref("clickSound")===0)return;
+    safe("tab click",()=>{
+      const P=cls("AVAudioPlayer"),Data=cls("NSData");
+      if(!player && P && Data){
+        const wav=Data.alloc().initWithBase64EncodedString_options_(clickWav,0);
+        if(wav)player=P.alloc().initWithData_error_(wav,null);
+      }
+      if(player){
+        player.setVolume_(strong ? .35 : .20);
+        player.setCurrentTime_(0);
+        player.play();
+      }else{
+        const D=cls("UIDevice");
+        const phone=D && D.currentDevice();
+        if(has(phone,"playInputClick"))phone.playInputClick();
+      }
+    });
+  }
+  function rememberTab(bid) {
+    if(!tabIds.includes(bid))tabIds.push(bid);
+    const i=history.indexOf(bid);
+    if(i>=0)history.splice(i,1);
+    history.push(bid);
+  }
+  function forgetTab(bid) {
+    for(const list of [tabIds,history]){
+      const i=list.indexOf(bid);
+      if(i>=0)list.splice(i,1);
+    }
+  }
+  function latestTab(){
+    while(history.length){
+      const bid=history[history.length-1];
+      if(canList(bid) && bid!==frontmostBundleID())return bid;
+      forgetTab(bid);
+    }
+    return "";
+  }
+  function closeTab(){
+    const bid=focusedBid;
+    if(!bid||windowsStashed||!enabled||covered||locked())return;
+    ++pendingLaunch;
+    tick(true);
+    forgetTab(bid);
+    const next=latestTab();
+    if(next)openFloatingWindow(next);
+    else {expanded=false;shiftX=shiftY=0;closeFloatingWindow(bid,false);}
+  }
+  function titleDrag(g){
+    if(!focusedBid||windowsStashed||railOpen||expanded||covered||!enabled)return;
+    const st=Number(g.state());
+    if(st===1){
+      const [x,y]=pointOnScreen(g,tabName);
+      const [dx,dy]=g.translationInView_(tabName);
+      dragTitle=[x-dx,y-dy,shiftX,shiftY];tick();
+    }
+    if(!dragTitle)return;
+    const [x,y]=pointOnScreen(g,tabName);
+    const [ox,oy,a,b]=dragTitle;
+    const [,,w,h]=positionFor(sessions.get(focusedBid)),[W,H]=screen;
+    const origin=Math.round((W-w)*.4);
+    const dx=clamp((leftSide?-1:1)*(a+x-ox),slotWidth-origin,W-w-56-origin);
+    shiftX=leftSide?-dx:dx;
+    shiftY=clamp(b+y-oy,52-(H-h)/2,(H-h)/2-40);
+    if(st===4||st===5){shiftX=a;shiftY=b;}
+    if(st>=3){dragTitle=null;if(st===3)tick(true);}
+    layoutHandle(false);
+  }
+  function makeToolbar(){
+    bar=cls("UIView").alloc().initWithFrame_([0,0,1,barHeight]);
+    bar.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(.105,.13,.17,.985));
+    panelRoot.addSubview_(bar);
+    function control(name,sign,action) {
+      const b=actionButton(bar,name,()=>{
+        if(!enabled||covered||locked()||windowsStashed||!focusedBid)return;
+        action();
+      },dockTargets);
+      b.setTitle_forState_(sign,0);
+      b.setTitleColor_forState_(color("whiteColor"),0);
+      b.titleLabel().setFont_(cls("UIFont").systemFontOfSize_(19));
+      return b;
+    }
+    buttons={
+      star:control("Ghim hoặc bỏ ghim","☆",()=>{toggleFavorite(focusedBid);updateStar();tick();}),
+      add:control("Thêm tab","+",()=>{tick();showRail(0,true);}),
+      minimize:control("Thu gọn các tab","−",collapse),
+      expand:control("Phóng to hoặc thu nhỏ","⤢",()=>{
+        expanded=!expanded;tick();layoutSessionWindow(sessions.get(focusedBid),true);layoutDock();
+      }),
+      close:control("Đóng tab","×",closeTab)
+    };
+    tabName=cls("UILabel").alloc().initWithFrame_([0,0,1,barHeight]);
+    tabName.setText_(appNameFor(focusedBid));
+    tabName.setTextColor_(color("whiteColor"));
+    tabName.setFont_(cls("UIFont").boldSystemFontOfSize_(12.5));
+    tabName.setUserInteractionEnabled_(true);
+    tabName.addGestureRecognizer_(cls("UIPanGestureRecognizer").alloc().initWithTarget_action_(makeTarget(titleDrag,dockTargets),TARGET_SEL));
+    bar.addSubview_(tabName);
+    tabImage=cls("UIImageView").alloc().initWithFrame_([0,0,18,18]);
+    tabImage.setClipsToBounds_(true);tabImage.layer().setCornerRadius_(4);
+    tabImage.setImage_(appIconFor(focusedBid));bar.addSubview_(tabImage);
+    updateStar();
+  }
+  function updateStar(){
+    const pinned=isFavorite(focusedBid);
+    buttons.star.setTitle_forState_(pinned?"★":"☆",0);
+    buttons.star.setTitleColor_forState_(pinned?accents():color("whiteColor"),0);
+  }
+  function layoutToolbar(w){
+    if(!bar)return;
+    bar.setFrame_([0,0,w,barHeight]);
+    const a=clamp(Math.floor((w-66)/5),24,34);
+    const btns=[buttons.star,buttons.add,buttons.minimize,buttons.expand,buttons.close];
+    btns.forEach((b,i)=>b.setFrame_([i<2?i*a:w-(5-i)*a,0,a,barHeight]));
+    buttons.expand.setTitle_forState_(expanded?"⤡":"⤢",0);
+    const skip=w-5*a<75;
+    tabImage.setHidden_(skip);
+    tabImage.setFrame_([2*a+1,8,19,19]);
+    const x=2*a+(skip?1:24);
+    tabName.setFrame_([x,0,Math.max(1,w-3*a-x),barHeight]);
+  }
+  function clearDock(){
+    dragTitle=null;
+    if(dockWin)dockWin.setHidden_(true);
+    for(const b of dockButtons)b.removeFromSuperview();
+    dockButtons=[];
+    if(bar)bar.removeFromSuperview();
+    bar=tabImage=tabName=buttons=null;
+    clearTargetPool(dockTargets);
+  }
+  function layoutDock(){
+    if(!dockWin)return;
+    const [W,H]=screen;
+    const h=Math.min(Math.max(1,Math.floor((H-144)/dockSlot)),tabIds.length)*dockSlot;
+    dockWin.setFrame_([leftSide?7:W-51,Math.round((H-h)/2),44,h]);
+    dockScroll.setFrame_([0,0,44,h]);
+    dockScroll.setContentSize_([44,tabIds.length*dockSlot]);
+    dockScroll.setContentOffset_animated_([0,clamp(tabIds.indexOf(focusedBid)*dockSlot-(h-dockSlot)/2,0,tabIds.length*dockSlot-h)],false);
+    dockWin.setHidden_(!enabled||covered||!focusedBid||windowsStashed||expanded||railOpen);
+  }
+  function makeDock(){
+    const sc=handleWin.windowScene();
+    if(!dockWin){
+      dockWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
+      dockWin.setHidden_(true);dockWin.setWindowLevel_(1051);
+      dockWin.setBackgroundColor_(color("clearColor"));
+      const vc=cls("UIViewController").alloc().init();
+      dockWin.setRootViewController_(vc);
+      dockScroll=cls("UIScrollView").alloc().initWithFrame_([0,0,44,44]);
+      dockScroll.setClipsToBounds_(true);
+      vc.view().addSubview_(dockScroll);
+      whenGone(dockWin,"setHidden:",1);
+    }else if(!sc.isEqual_(dockWin.windowScene()))dockWin.setWindowScene_(sc);
+    for(const b of dockButtons)b.removeFromSuperview();
+    dockButtons=[];
+    tabIds.forEach((bid,i)=>{
+      const active=bid===focusedBid;
+      const name=appNameFor(bid);
+      const b=actionButton(dockScroll,(active?"Đang xem ":"Mở tab ")+name,()=>{
+        if(!enabled||covered||locked()||!tabIds.includes(bid)||windowsStashed||active)return;
+        openFloatingWindow(bid);
+      },dockTargets);
+      b.setFrame_([0,i*dockSlot,44,dockSlot]);
+      b.layer().setCornerRadius_(13);
+      b.setBackgroundColor_(cls("UIColor").colorWithWhite_alpha_(active?1:0,active ? .38 : .20));
+      const img=appIconFor(bid);
+      if(img){
+        const v=cls("UIImageView").alloc().initWithFrame_([7,7,30,30]);
+        v.setUserInteractionEnabled_(false);v.setClipsToBounds_(true);
+        v.layer().setCornerRadius_(7);v.setImage_(img);b.addSubview_(v);
+      }else b.setTitle_forState_((Array.from(name)[0]||"☆").toUpperCase(),0);
+      if(active)decoration(b,[1,14,3,16],accents(),1.5);
+      dockButtons.push(b);
+    });
+    layoutDock();
+  }
   function positionFor(sess) {
     const [W,H]=screen;
     const ratio=sess && sess.nativeSize[0]>100 && sess.nativeSize[1]>100
       ? sess.nativeSize[1]/sess.nativeSize[0] : H/W;
-    const width=Math.floor(Math.min(W*roundedSetting("panelWidth",87,56,90)/100,
-      W-slotWidth,(H-106)/ratio));
-    const height=Math.round(width*ratio);
-    const top=Math.round((H-height)/2);
-    const x=(leftSide?-width:W)+(leftSide?1:-1)*width*travel;
-    return [Math.round(x),top,width,height];
+    const width=Math.floor(Math.min(W*(expanded ? .90 : roundedSetting("tabWidth",66,56,78)/100),
+      W-(expanded?slotWidth:slotWidth+56),(H-106-barHeight)/ratio));
+    const height=Math.round(width*ratio)+barHeight;
+    const top=clamp(Math.round((H-height)/2)+(expanded?0:shiftY),52,H-height-40);
+    const spare=W-width;
+    const offset=expanded?slotWidth:clamp(Math.round(spare*.4)+(leftSide?-shiftX:shiftX),slotWidth,spare-56);
+    const x=(leftSide?-width:W)+(leftSide?1:-1)*(W-offset)*travel;
+    return [Math.round(x),Math.round(top),width,height];
   }
   let handleImage=null,handleBid="",panelDim=null;
   function layoutHandle(animated) {
@@ -1189,8 +1374,8 @@
     const [x,y,w,h]=positionFor(sess);
     const bx=clamp(leftSide?x+w:x-slotWidth,0,W-slotWidth);
     const center=clamp(76+(H-152)*handleYRatio,76,H-76);
-    const off=isNubbed && !travel && !railOpen && !menuOpen;
-    const bid=focusedBid||pinnedBid||(!covered && enabled && allFavorites()[0])||"";
+    const off=isNubbed && !travel && !railOpen && !tabIds.length;
+    const bid=focusedBid||history[history.length-1]||pinnedBid||(!covered && enabled && allFavorites()[0])||"";
     if(handleBid!==bid){
       handleBid=bid;
       const image=bid && canList(bid)?appIconFor(bid):null;
@@ -1198,6 +1383,11 @@
       handleGlyph.setHidden_(!!image);
       if(has(handleTouchBox,"setAccessibilityLabel:"))
         handleTouchBox.setAccessibilityLabel_(image?"Mado · "+appNameFor(bid):"Mado");
+    }
+    if(badge){
+      badge.setText_(String(tabIds.length));
+      badge.setHidden_(!!travel||!tabIds.length||railOpen);
+      badge.setFrame_([leftSide?29:0,0,21,18]);
     }
     handleGlyph.setText_(leftSide===!!travel?"‹":"›");
     handleGlyph.setTextColor_(accents());
@@ -1214,16 +1404,16 @@
       handleGlyph.setFrame_([ix,0,22,32]);
       handleImage.setFrame_([ix,6,22,22]);
       if(sess && panelWin) panelWin.setFrame_([x,y,w,h]);
-      if(panelDim) panelDim.setAlpha_(.48*travel);
+      if(panelDim) panelDim.setAlpha_(.17*travel);
     });
   }
   function scheduleAutoNub() {
     const serial=++nubTurn;
     if(isNubbed){isNubbed=false;layoutHandle(true);}
     const delay=roundedSetting("autoNubSec",5,0,30);
-    if(!delay || railOpen || menuOpen || travel>0 || !enabled || covered) return;
+    if(!delay || railOpen || travel>0 || !enabled || covered) return;
     after(delay,()=>{
-      if(serial!==nubTurn || !enabled || covered || railOpen || menuOpen || travel || pan) return;
+      if(serial!==nubTurn || !enabled || covered || railOpen || travel || pan) return;
       isNubbed=true;layoutHandle(true);
     });
   }
@@ -1270,8 +1460,9 @@
     if(!sess || sessions.get(sess.bid)!==sess) return;
     const [,,w,h]=positionFor(sess);
     panelRoot.setFrame_([0,0,w,h]);
-    sess.bodyView.setFrame_([0,0,w,h]);
-    layoutSessionHostedContent(sess,w,h);
+    layoutToolbar(w);
+    sess.bodyView.setFrame_([0,barHeight,w,h-barHeight]);
+    layoutSessionHostedContent(sess,w,h-barHeight);
     layoutHandle(animated);
   }
   function createFloatingSession(bid) {
@@ -1327,12 +1518,12 @@
     travel=0;
     windowsStashed=false;
     syncPanelVisibility();
+    clearDock();
     clearTargetPool(sess.targets);
     sess.bodyView.removeFromSuperview();
     safe("release",()=>releaseSessionLease(sess,!!takeover));
     layoutHandle(false);
     if(railOpen) showRail();
-    if(menuOpen) {rebuildMenuRows();layoutMenu();}
     scheduleAutoNub();
   }
   function closeAllFloatingWindows(){
@@ -1340,16 +1531,19 @@
     ++pendingLaunch;
     ++motion;
     closeRail();
-    closeMenu();
+    tabIds.length=history.length=0;
+    expanded=false;shiftX=shiftY=0;
     if(focusedBid) closeFloatingWindow(focusedBid,false);
+    else clearDock();
   }
   function collapse() {
     ++pendingLaunch;
     closeRail();
-    closeMenu();
     const sess=sessions.get(focusedBid);
     if(!sess) return;
+    tick(true);
     const token=++motion;
+    if(dockWin)dockWin.setHidden_(true);
     travel=0;
     windowsStashed=true;
     panelWin.setUserInteractionEnabled_(false);
@@ -1363,7 +1557,6 @@
     if(!enabled || covered || locked() || !canList(bid)) return;
     const generation=++pendingLaunch;
     closeRail();
-    closeMenu();
     if(frontmostBundleID()===bid){
       if(!retry && dismissFrontmostToHomeScreen()){
         after(.48,()=>{if(generation===pendingLaunch)openFloatingWindow(bid,true);});
@@ -1371,7 +1564,10 @@
       return;
     }
     if(!ensureHandleWindow() || !ensurePanelWindow()) return;
+    const switching=!!focusedBid&&!windowsStashed;
     if(focusedBid && focusedBid!==bid) closeFloatingWindow(focusedBid,false);
+    rememberTab(bid);
+    tick(true);
     ++motion; ++nubTurn;
     windowsStashed=false;
     isNubbed=false;
@@ -1382,10 +1578,12 @@
       focusedBid=bid;
       pinnedBid=bid;
       saveState();
-      travel=0;
+      travel=switching?1:0;
+      makeToolbar();makeDock();
       layoutSessionWindow(sess,false);
     }
     syncPanelVisibility();
+    layoutDock();
     travel=1;
     layoutHandle(true);
     if(!sess.leaseActive && !sess.loading){
@@ -1398,16 +1596,57 @@
   const step=34, railWidth=50, bubbleWidth=90;
   const ink=()=>cls("UIColor").colorWithWhite_alpha_(.105,1);
   let railScene=null, railBar=null, railRows=[], railSide=false, railTop=0;
-  let selection=-1, armed=false, tracking=null, rocket=null, grid=null;
-  function railList() {
+  let selection=-1, armed=false, tracking=null, rocket=null;
+  let railPage=0,addingTab=false,prevPage=null,nextPage=null,pageInfo=null;
+  let pageCount=0;
+  let catalog=null;
+  function railList(page,adding,previous) {
     const front=frontmostBundleID();
-    const count=Math.min(roundedSetting("railCount",6,3,8),Math.floor((screen[1]-140)/step));
-    const ids=[];
-    for(const bid of [...allFavorites(),pinnedBid,...recentBundleIDs()]){
-      if(ids.length>=count) break;
-      if(bid && bid!==front && !ids.includes(bid) && canList(bid)) ids.push(bid);
+    const count=Math.min(roundedSetting("railCount",6,3,8),Math.floor((screen[1]-195)/step));
+    // Keep one ordered list while paging. Check visibility again for each page.
+    let visible=previous;
+    if(!visible){
+      const first=[...allFavorites(),pinnedBid,...recentBundleIDs()];
+      const ids=[...new Set([...first,...allInstalledBundleIDs()])].filter(id=>id && id!==front && canList(id));
+      const opened=new Set(tabIds);
+      visible=adding?[...ids.filter(id=>!opened.has(id)),...ids.filter(id=>opened.has(id))]:ids;
     }
-    return ids;
+    while(visible.length){
+      pageCount=Math.ceil(visible.length/count);
+      railPage=clamp(page,0,pageCount-1);
+      addingTab=adding;
+      const part=visible.slice(railPage*count,(railPage+1)*count);
+      const unavailable=part.filter(id=>id===front || !canList(id));
+      if(!unavailable.length){catalog=visible;return part;}
+      visible=visible.filter(id=>!unavailable.includes(id));
+    }
+    pageCount=0;
+    return [];
+  }
+  function pageButtons(){
+    if(pageCount<2)return;
+    function arrow(delta,title,sign){
+      const b=actionButton(railScene,title,()=>{
+        if(!railOpen)return;
+        tick();
+        showRail((railPage+delta+pageCount)%pageCount,addingTab,catalog);
+      });
+      b.setBackgroundColor_(ink());
+      b.layer().setCornerRadius_(15);
+      b.setTitle_forState_(sign,0);
+      b.setTitleColor_forState_(accents(),0);
+      b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(15));
+      return b;
+    }
+    prevPage=arrow(-1,"Trang ứng dụng trước","▲");
+    nextPage=arrow(1,"Trang ứng dụng sau","▼");
+    pageInfo=cls("UILabel").alloc().initWithFrame_([0,0,50,20]);
+    pageInfo.setText_((railPage+1)+"/"+pageCount);
+    pageInfo.setTextColor_(color("whiteColor"));
+    pageInfo.setFont_(cls("UIFont").boldSystemFontOfSize_(11));
+    pageInfo.setTextAlignment_(1);
+    pageInfo.setUserInteractionEnabled_(false);
+    railScene.addSubview_(pageInfo);
   }
   function closeRail() {
     tracking=null;
@@ -1416,8 +1655,9 @@
     railWin.setHidden_(true);
     clearTargetPool(railTargets);
     for(const v of toArray(railScene.subviews())) v.removeFromSuperview();
-    railIds=[];railRows=[];selection=-1;armed=false;
-    railRoot=railBar=grid=null;
+    catalog=null;railIds=[];railRows=[];selection=-1;armed=false;
+    railRoot=railBar=prevPage=nextPage=pageInfo=null;
+    layoutDock();
     layoutHandle(false);
     scheduleAutoNub();
   }
@@ -1429,7 +1669,9 @@
     // Only an explicit drop on the center target requests a regular app launch.
     const application=app();
     if(!has(application,"launchApplicationWithIdentifier:suspended:")) return openFloatingWindow(bid);
-    closeAllFloatingWindows();
+    forgetTab(bid);
+    if(focusedBid)closeFloatingWindow(focusedBid,focusedBid===bid);
+    tick(true);
     pinnedBid=bid;saveState();layoutHandle(false);
     safe("Mado launch",()=>application.launchApplicationWithIdentifier_suspended_(bid,false));
   }
@@ -1437,13 +1679,18 @@
     if(!railOpen) return;
     const [W,H]=screen, [hx,hy,hw,hh]=handleWin.frame();
     const height=railIds.length*step;
-    railSide=hx+hw/2<W/2;
-    railTop=clamp(Math.round(hy+hh/2-step/2),60,H-height-46);
+    railSide=addingTab?leftSide:hx+hw/2<W/2;
+    railTop=clamp(Math.round(hy+hh/2-step/2),118,H-height-78);
     const x=railSide?0:W-bubbleWidth;
     railWin.setFrame_([0,0,W,H]);
     railScene.setFrame_([0,0,W,H]);
     railBar.setFrame_([railSide?-16:bubbleWidth-railWidth,0,railWidth+16,height]);
-    grid.setFrame_([railSide?W-48:0,Math.round(H*.47)-22,48,44]);
+    if(prevPage){
+      const edge=railSide?2:W-48;
+      prevPage.setFrame_([edge,railTop-42,46,38]);
+      nextPage.setFrame_([edge,railTop+height+4,46,38]);
+      pageInfo.setFrame_([edge-2,railTop-63,50,19]);
+    }
     if(slide) {
       railRoot.setFrame_([x+(railSide?-22:22),railTop,bubbleWidth,height]);
       railScene.setAlpha_(0);
@@ -1460,6 +1707,7 @@
   }
   function highlight(index,over=false,initial=false) {
     if(!railOpen || (!initial && index===selection && over===armed)) return;
+    if(index>=0 && (index!==selection || over!==armed))tick();
     selection=index;armed=over;
     if(index>=0) railRoot.bringSubviewToFront_(railRows[index].button);
     animate(!initial,()=>{
@@ -1528,11 +1776,11 @@
     trackPoint(x,y);
     if(state===3) endTracking(false);
   }
-  function actionButton(host,label,action) {
+  function actionButton(host,label,action,pool=railTargets) {
     const b=cls("UIButton").buttonWithType_(0);
     b.setClipsToBounds_(false);
     if(has(b,"setAccessibilityLabel:"))b.setAccessibilityLabel_(label);
-    b.addTarget_action_forControlEvents_(makeTarget(action,railTargets),TARGET_SEL,64);
+    b.addTarget_action_forControlEvents_(makeTarget(action,pool),TARGET_SEL,64);
     host.addSubview_(b);
     return b;
   }
@@ -1560,15 +1808,15 @@
     body.setTransform_([.707,.707,-.707,.707,0,0]);
     return box;
   }
-  function showRail() {
+  function showRail(page=0,adding=false,previous=null) {
     if(!enabled || covered || locked() || !ensureHandleWindow()) return;
     ++pendingLaunch;
-    closeMenu();closeRail();
+    closeRail();
     isNubbed=false;
     ++nubTurn;
     layoutHandle(false);
-    railIds=railList();
-    if(!railIds.length)return openMenu();
+    railIds=railList(page,adding,previous);
+    if(!railIds.length){scheduleAutoNub();return;}
     const sc=handleWin.windowScene();
     if(!railWin) {
       railWin=cls("UIWindow").alloc().initWithWindowScene_(sc);
@@ -1590,10 +1838,7 @@
       rocket.setFrame_([(W-100)/2,(H-100)/2,100,100]);
       railScene.addSubview_(rocket);
     }
-    grid=actionButton(railScene,"Tất cả ứng dụng",()=>{closeRail();openMenu();});
-    const left=handleWin.frame()[0]+slotWidth/2<W/2;
-    decoration(grid,[left?4:-17,5,61,34],ink(),17);
-    for(const x of [15,25])for(const y of [13,23])decoration(grid,[x,y,8,8],color("whiteColor"),1.5);
+    pageButtons();layoutDock();
     railRoot=cls("UIView").alloc().initWithFrame_([0,0,bubbleWidth,step*railIds.length]);
     railRoot.setClipsToBounds_(false);
     railScene.addSubview_(railRoot);
@@ -1622,9 +1867,10 @@
   }
   function handleTap() {
     if(!enabled || covered || locked()) return;
-    if(menuOpen) return closeMenu();
     if(railOpen) return closeRail();
     if(focusedBid && !windowsStashed) return collapse();
+    const recent=latestTab();
+    if(recent)return openFloatingWindow(recent);
     showRail();
   }
   function handleHold(g){
@@ -1661,8 +1907,11 @@
     }
     const dx=(px-pan.x)*(leftSide?1:-1),dy=py-pan.y;
     const threshold=roundedSetting("pull",24,12,60);
-    if(!pan.axis && Math.max(Math.abs(dx),Math.abs(dy))>6) pan.axis=Math.abs(dy)>Math.abs(dx)?"y":"x";
-    if(!cancelled && pan.axis==="x" && !pan.open && dx>=threshold && !pan.picking && !menuOpen){
+    if(!pan.axis && Math.max(Math.abs(dx),Math.abs(dy))>6){
+      pan.axis=Math.abs(dy)>Math.abs(dx)?"y":"x";
+      if(!cancelled)tick();
+    }
+    if(!cancelled && pan.axis==="x" && !pan.open && dx>=threshold && !pan.picking){
       showRail();
       if(!railOpen){pan=null;return;}
       pan.picking=true;
@@ -1676,23 +1925,22 @@
     if(pan.axis==="y"){
       handleYRatio=cancelled?pan.ratio:clamp(pan.ratio+dy/(screen[1]-152),0,1);
       isNubbed=false;layoutHandle(false);
-      if(menuOpen)layoutMenu();
-    } else if(pan.axis==="x" && pan.open && !menuOpen && focusedBid){
-      const w=positionFor(sessions.get(focusedBid))[2];
-      travel=clamp(1+dx/w,0,1);
+    } else if(pan.axis==="x" && pan.open && focusedBid){
+      const [x,,w]=positionFor(sessions.get(focusedBid));
+      if(!pan.distance)pan.distance=leftSide?x+w:screen[0]-x;
+      travel=clamp(1+dx/Math.max(1,pan.distance),0,1);
       layoutHandle(false);
     }
     if(st!==3 && !cancelled) return;
     const finished=pan;
     pan=null;
     if(!cancelled && finished.axis==="x" && dx<=-threshold){
-      if(menuOpen) return closeMenu();
       if(finished.open) return collapse();
     }
     travel=focusedBid && !windowsStashed?1:0;
     layoutHandle(true);
     if(!cancelled && finished.axis==="x" && dx>=threshold) return showRail();
-    if(!cancelled && finished.axis==="y") saveState();
+    if(!cancelled && finished.axis==="y"){saveState();tick(true);}
     scheduleAutoNub();
   }
   function ensureHandleWindow() {
@@ -1729,6 +1977,12 @@
     handleImage.setClipsToBounds_(true);
     handleImage.layer().setCornerRadius_(5);
     handlePill.addSubview_(handleImage);
+    badge=cls("UILabel").alloc().initWithFrame_([0,0,21,18]);
+    badge.setBackgroundColor_(color("systemBlueColor"));
+    badge.setTextColor_(color("whiteColor"));badge.setTextAlignment_(1);
+    badge.setFont_(cls("UIFont").boldSystemFontOfSize_(10));
+    badge.setClipsToBounds_(true);badge.layer().setCornerRadius_(9);
+    handleTouchBox.addSubview_(badge);
     const tap=cls("UITapGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleTap),TARGET_SEL);
     const hold=cls("UILongPressGestureRecognizer").alloc().initWithTarget_action_(makeTarget(handleHold),TARGET_SEL);
     hold.setMinimumPressDuration_(.22);
@@ -1741,217 +1995,6 @@
     scheduleAutoNub();
     return true;
   }
-  function rebuildMenuRows() {
-    if (!menuScroll) return;
-    clearTargetPool(menuRowTargets);
-    for (const sub of toArray(menuScroll.subviews())) {
-      if (sub && has(sub, "removeFromSuperview")) sub.removeFromSuperview();
-    }
-
-    tabs.forEach((button,i)=>{
-      button.setBackgroundColor_(i===menuTab?accents():color("clearColor"));
-      button.setTintColor_(i===menuTab?color("blackColor"):color("whiteColor"));
-    });
-    const front = frontmostBundleID();
-    const list = menuTab===1 ? allFavorites() : menuTab===2 ? allInstalledBundleIDs() : recentBundleIDs();
-    const others=list.filter(id=>!sessions.has(id) && id!==front);
-    const perPage=18;
-    menuPage=Math.max(0,Math.min(menuPage,Math.ceil(others.length/perPage)-1));
-    const bids=[...(focusedBid?[focusedBid]:[]),...others.slice(menuPage*perPage,(menuPage+1)*perPage)].filter(canList);
-
-    const reset=()=>menuScroll.setContentOffset_animated_([0,0],false);
-    reset();
-    const mW = 260, rowH = 50, pad = 8;
-    let y = 4;
-
-    // Action 1: Turn current fullscreen app into a floating window!
-    if (canList(front)) {
-      const pinRow = cls("UIView").alloc().initWithFrame_([pad, y, mW - pad * 2, 42]);
-      pinRow.setBackgroundColor_(cls("UIColor").colorWithRed_green_blue_alpha_(0.14, 0.52, 0.96, 0.30));
-      pinRow.layer().setCornerRadius_(12);
-
-      const lbl = cls("UILabel").alloc().initWithFrame_([10, 4, mW - pad * 2 - 20, 34]);
-      lbl.setText_("↘  Mở nổi " + appNameFor(front));
-      lbl.setFont_(cls("UIFont").boldSystemFontOfSize_(12));
-      lbl.setTextColor_(color("whiteColor"));
-      pinRow.addSubview_(lbl);
-
-      const hit = cls("UIButton").buttonWithType_(0);
-      hit.setFrame_([0, 0, mW - pad * 2, 42]);
-      hit.addTarget_action_forControlEvents_(makeTarget(() => {
-        closeMenu();
-        openFloatingWindow(front);
-      }, menuRowTargets), TARGET_SEL, 64);
-      pinRow.addSubview_(hit);
-
-      menuScroll.addSubview_(pinRow);
-      y += 46;
-    }
-
-    if (!bids.length && others.length<=perPage) {
-      const empty = cls("UILabel").alloc().initWithFrame_([16, y + 28, mW - 32, 48]);
-      empty.setText_(menuTab === 1 ? "Nhấn ☆ cạnh tên app để ghim ở đây." : "Thử chọn mục Tất cả hoặc nhấn giữ biểu tượng ứng dụng.");
-      empty.setTextColor_(color("lightGrayColor"));
-      empty.setFont_(cls("UIFont").systemFontOfSize_(13));
-      empty.setTextAlignment_(1);
-      empty.setNumberOfLines_(2);
-      menuScroll.addSubview_(empty);
-      menuScroll.setContentSize_([mW, y + 100]);
-      return;
-    }
-
-    for (const bid of bids) {
-      const isOpenWin = sessions.has(bid);
-
-      const row = cls("UIView").alloc().initWithFrame_([pad, y, mW - pad * 2, rowH - 4]);
-      row.setBackgroundColor_(
-        isOpenWin
-          ? cls("UIColor").colorWithRed_green_blue_alpha_(0.16, 0.56, 0.32, 0.26)
-          : cls("UIColor").colorWithWhite_alpha_(1, bid === pinnedBid ? 0.14 : 0.07)
-      );
-      row.layer().setCornerRadius_(12);
-
-      const ic = cls("UIImageView").alloc().initWithFrame_([8, 6, 34, 34]);
-      ic.setClipsToBounds_(true);
-      ic.layer().setCornerRadius_(8);
-      ic.setImage_(appIconFor(bid));
-      row.addSubview_(ic);
-
-      const rightPad = 38;
-      const tl = cls("UILabel").alloc().initWithFrame_([48, 6, mW - pad * 2 - 48 - rightPad, 18]);
-      tl.setText_(appNameFor(bid));
-      tl.setFont_(cls("UIFont").systemFontOfSize_weight_(13, 0.25));
-      tl.setTextColor_(color("whiteColor"));
-      row.addSubview_(tl);
-
-      const dl = cls("UILabel").alloc().initWithFrame_([48, 25, mW - pad * 2 - 48 - rightPad, 14]);
-      dl.setText_(isOpenWin ? "Đang ở bảng cạnh" : isFavorite(bid) ? "Đã ghim lên dải icon" : "Chạm để mở");
-      dl.setFont_(cls("UIFont").systemFontOfSize_(10));
-      dl.setTextColor_(isOpenWin ? color("systemGreenColor") : color("lightGrayColor"));
-      row.addSubview_(dl);
-
-      const chosen = bid;
-      const hit = cls("UIButton").buttonWithType_(0);
-      hit.setFrame_([0, 0, mW - pad * 2 - rightPad, rowH - 4]);
-      hit.addTarget_action_forControlEvents_(makeTarget(() => {
-        closeMenu();
-        openFloatingWindow(chosen);
-      }, menuRowTargets), TARGET_SEL, 64);
-      row.addSubview_(hit);
-
-      const star = cls("UIButton").buttonWithType_(1);
-      star.setFrame_([mW-pad*2-rightPad,2,36,42]);
-      star.setTitle_forState_(isFavorite(bid)?"★":"☆",0);
-      star.setTintColor_(isFavorite(bid)?color("systemYellowColor"):accents());
-      star.addTarget_action_forControlEvents_(makeTarget(()=>toggleFavorite(chosen),menuRowTargets),TARGET_SEL,64);
-      row.addSubview_(star);
-      menuScroll.addSubview_(row);
-      y += rowH;
-    }
-    if(others.length>perPage){
-      for(const delta of [-1,1]){
-        const page=menuPage+delta;
-        if(page<0 || page*perPage>=others.length) continue;
-        const b=cls("UIButton").buttonWithType_(1);
-        b.setFrame_([delta<0?6:mW/2,y,120,42]);
-        b.setTitle_forState_(delta<0?"‹ Trang trước":"Trang sau ›",0);
-        b.setTintColor_(accents());
-        b.addTarget_action_forControlEvents_(makeTarget(()=>{menuPage=page;rebuildMenuRows();},menuRowTargets),TARGET_SEL,64);
-        menuScroll.addSubview_(b);
-      }
-      y+=44;
-    }
-    menuScroll.setContentSize_([mW, Math.max(y+8,310)]);
-  }
-
-  function layoutMenu() {
-    if (!menuWin) return;
-    const mW = 260, mH = 368;
-    let x, y;
-    if (handleWin) {
-      const hf = handleWin.frame();
-      x = hf[0]<screen[0]/2
-        ? Math.min(screen[0] - mW - 8, hf[0] + hf[2] + 6)
-        : Math.max(8, hf[0] - mW - 6);
-      y = Math.max(52, Math.min(screen[1] - mH - 34, Math.round(hf[1] + hf[3] / 2 - mH / 2)));
-    } else {
-      x = Math.round((screen[0] - mW) / 2);
-      y = Math.round((screen[1] - mH) / 2);
-    }
-    menuWin.setFrame_([x, y, mW, mH]);
-    menuRoot.setFrame_([0, 0, mW, mH]);
-    menuScroll.setFrame_([0, 40, mW, mH - 40]);
-  }
-
-  function openMenu() {
-    if(!enabled || covered || locked()) return;
-    menuTab=defaultTab();
-    menuPage=0;
-
-    const sc = updateScreenMetrics();
-    if (!sc) return;
-    ensureHandleWindow();
-    if (!menuWin) {
-      const mW = 260, mH = 368;
-      menuWin = cls("UIWindow").alloc().initWithWindowScene_(sc);
-      menuWin.setWindowLevel_(1055);
-      menuWin.setTag_(MENU_TAG);
-      menuWin.setBackgroundColor_(color("clearColor"));
-      menuWin.setClipsToBounds_(true);
-      menuWin.layer().setCornerRadius_(22);
-      if (has(menuWin, "setOverrideUserInterfaceStyle:")) menuWin.setOverrideUserInterfaceStyle_(2);
-      menuVC = cls("UIViewController").alloc().init();
-      menuWin.setRootViewController_(menuVC);
-      whenGone(menuWin, "setHidden:", 1);
-
-      menuRoot = menuVC.view();
-      menuRoot.setFrame_([0, 0, mW, mH]);
-      menuRoot.setBackgroundColor_(color("clearColor"));
-
-      const blur = cls("UIVisualEffectView").alloc().initWithEffect_(cls("UIBlurEffect").effectWithStyle_(19));
-      blur.setFrame_([0, 0, mW, mH]);
-      blur.setAutoresizingMask_(18);
-      menuRoot.addSubview_(blur);
-
-      ["Gần đây","Đã ghim","Tất cả"].forEach((text,i)=>{
-        const b=cls("UIButton").buttonWithType_(1);
-        b.setFrame_([6+i*73,5,71,32]);
-        b.layer().setCornerRadius_(12);
-        b.titleLabel().setFont_(cls("UIFont").boldSystemFontOfSize_(12));
-        b.setTitle_forState_(text,0);
-        b.addTarget_action_forControlEvents_(makeTarget(()=>{
-          menuTab=i;menuPage=0;rebuildMenuRows();
-        }),TARGET_SEL,64);
-        menuRoot.addSubview_(b);
-        tabs.push(b);
-      });
-
-      const xBtn = cls("UIButton").buttonWithType_(7);
-      xBtn.setFrame_([mW - 33, 7, 25, 25]);
-      xBtn.addTarget_action_forControlEvents_(makeTarget(() => closeMenu()), TARGET_SEL, 64);
-      menuRoot.addSubview_(xBtn);
-
-      menuScroll = cls("UIScrollView").alloc().initWithFrame_([0, 40, mW, mH - 40]);
-      menuScroll.setAlwaysBounceVertical_(true);
-      menuRoot.addSubview_(menuScroll);
-    }
-    if (!sc.isEqual_(menuWin.windowScene())) menuWin.setWindowScene_(sc);
-    rebuildMenuRows();
-    layoutMenu();
-    menuOpen = true;
-    menuWin.setHidden_(false);
-  }
-
-  function closeMenu() {
-    if (!menuOpen || !menuWin) return;
-    menuOpen = false;
-
-
-    menuWin.setHidden_(true);
-    clearTargetPool(menuRowTargets);
-    scheduleAutoNub();
-  }
-
   // ---- Home Screen App Icon Long-Press Context Menu ("Mở cửa sổ nổi") ----
   function injectIconWindowShortcut(items, iconView) {
     if(covered || locked()) return items;
@@ -1966,7 +2009,7 @@
 
     const item = itemCls.alloc().init();
     item.setType_(SHORTCUT_TYPE);
-    item.setLocalizedTitle_(sessions.has(bid) ? "Hiện lại trong Mado" : "Mở trong Mado");
+    item.setLocalizedTitle_(tabIds.includes(bid) ? "Hiện lại trong Mado" : "Mở trong Mado");
     if (has(item, "setBundleIdentifierToLaunch:")) item.setBundleIdentifierToLaunch_(bid);
     const sysIconCls = cls("SBSApplicationShortcutSystemIcon");
     if (sysIconCls) {
@@ -2042,7 +2085,7 @@
     hook("SBKeyboardFocusCoordinator", "shouldAllowInteractionTrackingKeyboardFocusUpdateForWindow:", (self, orig, w) => {
       if (enabled && sessions.size > 0 && !windowsStashed && w && has(w, "tag")) {
         const t = Number(w.tag());
-        if (t === PANEL_TAG || t === HANDLE_TAG || t === MENU_TAG) return false;
+        if (t === PANEL_TAG || t === HANDLE_TAG) return false;
       }
       return orig();
     });
@@ -2056,7 +2099,6 @@
     if(covered){
       if(!wasCovered){
         pendingLaunch++;
-        closeMenu();
         if(handleWin)handleWin.setHidden_(true);
         syncPanelVisibility();
         closeAllFloatingWindows();
@@ -2076,13 +2118,18 @@
       }
       syncPanelVisibility();
     }
-    if (sessions.size === 0) return;
     const front = frontmostBundleID();
+    for(const id of tabIds.slice())if(id!==focusedBid && (id===front || !canList(id))){
+      forgetTab(id);
+      if(focusedBid){clearDock();makeToolbar();makeDock();layoutSessionWindow(sessions.get(focusedBid),false);}
+      else layoutHandle(false);
+    }
+    if(sessions.size===0)return;
 
     for (const [bid, sess] of Array.from(sessions.entries())) {
-      if (!canList(bid)) {closeFloatingWindow(bid,false);continue;}
+      if (!canList(bid)) {forgetTab(bid);closeFloatingWindow(bid,false);continue;}
       if (front && front === bid) {
-        closeFloatingWindow(bid, true);
+        forgetTab(bid);closeFloatingWindow(bid, true);
         continue;
       }
       if (sess.leaseActive && sess.scene) {
@@ -2105,8 +2152,8 @@
     travel=focusedBid&&!windowsStashed?1:0;
     if(focusedBid)layoutSessionWindow(sessions.get(focusedBid),true);
     else layoutHandle(true);
-    if(railOpen)showRail();
-    if(menuOpen)openMenu();
+    layoutDock();
+    if(railOpen)showRail(railPage,addingTab);
     scheduleAutoNub();
   });
   onSwitch(on=>{
@@ -2122,7 +2169,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.1.0 ready · iOS "+sysMajor);
+      log("Mado 3.2.0 ready · iOS "+sysMajor);
     }
   });
 })();

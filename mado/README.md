@@ -1,33 +1,42 @@
-# Mado 3.1.0 · Zhengzhin
+# Mado 3.2.0 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
-**Giữ thẻ cạnh → rê lên xuống để chọn → thả tay khi icon phóng to.** Ứng dụng trượt vào từ cạnh màn hình. Thẻ nhỏ mang icon của app vừa mở đi theo mép bảng khi kéo ra để cất.
+**Giữ thẻ cạnh, rê đến icon rồi thả tay để mở app.** Bấm **＋** trên thanh tiêu đề để thêm tab. Chạm một icon ở dải tab bên phải để chuyển app.
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.1.0** rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.2.0** rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 
 ## Cách dùng
 
-Thử với Ghi chú khi đang ở màn hình chính. Giữ thẻ khoảng một phần tư giây để gọi dải icon rồi rê ngón tay đến Ghi chú. Thả tay để mở. Muốn cất, vuốt chính thẻ Ghi chú trở ra mép màn hình.
+Mở Ghi chú, bấm **＋** rồi chọn app thứ hai. Chạm icon Ghi chú trong dải tab để quay lại. Khi có nhiều tab, vuốt dọc dải này để xem các tab còn lại. Mỗi app có một tab. Nếu chuyển thẻ sang bên trái, dải tab cũng đổi bên.
 
 | Thao tác | Kết quả |
 |---|---|
-| Giữ thẻ, rê dọc dải rồi thả trên một icon | Mở app trong bảng trượt |
-| Kéo thẻ vào trong rồi tiếp tục rê dọc | Chọn app trong cùng một lần chạm |
-| Chạm thẻ khi bảng đang đóng, sau đó chạm icon | Mở app bằng hai lần chạm riêng |
-| Kéo icon vào ô tên lửa giữa màn hình rồi thả | Yêu cầu iOS mở app toàn màn hình |
-| Chạm vùng tối ngoài dải icon | Hủy chọn |
-| Chạm nút bốn ô ở cạnh đối diện | Xem **Gần đây**, **Đã ghim** và **Tất cả** |
-| Chạm **☆** hoặc **★** trong danh sách | Ghim app lên đầu dải hoặc bỏ ghim |
-| Nhấn giữ thẻ khi đang mở app | Chọn app khác để thay app hiện tại |
-| Vuốt thẻ ra cạnh hoặc chạm một lần khi bảng đang mở | Cất bảng, giữ icon app trên thẻ |
-| Kéo thẻ lên xuống ngay khi vừa chạm | Đổi vị trí thẻ |
+| Giữ thẻ cạnh và rê qua dải icon | Phóng to icon dưới ngón tay, thả để mở app |
+| ▲ hoặc ▼ | Xem trang trước hoặc trang sau. Số phía trên cho biết trang hiện tại |
+| ＋ | Thêm tab từ dải icon, ưu tiên app chưa mở |
+| ☆ hoặc ★ | Ghim lên đầu dải hoặc bỏ ghim |
+| Kéo tên app trên thanh tiêu đề | Di chuyển cửa sổ trong vùng màn hình còn trống |
+| ⤢ hoặc ⤡ | Phóng to bảng hoặc đưa về kích thước cũ |
+| − hoặc vuốt thẻ ra mép | Cất cả cụm tab. Số trên thẻ cho biết còn bao nhiêu tab |
+| Chạm thẻ đang thu gọn | Mở lại tab vừa xem |
+| × | Đóng tab đang xem và quay lại tab dùng trước đó |
+| Thả icon vào ô tên lửa | Yêu cầu iOS mở app toàn màn hình |
+| Chạm vùng tối ngoài dải chọn | Hủy chọn và trở về cửa sổ |
 
-Mặc định dải có tối đa sáu icon. Mado ưu tiên app đã ghim, rồi thêm app vừa dùng và app gần đây. Có thể chuyển thẻ sang cạnh trái, điều chỉnh số icon, độ rộng bảng và độ dài thao tác kéo. Mado lưu vị trí thẻ, app vừa chọn và các mục ghim trên máy. Khi phát hiện màn hình khóa, Mado cất bảng và dải icon.
+Mặc định mỗi trang có tối đa 6 app. Mũi tên chỉ hiện khi có nhiều trang. Danh sách phụ thuộc vào các app jinsb có thể hiển thị và loại trừ app đang ở toàn màn hình, app ẩn hoặc cần xác thực. Nhấn giữ icon ngoài màn hình chính và chọn **Mở trong Mado** nếu đã bật tùy chọn tương ứng.
+
+### Tiếng và rung
+
+Trong **jinsb → Tweaks → Mado**, bật hoặc tắt riêng **Tiếng tách khi kéo và đổi tab** và **Rung nhẹ khi kéo và đổi tab**. Hai tùy chọn bật mặc định. Mado giới hạn số lần phản hồi khi rê nhanh. Âm báo và rung phụ thuộc vào chế độ âm thanh, cài đặt cảm ứng hệ thống và khả năng của bản jinsb đang dùng.
+
+### Dữ liệu và giới hạn
+
+Mado giữ danh sách tab trong phiên và chỉ hiển thị một app tại một thời điểm. iOS quản lý app nền nên có thể tải lại nội dung khi thiếu bộ nhớ. Khi phát hiện máy khóa hoặc khi tắt Mado, tiện ích xóa danh sách tab trong phiên. App đã ghim, vị trí thẻ và định danh app vừa chọn được lưu trên máy.
 
 ## Kiểm tra trên iPhone
 
@@ -35,6 +44,6 @@ Trang web dùng ứng dụng mẫu để minh họa cử chỉ. Mã điều khi�
 
 ## Mã nguồn và giấy phép
 
-Zhengzhin sửa ngày 01/01/2027 từ [PullOverX 2.1.0](https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341), của c1d3rDev, mlgm, akusio và ChiinL. Dự án liên quan gồm [jinsb của 34306](https://github.com/34306/jinsb) và [PullOver-X của mlgm66](https://github.com/mlgm66/PullOver-X). Bản 3.1 thêm thẻ mang icon app, thao tác rê dọc để chọn và vùng thả để mở toàn màn hình. Mado không tích hợp AppData. Mã Mado 3 được cung cấp theo [GNU GPL v3](LICENSE), không kèm bảo hành.
+Zhengzhin sửa ngày 01/01/2027 từ [PullOverX 2.1.0](https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341), của c1d3rDev, mlgm, akusio và ChiinL. Dự án liên quan gồm [jinsb của 34306](https://github.com/34306/jinsb) và [PullOver-X của mlgm66](https://github.com/mlgm66/PullOver-X). Bản 3.2 thêm nhiều tab, thanh điều khiển, lật trang và phản hồi bằng âm thanh, rung. Đã bỏ bảng chọn ba mục và nút bốn ô của Mado. Mado không tích hợp AppData. Mã Mado 3 được cung cấp theo [GNU GPL v3](LICENSE), không kèm bảo hành.
 
 Mã thiết bị có thể sửa trực tiếp ở [tweak.js](tweak.js), thông tin gói ở [package.json](package.json). Chạy `python3 build.py` trong thư mục này để dựng hai nguồn và mã SHA-256 của gói. [Phiên bản cũ 1.0.0](v1.json) dành riêng cho MilkyWay, cùng định danh gói. Dùng một phiên bản mỗi lần.

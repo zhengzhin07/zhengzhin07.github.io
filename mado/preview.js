@@ -1,7 +1,7 @@
 // Gesture simulation with local sample content. Never loads the device script.
 const get=id=>document.getElementById(id);
 const stage=get('stage'),launcher=get('launcher'),rail=get('rail'),panel=get('panel');
-const menu=get('switcher'),hint=get('hint'),items=get('items'),tabs=[...document.querySelectorAll('.tabs button')];
+const hint=get('hint');
 const samples=[
  ['Ghi chú','#fffcee','<path fill="#ffca32" d="M0 0H40V12H0z"/><path stroke="#c5bdad" stroke-width="1.4" d="M4 18h32M4 25h32M4 32h32"/>',
   '<div class="sample"><small>Ghi chú</small><h2>Hẹn chiều nay</h2><label><input type="checkbox" checked>Sạc máy ảnh</label><label><input type="checkbox">Mua hai ly matcha</label><label><input type="checkbox">Ngắm hoàng hôn</label></div>'],
@@ -10,15 +10,22 @@ const samples=[
  ['Thời tiết','#4c98f7','<circle cx="15" cy="15" r="9" fill="#ffe159"/><path d="M12 31a6 6 0 0 1-1-12 9 9 0 0 1 17 0 6 6 0 1 1 0 12Z" fill="white"/>',
   '<div class="sample sky"><h2>Đà Lạt</h2><b>21°</b><p>Trời hửng nắng</p><p>Hoàng hôn · 17:39</p></div>'],
  ['Lịch','#fff','<path fill="#ee4261" d="M0 0H40V11H0Z"/><text x="20" y="33" text-anchor="middle" font-size="23" fill="#221935">1</text>',
-  '<div class="sample calendar"><small>Thứ Sáu · Tháng Một</small><br><strong>01</strong><p>16:30 · Hẹn Hana</p><p>17:15 · Chụp ảnh</p><p>18:00 · Về nhà</p></div>']
-,
+  '<div class="sample calendar"><small>Thứ Sáu · Tháng Một</small><br><strong>01</strong><p>16:30 · Hẹn Hana</p><p>17:15 · Chụp ảnh</p><p>18:00 · Về nhà</p></div>' ],
  ['Tệp','#fff','<path fill="#52a2f6" d="M4 10H16L19 13H36V30H4Z"/><path fill="#1782de" d="M4 15H36V30H4Z"/>',
   '<div class="sample"><small>Trên iPhone</small><h2>Tệp gần đây</h2><p class="chip">📁 Chuyến đi Đà Lạt</p><label>📄 Lịch trình.pdf</label><label>🌄 Hoàng hôn.jpg</label></div>'],
  ['Đồng hồ','#18161e','<circle fill="#fff" cx="20" cy="20" r="16"/><path stroke="#18161e" stroke-width="2" d="M20 8V20L29 24"/><path stroke="#f45d3d" d="M20 20L10 12"/>',
   '<div class="sample moon"><h2>Đà Lạt</h2><strong>17:39</strong><p>Mặt trời vừa lặn</p></div>']
 ];
+for(const [name,symbol,bg,title,description] of [
+ ['Bản đồ','↗','#309a89','Hồ Xuân Hương','Đi bộ · 8 phút'],
+ ['Máy tính','±','#ee8926','12 × 16','192'],
+ ['Sách','☰','#b96636','Tủ sách','Mùa hạ · Trang 25'],
+ ['Nhắc việc','✓','#4564d1','Hôm nay','Ghé tiệm hoa lúc 16:00'],
+ ['Ví','▤','#213345','Thẻ lên tàu','Đà Lạt · 08:15'],
+ ['Dịch','文','#8456bd','Chào buổi sáng','おはよう']
+])samples.push([name,bg,'<text x="20" y="28" text-anchor="middle" font-size="24" fill="white">'+symbol+'</text>','<div class="sample"><small>'+name+'</small><h2>'+title+'</h2><p class="chip">'+description+'</p></div>']);
 const pins=new Set([0,1,2]);
-let current=null,last=null,mode=2,drag=null,holdTimer,exitTimer,full=false,topRatio=.60;
+let current=null,last=null,drag=null,holdTimer,exitTimer,full=false,topRatio=.60;
 function button(host,label,cb,html){
  const b=document.createElement('button');b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=cb;host.append(b);return b;
 }
@@ -26,81 +33,160 @@ function icon(i){
  const [,bg,paths]=samples[i];
  return '<svg class="appicon" viewBox="0 0 40 40" aria-hidden="true"><rect fill="'+bg+'" width="40" height="40"/>'+paths+'</svg>';
 }
-const shade=get('shade'),target=get('target'),grid=get('grid'),back=get('back');
-const all=samples.map((_,i)=>i);
+const shade=get('shade'),target=get('target'),back=get('back');
+const dock=get('dock'),bar=get('bar'),content=get('app'),previous=get('prev'),next=get('next'),counter=get('counter');
+const ids=[],recent=[],views=new Map();
+let page=0,choices=[],expanded=false,adding=false,offsetX=0,offsetY=0,headingDrag=null;
+let context,when=-500;
+function prepare(){
+ if(!get('sound').checked)return;
+ try{
+  if(!context)context=new (window.AudioContext||window.webkitAudioContext)();
+  if(context.state==='suspended')context.resume().catch(()=>{});
+ }catch{}
+}
+function feedback(strong=false){
+ const t=performance.now();
+ if(t-when<(strong?42:80))return;
+ when=t;
+ try{if(get('vibrate').checked&&navigator.vibrate)navigator.vibrate(strong?14:7);}catch{}
+ if(!get('sound').checked||!context)return;
+ const b=context.createBuffer(1,280,22050),v=b.getChannelData(0);
+ for(let i=0;i<280;i++)v[i]=(strong ? .27 : .15)*Math.exp(-i/56)*(.54*Math.sin(i*.62)+.46*(Math.random()*2-1));
+ const out=context.createBufferSource();out.buffer=b;out.connect(context.destination);out.start();
+}
+stage.addEventListener('pointerdown',prepare,true);
 function layout(){
- const y=Math.max(35,Math.min(stage.clientHeight-35,stage.clientHeight*topRatio));
- const showing=current!==null, picking=!rail.hidden;
- launcher.style.top=get('guide').style.top=y+'px';
- launcher.style.right=(showing?panel.offsetWidth:0)+'px';
- launcher.querySelector('span').innerHTML=icon(last??0);
- launcher.hidden=full;
- back.hidden=!full;
- shade.hidden=grid.hidden=!picking;
+ const y=Math.round(stage.clientHeight*topRatio),showing=current!==null,picking=!rail.hidden;
+ const W=stage.clientWidth,H=stage.clientHeight;
  stage.classList.toggle('open',showing);
  stage.classList.toggle('picking',picking);
- stage.classList.toggle('switching',showing&&picking);
- get('guide').hidden=showing||picking||!menu.hidden;
+ panel.classList.toggle('full',full);
+ panel.classList.toggle('large',expanded&&!full);
+ const w=panel.offsetWidth,h=panel.offsetHeight;
+ const x=full?0:expanded?W-w:Math.max(37,Math.min(W-w-45,Math.round((W-w)*.4)+offsetX));
+ const midpoint=H/2+(expanded||full?0:Math.max(-(H-h)/2+6,Math.min((H-h)/2-6,offsetY)));
+ panel.style.right=(W-w-x)+'px';panel.style.top=midpoint+'px';
+ launcher.style.top=get('guide').style.top=y+'px';
+ launcher.style.right=(showing?W-x:0)+'px';
+ launcher.querySelector('span').innerHTML=icon(last??0);
+ launcher.hidden=full;
+ get('number').hidden=showing||!ids.length||picking;get('number').textContent=ids.length;
+ back.hidden=!full;bar.hidden=full;
+ dock.hidden=!showing||full||expanded||picking;
+ shade.hidden=!picking;
+ get('guide').hidden=showing||picking;
+ get('guide').textContent=ids.length?'Mở lại tab':'Giữ rồi rê';
+ previous.hidden=next.hidden=counter.hidden=!picking||choices.length<=6;
  if(picking){
-   rail.classList.toggle('left',showing);
-   const step=rail.offsetHeight/rail.children.length;
-   rail.style.top=Math.max(14,Math.min(stage.clientHeight-rail.offsetHeight-15,y-step/2))+'px';
+  const left=showing&&!adding;
+  rail.classList.toggle('left',left);
+  const step=rail.offsetHeight/rail.children.length;
+  const top=Math.max(65,Math.min(H-rail.offsetHeight-51,y-step/2));
+  rail.style.top=top+'px';
+  for(const b of [previous,next,counter])b.classList.toggle('left',left);
+  previous.style.top=(top-40)+'px';next.style.top=(top+rail.offsetHeight+4)+'px';
+  counter.style.top=(top-63)+'px';counter.textContent=(page+1)+'/'+Math.ceil(choices.length/6);
  }
- hint.textContent=!menu.hidden?'Chạm ☆ để ghim ứng dụng lên đầu dải.':picking?'Rê dọc dải icon và thả. Kéo vào tên lửa để mở toàn màn hình.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?'Giữ thẻ để đổi app. Vuốt thẻ ra mép phải để cất.':'Thử giữ thẻ bên phải rồi rê lên xuống.';
+ hint.textContent=picking?'Dùng ▲ ▼ để lật trang. Rê qua icon rồi thả để chọn.':full?'Mô phỏng toàn màn hình. Chạm Đóng để quay lại.':showing?'Bấm ＋ để thêm tab. Chạm icon bên phải để đổi tab.':ids.length?'Chạm thẻ để mở lại. Giữ thẻ để chọn app khác.':'Giữ thẻ rồi rê ngón tay đến app anh muốn mở.';
 }
 function hideRail(){
- rail.hidden=true;
- target.classList.remove('armed');
- rail.replaceChildren();
+ rail.hidden=true;target.classList.remove('armed');rail.replaceChildren();
+}
+function forget(i){
+ for(const list of [ids,recent]){const k=list.indexOf(i);if(k>=0)list.splice(k,1);}
+ views.delete(i);
+}
+function toolbar(){
+ dock.replaceChildren();
+ if(current===null||full)return;
+ get('star').textContent=pins.has(current)?'★':'☆';
+ get('star').setAttribute('aria-pressed',String(pins.has(current)));
+ get('title').innerHTML=icon(current)+'<span>'+samples[current][0]+'</span>';
+ get('expand').textContent=expanded?'⤡':'⤢';
+ for(const i of ids){
+  const b=button(dock,'Tab '+samples[i][0],()=>choose(i),icon(i));
+  b.setAttribute('aria-pressed',String(current===i));
+ }
+ const active=dock.querySelector('[aria-pressed=true]');
+ if(active)dock.scrollTop=active.offsetTop-(dock.clientHeight-active.offsetHeight)/2;
 }
 function choose(i,maximize=false){
- hideRail();menu.hidden=true;current=last=i;full=maximize;clearTimeout(exitTimer);
- panel.classList.remove('exit','show');panel.classList.toggle('full',full);
- panel.inert=false;panel.innerHTML=samples[i][3];panel.setAttribute('aria-hidden','false');
- void panel.offsetWidth;panel.classList.add('show');layout();
+ const first=current===null;
+ hideRail();current=last=i;full=maximize;clearTimeout(exitTimer);
+ if(!full){
+  if(!ids.includes(i))ids.push(i);
+  const k=recent.indexOf(i);if(k>=0)recent.splice(k,1);recent.push(i);
+ }
+ if(!views.has(i)){
+  const child=document.createElement('div');child.innerHTML=samples[i][3];views.set(i,child.firstElementChild);
+ }
+ content.replaceChildren(views.get(i));content.scrollTop=0;
+ panel.inert=false;panel.setAttribute('aria-hidden','false');
+ panel.classList.remove('exit');if(first)panel.classList.remove('show');
+ layout();toolbar();void panel.offsetWidth;
+ panel.classList.add('show');feedback(true);
 }
 function collapse(){
- hideRail();menu.hidden=true;
+ hideRail();
  if(current!==null){
+  if(full)forget(current);
   current=null;full=false;panel.setAttribute('aria-hidden','true');
-  panel.classList.add('exit');panel.classList.remove('show','full');
-  panel.inert=true;
-  exitTimer=setTimeout(()=>panel.classList.remove('exit'),280);
+  panel.classList.add('exit');panel.classList.remove('show');
+  panel.inert=true;feedback(true);
+  exitTimer=setTimeout(()=>{panel.classList.remove('exit');content.replaceChildren();},280);
  }
  layout();
 }
-function openRail(){
- menu.hidden=true;rail.hidden=false;rail.replaceChildren();
- for(const i of new Set([...pins,last,...all])){
-  if(i===null)continue;
+function openRail(plus=false){
+ adding=plus;
+ const order=[...new Set([...pins,last,...samples.map((_,i)=>i)])].filter(i=>i!==null);
+ choices=plus?[...order.filter(i=>!ids.includes(i)),...order.filter(i=>ids.includes(i))]:order;
+ drawRail(0);
+}
+function drawRail(p){
+ const count=Math.ceil(choices.length/6);
+ page=(p+count)%count;rail.hidden=false;rail.replaceChildren();
+ for(const i of choices.slice(page*6,page*6+6)){
   const b=button(rail,samples[i][0],()=>choose(i),icon(i));b.dataset.id=i;
  }
  layout();
 }
-grid.onclick=()=>{hideRail();mode=2;drawMenu();};
+previous.onclick=()=>{feedback();drawRail(page-1);};
+next.onclick=()=>{feedback();drawRail(page+1);};
+get('add').onclick=()=>{feedback();openRail(true);};
+get('star').onclick=()=>{
+ if(pins.has(current))pins.delete(current);
+ else{const old=[...pins];pins.clear();pins.add(current);old.forEach(i=>pins.add(i));}
+ feedback();toolbar();
+};
+get('expand').onclick=()=>{expanded=!expanded;layout();toolbar();feedback();};
+get('minimize').onclick=collapse;
+get('close').onclick=()=>{
+ forget(current);
+ if(recent.length)choose(recent.at(-1));else{expanded=false;offsetY=offsetX=0;collapse();}
+};
+get('title').onpointerdown=e=>{
+ if(!e.isPrimary||expanded)return;
+ e.currentTarget.setPointerCapture(e.pointerId);
+ headingDrag=[e.clientX,e.clientY,offsetX,offsetY];feedback();
+ stage.classList.add('drag');
+};
+get('title').onpointermove=e=>{
+ if(!headingDrag)return;
+ const freeX=stage.clientWidth-panel.offsetWidth,freeY=(stage.clientHeight-panel.offsetHeight)/2-6;
+ offsetX=Math.max(37-.4*freeX,Math.min(.6*freeX-45,headingDrag[2]+e.clientX-headingDrag[0]));
+ offsetY=Math.max(-freeY,Math.min(freeY,headingDrag[3]+e.clientY-headingDrag[1]));layout();
+};
+get('title').onlostpointercapture=()=>{
+ if(headingDrag){headingDrag=null;stage.classList.remove('drag');feedback(true);}
+};
 shade.onclick=()=>{hideRail();layout();};
 back.onclick=collapse;
-function drawMenu(){
- menu.hidden=false;items.replaceChildren();
- tabs.forEach((b,i)=>b.classList.toggle('current',i===mode));
- const list=mode===1?[...pins]:mode===2?all:[...new Set([last,1,0,2])].filter(i=>i!==null);
- for(const i of list){
-  const row=document.createElement('div');row.className='entry';
-  button(row,samples[i][0],()=>choose(i),icon(i)+samples[i][0]);
-  button(row,'Ghim '+samples[i][0],()=>{
-    if(pins.has(i))pins.delete(i);
-    else{const old=[...pins];pins.clear();pins.add(i);old.forEach(k=>pins.add(k));}
-    drawMenu();
-  },pins.has(i)?'★':'☆');
-  items.append(row);
- }
- if(!list.length)items.innerHTML='<p>Chạm ☆ để ghim ứng dụng.</p>';
- layout();
-}
-tabs.forEach((b,i)=>b.onclick=()=>{if(i===3){menu.hidden=true;layout();}else{mode=i;drawMenu();}});
 function tap(){
- if(!menu.hidden||!rail.hidden){menu.hidden=true;hideRail();layout();}
+ if(!rail.hidden){hideRail();layout();}
  else if(current!==null)collapse();
+ else if(recent.length)choose(recent.at(-1));
  else openRail();
 }
 function aim(x,y){
@@ -118,6 +204,7 @@ function aim(x,y){
  else if(distance>=-5&&distance<=100&&rail.children[row])drag.selected=rail.children[row];
  const ready=over||(distance>=-5&&distance<=100&&rail.children[row]);
  target.classList.toggle('armed',!!over);
+ if(ready&&drag.selected&&!drag.selected.classList.contains('active'))feedback();
  for(const b of rail.children)b.classList.toggle('active',!!ready&&b===drag.selected);
 }
 // A browser may synthesize a second click on the newly revealed icon
@@ -146,7 +233,7 @@ function move(e){
  if(drag.picking){aim(e.clientX,e.clientY);return;}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!drag.dir&&Math.hypot(dx,dy)<6)return;
- if(!drag.dir)drag.dir=Math.abs(dy)>Math.abs(dx)?'y':'x';
+ if(!drag.dir){drag.dir=Math.abs(dy)>Math.abs(dx)?'y':'x';feedback();}
  clearTimeout(holdTimer);
  if(drag.dir==='y'){
   topRatio=Math.max(.11,Math.min(.89,drag.r+dy/stage.clientHeight));layout();
@@ -155,7 +242,7 @@ function move(e){
  }else if(current!==null){
   stage.classList.add('drag');
   const offset=Math.max(0,Math.min(panel.offsetWidth,dx));
-  panel.style.transform='translate('+offset+'px,-50%)';launcher.style.right=(panel.offsetWidth-offset)+'px';
+  panel.style.transform='translate('+offset+'px,-50%)';launcher.style.right=(stage.clientWidth-panel.offsetLeft-offset)+'px';
  }
 }
 function release(e){
@@ -176,7 +263,7 @@ function release(e){
  if(!d.dir)tap();
  else if(d.dir==='x'&&dx<=-24)openRail();
  else if(d.dir==='x'&&dx>=24)collapse();
- else layout();
+ else {if(d.dir==='y')feedback(true);layout();}
 }
 for(const node of [launcher,rail]){
  node.onpointerdown=down;node.onpointermove=move;
@@ -184,7 +271,7 @@ for(const node of [launcher,rail]){
  node.oncontextmenu=e=>e.preventDefault();
 }
 launcher.onclick=e=>{if(!e.detail)tap();};
-get('reset').onclick=()=>{topRatio=.60;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
+get('reset').onclick=()=>{ids.length=recent.length=0;views.clear();expanded=false;offsetX=offsetY=0;topRatio=.60;last=null;pins.clear();[0,1,2].forEach(i=>pins.add(i));collapse();};
 window.onresize=layout;layout();
 const copy=get('copy'),input=get('url'),out=copy.querySelector('span');
 input.onclick=()=>input.select();

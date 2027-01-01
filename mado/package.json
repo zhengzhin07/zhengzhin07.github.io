@@ -1,14 +1,35 @@
 {
   "id": "vn.zhengzhin.mado",
   "name": "Mado",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "author": "Zhengzhin · Dựa trên PullOverX của c1d3rDev, mlgm, akusio và ChiinL",
   "section": "Multitasking",
-  "description": "Giữ thẻ cạnh, rê dọc để phóng to icon và thả để mở bảng trượt. Kéo icon đến tên lửa để mở app toàn màn hình.",
+  "description": "Mở nhiều tab app trong một bảng. Bấm + để thêm, dùng ▲ ▼ để lật trang và chạm icon ở cạnh để đổi tab.",
   "prefs": [
     {
       "kind": "note",
-      "title": "Giữ thẻ cạnh và rê lên xuống để chọn. Thả để mở bảng, vuốt thẻ ra cạnh để cất. Nút bốn ô mở danh sách ghim app."
+      "title": "Giữ thẻ và rê chọn app. Bấm + để thêm tab. ▲ ▼ lật trang, ☆ ghim app, − thu gọn, × đóng tab đang xem."
+    },
+    {
+      "kind": "switch",
+      "key": "clickSound",
+      "title": "Tiếng tách khi kéo và đổi tab",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "haptics",
+      "title": "Rung nhẹ khi kéo và đổi tab",
+      "default": true
+    },
+    {
+      "kind": "slider",
+      "key": "tabWidth",
+      "title": "Chiều rộng cửa sổ (%)",
+      "default": 66,
+      "min": 56,
+      "max": 78,
+      "step": 1
     },
     {
       "key": "left",
@@ -23,15 +44,6 @@
       "default": 6,
       "min": 3,
       "max": 8,
-      "step": 1
-    },
-    {
-      "key": "panelWidth",
-      "kind": "slider",
-      "title": "Chiều rộng bảng (%)",
-      "default": 87,
-      "min": 56,
-      "max": 90,
       "step": 1
     },
     {
@@ -63,17 +75,6 @@
       "kind": "switch",
       "title": "Thêm mục Mado khi nhấn giữ icon màn hình chính",
       "default": true
-    },
-    {
-      "key": "quickMode",
-      "kind": "choice",
-      "title": "Mục mở khi bấm nút bốn ô",
-      "default": "Tất cả",
-      "options": [
-        "Gần đây",
-        "Đã ghim",
-        "Tất cả"
-      ]
     },
     {
       "key": "favorites",
