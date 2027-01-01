@@ -1,100 +1,109 @@
-// Web preview. Supply one simulated MilkyWay window to the real layout script.
+// Browser-only interaction demo. Does not execute device code or launch apps.
 const get=id=>document.getElementById(id);
-const pane=get('pane'), stage=get('stage'), hint=get('hint'), tab=get('tab');
-let gesture=null, timer=0, change;
-class View {
-  constructor(f) {this.f=f;this.children=[];}
-  respondsToSelector_(s){return typeof this[s.replaceAll(':','_')]==='function';}
-  call(s){return this[s]();}
-  frame(){return this.f.slice();}
-  setFrame_(f){this.f=Array.from(f);}
-  isEqual_(o){return this===o;}
-  isKindOfClass_(t){return this instanceof t;}
-  autoresizesSubviews(){return true;}
-  setAutoresizesSubviews_(){} setNeedsLayout(){} setText_(){} setTextColor_(){}
-  setTextAlignment_(){} setUserInteractionEnabled_(){} setBackgroundColor_(){} setFont_(){}
-  gestureRecognizers(){return [{state:()=>gesture?2:0}];}
-  addSubview_(v){v.parent=this;this.children.push(v);}
-  removeFromSuperview(){this.parent.children=this.parent.children.filter(x=>x!==this);}
-  subviews(){return this.children;}
-  superview(){return this.parent;}
-  bringSubviewToFront_(){}
+const stage=get('stage'), launcher=get('launcher'), menu=get('switcher'), hint=get('hint');
+const items=get('items'),tabs=[...document.querySelectorAll('.tabs button')];
+const samples=[
+  ['Ghi chú','Hẹn chiều nay','✓   Sạc máy ảnh','○   Mua hai ly matcha','○   Ngắm hoàng hôn'],
+  ['Tin nhắn','Hana','Mình đến hồ rồi ☀','Chờ tớ năm phút nha!','Hẹn gặp ở cổng gỗ.'],
+  ['Lịch','Thứ Sáu, 1 tháng 1','16:30  •  Hẹn Hana','17:15  •  Chụp ảnh','18:00  •  Về nhà']
+];
+const windows=new Map(),stars=new Set([0]);
+const clamp=(x,max)=>Math.max(0,Math.min(x,max));
+let hide=false,front=2,current=0,hold=0,long=false;
+function button(host,title,aria,fn,c=''){
+ const b=document.createElement('button');b.className=c;b.textContent=title;b.setAttribute('aria-label',aria);b.onclick=fn;host.append(b);return b;
 }
-const host=new View();
-host.bounds=()=>[0,0,stage.clientWidth,stage.clientHeight];
-host.safeAreaInsets=()=>[10,0,10,0];
-class MW extends View {
-  constructor(){
-    super();
-    this.bar=new View([0,0,194,36]);
-    this.button=new View([0,0,44,36]);
-    this.button.sendActionsForControlEvents_=()=>{
-      if(this.open){
-        this.old=this.frame();this.open=false;
-        this.button.f=[0,0,100,24];
-        this.f=[...this.f.slice(0,2),100,24];
-      }else{
-        this.open=true;this.button.f=[0,0,44,36];
-        this.setFrame_(this.old);
-      }
-    };
-    this.reset();
-  }
-  reset(){
-    this.open=true;this.button.f=[0,0,44,36];
-    this.setFrame_([Math.max(12,Math.round(stage.clientWidth*.11)),Math.round((stage.clientHeight-174)/2)+8,194,174]);
-  }
-  titleBar(){return this.bar;}
-  titleLabel(){return {respondsToSelector_:()=>true,call:()=>'Ghi chú'};}
-  minButton(){return this.button;}
-  isOpen(){return this.open;}
-  setFrame_(f){
-    super.setFrame_(f);
-    const [x,y,w,h]=f;
-    pane.classList.toggle('mini',!this.open);
-    pane.classList.toggle('left',!this.open && x<stage.clientWidth/2);
-    tab.querySelector('span').textContent=x<stage.clientWidth/2?'›':'‹';
-    hint.textContent=this.open?'Kéo thanh Ghi chú ra mép hoặc bấm nút vàng để thử.':'Chạm chữ G hoặc kéo thẻ vào giữa để mở lại.';
-    Object.assign(pane.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  }
+function visible(on){
+ hide=!on;
+ windows.forEach(w=>w.el.hidden=hide);
+ launcher.classList.toggle('dim',hide);
+ get('count').textContent=windows.size||'';
+ hint.textContent=hide?'Chạm nút cạnh để hiện lại các cửa sổ.':windows.size?'Bấm ＋ để mở thêm hoặc kéo thanh trên ra cạnh.':'Chạm nút cạnh để chọn ứng dụng.';
 }
-const w=new MW();host.addSubview_(w);
-const factory={alloc:()=>({initWithFrame_:f=>new View(f)})};
-const mwType=new View();mwType.sharedInstance=()=>host;mwType.contentHolder=()=>host;
-const types={MWWindowView:MW,MWPassthroughWindow:mwType,UIView:factory,UILabel:factory,UIFont:{boldSystemFontOfSize_:Number},UIColor:{colorWithRed_green_blue_alpha_:()=>null}};
-function cls(k){return types[k];}
-function pref(){return null;}
-function every(t,fn){timer=setInterval(fn,t*1000);return ()=>clearInterval(timer);}
-function onPrefs(){}
-function onSwitch(f){change=f;}
-function whenGone(){}
-function log(t){if(t.includes('· Tạm dừng')||t.includes('Không áp dụng'))console.error(t);}
-function toggle(){w.button.sendActionsForControlEvents_(64);}
-get('min').onclick=toggle;
-get('reset').onclick=()=>{change(false);w.reset();change(true);};
-function start(e){
-  if(gesture || e.target.closest('#min')|| !e.isPrimary) return;
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,f:w.frame(),moved:false};
-  pane.classList.add('drag');e.currentTarget.setPointerCapture(e.pointerId);
+function paint(w){
+ const width=w.side?46:w.mini?148:w.width, height=w.mini?36:w.height;
+ if(w.side)w.x=w.side<0?0:stage.clientWidth-width;
+ w.x=clamp(w.x,stage.clientWidth-width);w.y=clamp(w.y,stage.clientHeight-height);
+ w.el.classList.toggle('mini',w.mini);w.el.classList.toggle('dock',!!w.side);
+ w.title.textContent=w.side?samples[w.id][0][0]:samples[w.id][0];
+ w.min.textContent=w.mini?'↗':'−';
+ w.min.setAttribute('aria-label',w.mini?'Mở lại':'Thu nhỏ');
+ w.star.textContent=stars.has(w.id)?'★':'☆';w.star.setAttribute('aria-pressed',stars.has(w.id));
+ Object.assign(w.el.style,{left:w.x+'px',top:w.y+'px',width:width+'px',height:height+'px'});
 }
-let blockTap=false;
-function end(e){
-  if(!gesture||gesture.id!==e.pointerId)return;
-  if(e.type==='pointercancel') w.setFrame_(gesture.f);
-  blockTap=gesture.moved;gesture=null;pane.classList.remove('drag');
+function toggle(w,side=0){
+ if(!w.mini){w.old=[w.x,w.y];w.mini=true;w.side=side;}
+ else{[w.x,w.y]=w.old;w.side=0;w.mini=false;}
+ paint(w);
 }
-for(const area of [get('bar'),tab]){
-  area.onpointerdown=start;
-  area.onpointermove=e=>{
-    if(!gesture||e.pointerId!==gesture.id)return;
-    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-    if(Math.hypot(dx,dy)<5&&!gesture.moved)return;
-    gesture.moved=true;const [x,y,width,height]=gesture.f;
-    w.setFrame_([x+dx,y+dy,width,height]);
-  };
-  area.onpointerup=end;area.onpointercancel=end;area.onlostpointercapture=end;
+function drag(w,area,resize){
+ let start;
+ area.onpointerdown=e=>{
+  if(!e.isPrimary||(!resize&&e.target.closest('button')))return;
+  start=[e.clientX,e.clientY,w.x,w.y,w.width,w.height];area.setPointerCapture(e.pointerId);w.el.classList.add('drag');
+ };
+ area.onpointermove=e=>{
+  if(!start)return;
+  const [x,y,a,b,width,height]=start,dx=e.clientX-x,dy=e.clientY-y;
+  if(resize){w.width=Math.max(178,Math.min(width+dx,stage.clientWidth-a));w.height=Math.max(125,Math.min(height+dy,stage.clientHeight-b));paint(w);}
+  else{w.el.style.left=(a+dx)+'px';w.el.style.top=(b+dy)+'px';}
+ };
+ function end(e){
+  if(!start)return;
+  const [x,y,a,b]=start;start=null;w.el.classList.remove('drag');
+  if(resize||e.type!=='pointerup'){paint(w);return;}
+  const dx=e.clientX-x,dy=e.clientY-y;
+  if(w.mini && (Math.hypot(dx,dy)<6 || -w.side*dx>=30)){toggle(w);return;}
+  const side=a+dx<-24?-1:a+dx+w.el.offsetWidth>stage.clientWidth+24?1:0;
+  if(side&&!w.mini)toggle(w,side);
+  else if(side)w.side=side;
+  w.x=a+dx;w.y=b+dy;paint(w);
+ }
+ area.onpointerup=end;area.onpointercancel=end;area.onlostpointercapture=end;
 }
-tab.onclick=e=>{if(!blockTap||!e.detail)toggle();blockTap=false;};
+function favorite(id){
+ if(stars.has(id))stars.delete(id);else stars.add(id);
+ if(windows.has(id))paint(windows.get(id));
+ if(!menu.hidden)drawMenu();
+}
+function raise(w){w.el.style.zIndex=++front;if(front>250){front=2;[...windows.values()].sort((a,b)=>+a.el.style.zIndex- +b.el.style.zIndex).forEach(a=>a.el.style.zIndex=++front);}}
+function show(id){
+ menu.hidden=true;
+ if(windows.has(id)){const w=windows.get(id);if(w.mini)toggle(w);raise(w);visible(true);return;}
+ const root=document.createElement('div'),bar=document.createElement('div'),content=document.createElement('section');
+ const n=windows.size, w={id,el:root,x:Math.round(stage.clientWidth*.09)+n*38,y:Math.round((stage.clientHeight-182)/2)+n*26+5,width:202,height:182,mini:false,side:0};
+ root.className='win';bar.className='bar';root.dataset.sample=id;root.onpointerdown=()=>raise(w);
+ w.star=button(bar,'☆','Ghim',()=>favorite(id),'star');
+ button(bar,'+','Mở thêm',openMenu,'add');
+ w.title=document.createElement('strong');bar.append(w.title);
+ w.min=button(bar,'−','Thu nhỏ',()=>toggle(w));
+ button(bar,'×','Đóng cửa sổ',()=>{windows.delete(id);root.remove();visible(true);});
+ for(const [i,str] of samples[id].slice(1).entries()){
+  const node=document.createElement(i?'p':'b');node.textContent=str;content.append(node);
+ }
+ root.append(bar,content);
+ const grip=button(root,'◢','Kéo đổi cỡ',null,'resize');
+ drag(w,bar,false);drag(w,grip,true);
+ stage.append(root);windows.set(id,w);raise(w);paint(w);visible(true);
+}
+function drawMenu(){
+ tabs.forEach((b,i)=>b.classList.toggle('current',current===i));items.replaceChildren();
+ const ids=current===1?[...stars]:current===0?[...new Set([...windows.keys(),1,0,2])]:[0,2,1];
+ for(const id of ids){
+  const row=document.createElement('div');row.className='entry';
+  button(row,(windows.has(id)?'●  ':'＋  ')+samples[id][0],samples[id][0],()=>show(id));
+  button(row,stars.has(id)?'★':'☆','Ghim '+samples[id][0],()=>favorite(id));items.append(row);
+ }
+ if(!ids.length)items.innerHTML='<p>Nhấn ☆ để ghim ứng dụng.</p>';
+}
+function openMenu(){menu.hidden=false;current=0;drawMenu();}
+tabs.forEach((b,i)=>b.onclick=()=>{if(i===3)menu.hidden=true;else{current=i;drawMenu();}});
+launcher.onpointerdown=()=>{long=false;hold=setTimeout(()=>{long=true;openMenu();},320);};
+launcher.onpointerup=launcher.onpointercancel=launcher.onpointerleave=()=>clearTimeout(hold);
+launcher.oncontextmenu=e=>e.preventDefault();
+launcher.onclick=()=>{if(long){long=false;return;}if(!menu.hidden)menu.hidden=true;else if(!windows.size)openMenu();else visible(hide);};
+get('reset').onclick=()=>{windows.forEach(w=>w.el.remove());windows.clear();stars.clear();stars.add(0);show(0);};
+window.onresize=()=>windows.forEach(paint);show(0);
 const copy=get('copy'),input=get('url'),out=copy.querySelector('span');
 input.onclick=()=>input.select();
 let resetCopy;

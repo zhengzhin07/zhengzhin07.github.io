@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f5fc">
-<meta name="description" content="Mado cho jinsb. Kéo cửa sổ MilkyWay ra cạnh, chạm để mở lại. Xem thử và sao chép đường dẫn nguồn.">
+<meta name="description" content="Mado cho jinsb. Đa nhiệm từ nút cạnh trên iPhone. Xem thử và sao chép đường dẫn nguồn.">
 <link rel="icon" href="icon.svg">
 <title>Mado · Zhengzhin</title>
 <style>
@@ -22,38 +22,43 @@ figure{grid-column:2;grid-row:1/5;margin:0;min-width:0}figcaption{font-size:13px
 .tag{position:absolute;left:17px;top:17px;color:#fff;border:1px solid #ffffff47;font-size:12px;font-weight:550;background:#2318474a;border-radius:30px;padding:7px 12px}
 button,input{font:inherit}button{cursor:pointer;border:0;touch-action:manipulation}button:focus-visible{outline:3px solid #f9ae3b;outline-offset:2px}
 #reset{position:absolute;right:13px;top:12px;width:38px;height:38px;border-radius:50%;background:#ffffff25;color:white;display:grid;place-items:center}
-#pane{position:absolute;background:#fff9ef;border-radius:14px;box-shadow:0 12px 26px #150e4130;overflow:hidden;touch-action:none;z-index:2}
-#bar{display:flex;align-items:center;justify-content:center;position:relative;height:36px;background:#fff1cb;color:#4d3726;cursor:grab;touch-action:none;font-weight:700;font-size:12px}
-#min{position:absolute;left:0;height:36px;width:44px;top:0;background:transparent;padding:0;display:grid;place-items:center}
-#min:after{content:"−";background:#ffbe3e;color:#775401;width:19px;height:19px;line-height:18px;border-radius:50%;font-size:16px;font-weight:800}
-#pane article{padding:15px 16px 14px;font-size:14px;color:#372d40;line-height:1.55}
-article b{display:block;font-size:17px;letter-spacing:-.4px;margin-bottom:10px}
-article p{display:flex;gap:9px;align-items:center;margin:8px 0}
-article i{width:15px;height:15px;border:1.5px solid #cbc1b0;border-radius:50%;display:inline-block}
-article p:first-of-type i{background:#ebb02f;border-color:#ebb02f;text-align:center;line-height:13px;font-size:11px;color:#fff;font-style:normal}
-#tab{width:100%;height:100%;align-items:center;justify-content:center;flex-direction:column;color:white;font-weight:bold;font-size:17px;background:#2b224f;touch-action:none;cursor:grab;display:none;position:relative}
-#tab span{color:#d3c1ff;font-size:26px;line-height:1}
-#tab:after{content:"";background:#d3c1ff;width:3px;height:22px;position:absolute;left:3px}
-.left #tab:after{left:auto;right:3px}
-#pane.mini{border-radius:12px 0 0 12px}
-#pane.mini.left{border-radius:0 12px 12px 0}
-#pane.mini #tab{display:flex}
-#pane.mini #bar,#pane.mini article{display:none}
-#pane:not(.drag){transition:left .19s,top .19s,width .19s,height .19s,border-radius .19s}
+#stage button{font-family:inherit;color:inherit}
+#launcher{display:grid;place-items:center;position:absolute;right:5px;top:43%;width:46px;height:46px;border:1px solid #ffffff6b;border-radius:15px;background:#302950de;box-shadow:0 4px 15px #271b573b;z-index:301;touch-action:none}
+#launcher img{width:32px;height:32px}
+#count{position:absolute;top:-6px;left:-6px;font-size:11px;background:#7951ef;color:white;line-height:19px;min-width:19px;border-radius:50%}#count:empty{display:none}
+#reset{z-index:302}#stage #reset{color:white}
+.win{position:absolute;background:#fff9ef;border-radius:15px;overflow:hidden;box-shadow:0 8px 18px #150e4150;touch-action:none;transition:width .18s,height .18s,left .18s,top .18s}
+.win.drag{transition:none}
+.bar{height:36px;color:white;background:#322752;display:flex;align-items:center;touch-action:none;justify-content:space-between;cursor:grab}
+.bar strong{flex:1;font-size:12px;text-align:center;pointer-events:none}
+.bar button,.tabs button,.entry button,.resize{padding:0;background:none;width:32px;height:36px;font-size:18px;font-weight:600}
+.bar button[aria-pressed=true]{color:#ffcd5a!important}
+.win section{padding:14px 15px;color:#372d40;line-height:1.55;font-size:13px}
+.win section b{font-size:16px;display:block;letter-spacing:-.35px;margin-bottom:8px}
+.win section p{margin-top:6px}.resize{position:absolute;bottom:0;right:0;cursor:nwse-resize;color:#766592!important;font-size:14px}
+.mini{border-radius:24px}.mini section,.mini .resize,.mini .add,.mini .star{display:none}
+.dock{border-radius:12px}.dock button{display:none}
+#switcher{position:absolute;z-index:303;left:12px;top:50%;transform:translateY(-50%);width:min(calc(100% - 73px),255px);padding:8px;background:#201b35eF;color:white;border:1px solid #ffffff35;backdrop-filter:blur(20px);border-radius:22px;box-shadow:0 12px 24px #130e3959}
+.tabs,.entry{display:flex;align-items:center;gap:5px}.tabs button{flex:1;font-size:12px;border-radius:14px}.tabs button:last-child{flex:0 0 26px;font-size:18px}
+.tabs button.current{background:#cbbaff;color:#241844!important}
+.entry{margin-top:5px;padding:2px 8px;border-radius:12px;background:#ffffff13}
+.entry button:first-child{font-size:13px;flex:1;text-align:left;padding-left:3px}
+.entry button+button{color:#ffdc90!important}#items{max-height:147px;overflow-y:auto}#items p{padding:12px;font-size:13px}
+#stage #launcher.dim #count{background:#da8119}
 .link{background:#fff;padding:6px 7px 7px;border:1px solid #e4def1;border-radius:20px;box-shadow:0 4px 8px #35195505}
 input{width:100%;padding:11px 4px 14px;text-align:center;font-size:clamp(12px,3.52vw,15px);color:#655784;background:transparent;border:none;letter-spacing:-.28px}
 #copy{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:650;letter-spacing:-.2px;background:#6541c3;color:white;border-radius:14px;font-size:16px;padding:16px 12px}
 #copy:hover{background:#5536a6}#copy.ok{background:#18725e}
 ol{padding:0;list-style:none;counter-reset:n;margin:1px 0}li{list-style:none;position:relative;counter-increment:n;padding:5px 0 6px 33px;color:#473d5f;font-size:15px;line-height:1.55}li:before{content:counter(n);position:absolute;left:0;top:6px;background:#e7e0f9;color:#522b9e;font-weight:650;border-radius:50%;width:22px;text-align:center;line-height:22px;font-size:12px}
 footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid #dfd9ef;padding:14px 0 0;gap:12px;font-size:12px;color:#6d627f}a{color:#6343b3;text-decoration:none}
-@media(max-width:770px){main{max-width:500px;padding:26px 20px 28px;display:flex;flex-direction:column;gap:15px;align-items:stretch}#stage{height:clamp(244px,35svh,330px);border-radius:24px}h1{font-size:34px}header img{width:59px;height:59px}.lead{font-size:17px}figcaption{min-height:0}footer{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){#pane:not(.drag){transition:none}}
+@media(max-width:770px){main{max-width:500px;padding:26px 20px 28px;display:flex;flex-direction:column;gap:15px;align-items:stretch}#stage{height:clamp(254px,36svh,330px);border-radius:24px}h1{font-size:34px}header img{width:59px;height:59px}.lead{font-size:17px}figcaption{min-height:0}footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.win{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<header><img src="icon.svg" alt=""><div><h1>Mado <small>v1.0.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
-<p class="lead">Kéo cửa sổ MilkyWay ra cạnh để cất gọn. Chạm thẻ để mở lại đúng ứng dụng ấy.</p>
+<header><img src="icon.svg" alt=""><div><h1>Mado <small>v2.0.0</small></h1><p>Zhengzhin · Tiện ích cho jinsb</p></div></header>
+<p class="lead">Chọn app ngay từ nút cạnh. Mở thêm bằng dấu cộng, thu gọn bằng dấu trừ.</p>
 <figure>
 <div id="stage">
 <svg viewBox="0 0 420 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -82,21 +87,22 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;border-top:1p
 </svg>
 <span class="tag">Mô phỏng</span>
 <button id="reset" title="Đặt lại" aria-label="Đặt lại mô phỏng"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
-<div id="pane"><div id="bar"><button id="min" aria-label="Thu nhỏ"></button>Ghi chú</div>
-<article><b>Hẹn chiều nay</b><p><i>✓</i> Sạc máy ảnh</p><p><i></i> Mua hai ly matcha</p><p><i></i> Ngắm hoàng hôn</p></article>
-<button id="tab" aria-label="Mở lại Ghi chú">G<span>‹</span></button></div>
+<button type="button" id="launcher" aria-label="Nút cạnh Mado"><img src="icon.svg" alt=""><b id="count"></b></button>
+<div id="switcher" hidden>
+<div class="tabs"><button class="current">Gần đây</button><button>Đã ghim</button><button>Tất cả</button><button aria-label="Đóng menu">×</button></div>
+<div id="items"></div>
 </div>
-<figcaption id="hint" role="status">Kéo thanh Ghi chú ra mép hoặc bấm nút vàng để thử.</figcaption>
+</div>
+<figcaption id="hint" role="status">Thử dấu ＋ để mở thêm một ứng dụng.</figcaption>
 </figure>
-<div class="link"><input id="url" aria-label="Link repo Mado" value="https://zhengzhin07.github.io/mado/stable.json" readonly>
+<div class="link"><input id="url" aria-label="Link repo Mado" value="https://zhengzhin07.github.io/mado/repo.json" readonly>
 <button id="copy"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1"/></svg><span role="status">Sao chép link repo</span></button></div>
 <ol>
-<li>Trong <b>jinsb</b>, vào <b>Sources → +</b> và dán link vừa sao chép.</li>
-<li>Chọn <b>Mado</b> rồi bật cả <b>MilkyWay</b> và <b>Mado</b>.</li>
-<li>Mở trình đa nhiệm, nhấn giữ thẻ ứng dụng để mở cửa sổ đầu tiên. Khi đó anh mới cất được cửa sổ ra cạnh.</li>
+<li>Vào <b>jinsb → Sources → +</b>, dán link trên. Nếu đã có Mado, chỉ cần làm mới nguồn và cập nhật lên <b>2.0.0</b>.</li>
+<li>Tắt <b>PullOverX</b> và <b>MilkyWay</b> nếu đang chạy. Bật <b>Mado</b>.</li>
+<li>Chạm nút cạnh để chọn app. Khi đã có cửa sổ, nhấn giữ nút cạnh để chọn thêm, chạm nhanh để ẩn hoặc hiện tất cả.</li>
 </ol>
-<footer><span>Đã thử trên mô phỏng · Chưa thử trên máy thật</span><a href="stable.json">Xem nguồn JSON</a></footer>
+<footer><span>Bản mô phỏng · Chưa thử trên iPhone thật</span><a href="https://github.com/zhengzhin07/zhengzhin07.github.io/tree/main/mado">Mã nguồn · GPL-3.0</a><a href="https://github.com/ChiinL/jinsb-PullOverX-AppData">Dựa trên PullOverX 2.1.0</a></footer>
 </main>
-<script src="preview.js"></script>
-<script src="tweak.js"></script>
+<script src="preview.js?v=2"></script>
 </body></html>

@@ -1,18 +1,27 @@
 {
-  "id": "vn.zhengzhin.mado",
-  "name": "Mado",
-  "version": "1.0.0",
-  "author": "Zhengzhin",
-  "section": "Multitasking",
-  "description": "Cất cửa sổ MilkyWay vào cạnh màn hình. Chạm thẻ hoặc kéo vào trong để mở lại. Cần bật MilkyWay trong jinsb và mở một cửa sổ từ trình đa nhiệm.",
-  "prefs": [
-    {"kind":"note","title":"Bật MilkyWay, mở trình đa nhiệm rồi nhấn giữ thẻ ứng dụng. Kéo thanh tiêu đề để cất cửa sổ hoặc bấm nút thu nhỏ."},
-    {"key":"edge","kind":"switch","title":"Kéo qua mép để cất","default":true},
-    {"key":"left","kind":"switch","title":"Ưu tiên bên trái khi bấm thu nhỏ","default":false},
-    {"key":"pull","kind":"slider","title":"Khoảng kéo để mở (pt)","default":30,"min":16,"max":72,"step":2},
-    {"key":"tab","kind":"slider","title":"Rộng thẻ cạnh (pt)","default":46,"min":44,"max":68,"step":2},
-    {"key":"initial","kind":"switch","title":"Hiện chữ cái đầu tên ứng dụng","default":true},
-    {"key":"mint","kind":"switch","title":"Đổi tím sang xanh bạc hà","default":false},
-    {"kind":"note","title":"Kéo thẻ dọc cạnh để đổi vị trí. Tắt Mado để trả lại thanh thu nhỏ của MilkyWay."}
+  "id":"vn.zhengzhin.mado",
+  "name":"Mado",
+  "version":"2.0.0",
+  "author":"Zhengzhin · PullOverX by c1d3rDev, mlgm, akusio & ChiinL",
+  "section":"Multitasking",
+  "description":"Mở ứng dụng từ nút cạnh hoặc nhấn giữ biểu tượng trên màn hình chính. Kéo hai góc dưới để đổi cỡ, cất sang cạnh hoặc thu nhỏ thành viên thuốc. Bản độc lập dựa trên PullOverX 2.1.0, GPL-3.0.",
+  "prefs":[
+    {"kind":"note","title":"Dùng riêng Mado. Tắt PullOverX và MilkyWay để tránh hai bộ điều khiển cửa sổ cùng hoạt động. Chạm nút cạnh để bắt đầu."},
+    {"key":"showHandle","kind":"switch","title":"Hiện nút cạnh","default":true},
+    {"key":"left","kind":"switch","title":"Đặt nút bên trái","default":false},
+    {"key":"handleSize","kind":"slider","title":"Cỡ nút cạnh (pt)","default":44,"min":32,"max":58,"step":2},
+    {"key":"autoNubSec","kind":"slider","title":"Tự thu nút sau (giây, 0 để tắt)","default":4,"min":0,"max":30,"step":1},
+    {"key":"nubPercent","kind":"slider","title":"Phần nút ẩn khi nghỉ (%)","default":50,"min":0,"max":75,"step":5},
+    {"key":"iconMenu","kind":"switch","title":"Mở Mado khi nhấn giữ biểu tượng","default":true},
+    {"key":"maxWindows","kind":"slider","title":"Giới hạn cửa sổ","default":4,"min":1,"max":6,"step":1},
+    {"key":"windowScale","kind":"slider","title":"Chiều rộng ban đầu (%)","default":66,"min":42,"max":88,"step":2},
+    {"key":"freeResize","kind":"switch","title":"Kéo tự do theo cả hai chiều","default":false},
+    {"key":"edge","kind":"switch","title":"Cất thành thẻ khi kéo qua mép","default":true},
+    {"key":"pull","kind":"slider","title":"Kéo vào để mở thẻ (pt)","default":30,"min":16,"max":72,"step":2},
+    {"key":"tab","kind":"slider","title":"Chiều rộng thẻ cạnh (pt)","default":46,"min":44,"max":68,"step":2},
+    {"key":"mint","kind":"switch","title":"Đổi màu tím sang xanh bạc hà","default":false},
+    {"key":"quickMode","kind":"choice","title":"Danh sách mở đầu","default":"Gần đây","options":["Gần đây","Đã ghim","Tất cả"]},
+    {"key":"favorites","kind":"text","title":"Ghim sẵn bằng Bundle ID, cách nhau dấu phẩy","default":"com.apple.mobilesafari, com.apple.mobilenotes, com.apple.calculator"},
+    {"kind":"note","title":"Nhấn giữ nút cạnh để chọn app khác. Chạm một lần để ẩn hoặc hiện các cửa sổ. Dùng dấu sao để ghim ứng dụng, dấu trừ để thu nhỏ và dấu cộng để mở thêm."}
   ]
 }
