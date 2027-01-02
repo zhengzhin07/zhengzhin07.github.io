@@ -1,8 +1,15 @@
-# Mado 3.5.1 · Zhengzhin
+# Mado 3.5.2 · Zhengzhin
 
 [Kéo thử trên web](https://zhengzhin07.github.io/mado/) · [Repo jinsb](https://zhengzhin07.github.io/mado/repo.json) · [Nguồn một tệp](https://zhengzhin07.github.io/mado/stable.json)
 
 **Giữ thẻ cạnh, rê đến icon rồi thả để mở app.** Chạm ngoài cửa sổ để cất các tab. Chạm lại thẻ để tiếp tục. Cửa sổ theo hướng riêng của app. Khi mở app dọc trên màn hình ngang, bấm **CHAT** để phóng vùng nhập hoặc **FIT** để xem trọn.
+
+## Thay đổi ở 3.5.2
+
+- Tách kích thước khung hệ thống và kích thước game ngang để tránh nội dung bị ép dẹt ở nửa trên.
+- Giữ nguyên vị trí của các lớp hiển thị do UIKit quản lý. Điểm chạm đi qua phép thu phóng của cửa sổ để tới tọa độ gốc của app.
+- Các lớp phụ thiếu kích thước hợp lệ không được mở rộng ra toàn cửa sổ. Khi app xác nhận hướng mới, Mado cập nhật lớp hiển thị dự phòng.
+- Nếu đang mở tab từ bản trước, bấm **×** để đóng tab rồi mở lại sau khi cập nhật.
 
 ## Thay đổi ở 3.5.1
 
@@ -35,7 +42,7 @@
 
 ## Cài hoặc cập nhật
 
-- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.5.1** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
+- **Đã có Mado** — Vào **jinsb → Sources**, làm mới nguồn Mado, cập nhật lên **3.5.2** khi nguồn hiển thị phiên bản này rồi bật Mado. Các mục ghim cũ vẫn được giữ lại.
 - **Cài lần đầu** — Vào **jinsb → Sources → +**, dán `https://zhengzhin07.github.io/mado/repo.json` rồi chọn Mado. Nếu trình đọc nguồn cần gói nhúng sẵn, dùng `https://zhengzhin07.github.io/mado/stable.json`. Chỉ cần thêm một nguồn.
 - Nếu đang bật một tiện ích cửa sổ nổi khác, nên tắt tiện ích đó trước khi thử để tránh trùng cử chỉ. Có thể dùng Mado độc lập trong jinsb.
 

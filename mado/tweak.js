@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Mado 3.5.1 • Zhengzhin, modified 2027-01-01.
+// Mado 3.5.2 • Zhengzhin, modified 2027-01-01.
 // Based on PullOverX 2.1.0 by c1d3rDev, mlgm, akusio and ChiinL.
 // Source https://github.com/ChiinL/jinsb-PullOverX-AppData/tree/937c9f1de4eb6908c9b4fb67c5980c9b13c7a341
 // Modified for an orientation-aware glass toolbar, corner resizing and tabbed presentation.
@@ -798,14 +798,18 @@
     }
     const [w,h]=frame && frame[2]!==frame[3]?frame.slice(2,4):canonicalDisplaySize(st);
     const size=(w>h)===isWide(direction)?[w,h]:[h,w];
-    return {direction,size,lockLandscape};
+    // The scene's display frame is in fixed screen coordinates. UIKit applies
+    // interface orientation separately. Only the hosted view uses size.
+    const settingsFrame=[frame?.[0]??0,frame?.[1]??0,Math.min(w,h),Math.max(w,h)];
+    const layerGeometry=[clientDirection,serverDirection,frame?.[2]??0,frame?.[3]??0].join("/");
+    return {direction,size,settingsFrame,lockLandscape,layerGeometry};
   }
 
   function sceneNeedsLandscape(settings,geometry) {
     if(!geometry.lockLandscape)return false;
     const frame=hostedFrame(settings);
     const direction=readDirection(settings);
-    return !frame || frame[2]<=frame[3] || direction!==geometry.direction;
+    return !frame || frame[2]>=frame[3] || direction!==geometry.direction;
   }
 
   function setSceneForeground(settings){
@@ -834,7 +838,7 @@
   function configureHostedPhoneSettings(mut, geometry, initializing=false, suppressRotation=false) {
     if(!mut)return;
     setSceneForeground(mut);
-    const {direction,size,lockLandscape}=geometry;
+    const {direction,settingsFrame,lockLandscape}=geometry;
     if(has(mut,"setDeviceOrientationEventsEnabled:") && (!lockLandscape || suppressRotation)){
       mut.setDeviceOrientationEventsEnabled_(!suppressRotation);
     }
@@ -845,8 +849,8 @@
       if(has(mut,"setDeviceOrientation:"))mut.setDeviceOrientation_(direction);
       if(has(mut,"setInterfaceOrientation:"))mut.setInterfaceOrientation_(direction);
     }
-    if(has(mut,"setFrame:") && (!frame || ((initializing || lockLandscape) && (frame[2]>frame[3])!==isWide(direction)))){
-      mut.setFrame_([frame?.[0]??0,frame?.[1]??0,...size]);
+    if(has(mut,"setFrame:") && (!frame || (lockLandscape && frame[2]>=frame[3]))){
+      mut.setFrame_(settingsFrame);
     }
     if (sysMajor >= 27) {
       if(!lockLandscape){
@@ -1022,28 +1026,35 @@
       if (!base) return null;
       const mut = has(base, "mutableCopy") ? base.mutableCopy() : base;
       const cfg = mut || base;
-      if (has(cfg, "setStopsHitTestTransformAccumulation:")) cfg.call("setStopsHitTestTransformAccumulation:", true);
-
-      if (has(cfg, "setZombifiesHostedContext:")) cfg.call("setZombifiesHostedContext:", true);
-      if (has(cfg, "setResizesHostedContext:")) cfg.call("setResizesHostedContext:", true);
+      configureHostTransforms(cfg);
+      if(has(cfg,"setZombifiesHostedContext:"))cfg.call("setZombifiesHostedContext:",true);
       return has(cfg, "copy") ? (safe("cpPresCtx", () => cfg.copy(), cfg) || cfg) : cfg;
     }, null);
   }
 
-  function configureHostViewPresentation(hostView, presCtx) {
-    if (!hostView) return;
-    safe("cfgHostView", () => {
-      if (presCtx && has(hostView, "setCurrentPresentationContext:")) {
-        hostView.call("setCurrentPresentationContext:", presCtx);
-      }
-      if (has(hostView, "setStopsHitTestTransformAccumulation:")) {
-        hostView.call("setStopsHitTestTransformAccumulation:", true);
-      }
-      if (has(hostView, "setZombifiesHostedContext:")) {
-        hostView.call("setZombifiesHostedContext:", true);
-      }
-      hostView.setUserInteractionEnabled_(true);
-    });
+  function configureHostTransforms(target) {
+    // Preserve the remote surface and let UIKit include every parent transform
+    // when it maps a touch into the app's native coordinate space.
+    if(has(target,"setResizesHostedContext:")){
+      safe("host content size",()=>target.call("setResizesHostedContext:",false));
+    }
+    if(has(target,"setStopsHitTestTransformAccumulation:")){
+      safe("host touch transform",()=>target.call("setStopsHitTestTransformAccumulation:",false));
+    }
+  }
+
+  function configureHostViewPresentation(hostView, presCtx, interactive) {
+    if(!hostView)return;
+    if(interactive && has(hostView,"setUserInteractionEnabled:")){
+      safe("enable hosted touch",()=>hostView.setUserInteractionEnabled_(true));
+    }
+    if(presCtx && has(hostView,"setCurrentPresentationContext:")){
+      safe("host presentation context",()=>hostView.call("setCurrentPresentationContext:",presCtx));
+    }
+    configureHostTransforms(hostView);
+    if(has(hostView,"setZombifiesHostedContext:")){
+      safe("host lifetime",()=>hostView.call("setZombifiesHostedContext:",true));
+    }
   }
 
   function invalidateContainerTree(view) {
@@ -1086,29 +1097,57 @@
     return parts.join("|");
   }
 
-  function normalizeAndCountExistingHostViews(container, w, h, presCtx) {
-    let foundHostViews = 0;
-    for (const sub of toArray(container.subviews())) {
-      if (!sub) continue;
-      const cname = String(safe("cn1", () => sub.description(), ""));
-      sub.setFrame_([0, 0, w, h]);
-      sub.setAutoresizingMask_(18);
-      if (cname.includes("LayerHostView")) {
-        configureHostViewPresentation(sub, presCtx);
-        foundHostViews++;
-      }
-      for (const inner of toArray(has(sub, "subviews") ? sub.subviews() : null)) {
-        if (!inner) continue;
-        const iname = String(safe("cn2", () => inner.description(), ""));
-        inner.setFrame_([0, 0, w, h]);
-        inner.setAutoresizingMask_(18);
-        if (iname.includes("LayerHostView")) {
-          configureHostViewPresentation(inner, presCtx);
-          foundHostViews++;
-        }
+  function hostedSubviews(view) {
+    return toArray(safe("host subviews",()=>view.subviews()));
+  }
+
+  function isManualHost(view) {
+    return Number(safe("host tag",()=>view.tag(),0))===HOST_LAYER_TAG;
+  }
+
+  function systemLayerHosts(container) {
+    const hosts=[];
+    function visit(parent,depth){
+      for(const view of hostedSubviews(parent)){
+        if(!view || isManualHost(view))continue;
+        const name=String(safe("layer host class",()=>view.description(),"")).split(/[ :>]/,1)[0];
+        if(name.includes("LayerHostView")){
+          const kind=name.includes("Keyboard")?"keyboard":name.includes("External")?"external":"main";
+          hosts.push({view,kind});
+        }else if(depth<3 && has(view,"subviews"))visit(view,depth+1);
       }
     }
-    return foundHostViews;
+    visit(container,1);
+    return hosts;
+  }
+
+  function validHostRect(frame) {
+    return Array.isArray(frame) && frame.length>=4 && frame.slice(0,4).every(Number.isFinite) &&
+      frame[2]>0 && frame[3]>0;
+  }
+
+  function fitsAuxiliaryLayer(frame,w,h) {
+    return validHostRect(frame) && frame[0]>=0 && frame[1]>=0 &&
+      frame[0]+frame[2]<=w && frame[1]+frame[3]<=h &&
+      (frame[2]<w*.97 || frame[3]<h*.97);
+  }
+
+  function placeManualHost(view,layer,kind,w,h) {
+    const own=safe("layer host frame",()=>view.frame());
+    // Keep a view's original position when its native host already laid it out.
+    if(kind==="main"){
+      if(!validHostRect(own)){
+        view.setFrame_([0,0,w,h]);
+        view.setAutoresizingMask_(18);
+      }
+      return true;
+    }
+    if(fitsAuxiliaryLayer(own,w,h))return true;
+    const rect=has(layer,"frame")?safe("scene layer frame",()=>layer.frame()):null;
+    // An accessory with unknown bounds must not intercept the game's touches.
+    if(!fitsAuxiliaryLayer(rect,w,h))return false;
+    view.setFrame_(rect);
+    return true;
   }
 
   // Keep the scene and its touch coordinates together. Clip at the body,
@@ -1134,7 +1173,8 @@
   function rebuildSessionLayers(sess, reason, force, geometry=null) {
     if (!sess || !sess.leaseActive || !sess.scene || !sess.container) return 0;
     const layers = sceneLayersOf(sess.scene);
-    const {size}=geometry || hostedGeometry(sess,sess.scene);
+    const {size,layerGeometry}=geometry || hostedGeometry(sess,sess.scene);
+    sess.layerGeometry=layerGeometry;
     const [sceneW,sceneH]=size;
     if((sceneW!==sess.nativeSize[0] || sceneH!==sess.nativeSize[1]) && sess.bid===focusedBid){
       if(dragTitle || resizeDrag)cancelGestures(modeIndex());
@@ -1142,64 +1182,55 @@
       layoutSessionWindow(sess,false);
     }else sess.nativeSize=size;
 
-    const sig = layerSignature(layers, sceneW, sceneH);
-    if (!force && sess.mountedCount > 0 && sig === sess.mountedSig) {
+    const sig=layerGeometry+"|"+layerSignature(layers,sceneW,sceneH);
+    if(has(sess.container,"layoutIfNeeded"))safe("layout native host",()=>sess.container.layoutIfNeeded());
+    const nativeHosts=systemLayerHosts(sess.container);
+    const nativeCount=sess.fallbackHM?1:nativeHosts.filter(host=>host.kind==="main").length;
+    const manualHosts=hostedSubviews(sess.container).filter(isManualHost);
+    if(!nativeCount && !force && sess.mountedCount>0 && sig===sess.mountedSig && manualHosts.length){
       return sess.mountedCount;
     }
 
-    const savedTransform = has(sess.container, "transform")
-      ? safe("getTr", () => sess.container.transform(), [1, 0, 0, 1, 0, 0])
-      : [1, 0, 0, 1, 0, 0];
-    sess.container.setTransform_([1, 0, 0, 1, 0, 0]);
-    sess.container.setBounds_([0, 0, sceneW, sceneH]);
-
-    for (const sub of toArray(sess.container.subviews())) {
-      if (!sub) continue;
-      const desc = String(safe("subDesc", () => sub.description(), ""));
-      if (desc.includes("LayerHostView") || Number(safe("subTag", () => sub.tag(), 0)) === HOST_LAYER_TAG) {
-        sub.removeFromSuperview();
+    // UIKit-created views carry the original context and hit-testing data.
+    // Only remove fallback views Mado created itself.
+    for(const view of manualHosts)view.removeFromSuperview();
+    for(const host of nativeHosts)configureHostViewPresentation(host.view,sess.presCtx,host.kind==="main");
+    let mountedCount=nativeCount;
+    if(!nativeCount){
+      const ctxHostCls=cls("_UIContextLayerHostView");
+      const kbHostCls=cls("_UIKeyboardLayerHostView");
+      const extHostCls=cls("_UIExternalSceneLayerHostView");
+      for(const layer of layers){
+        const kind=classifySceneLayer(layer);
+        if(nativeHosts.some(host=>host.kind===kind))continue;
+        let view=null;
+        if(has(sess.container,"_createHostViewForLayer:")){
+          view=safe("mkHV",()=>sess.container.call("_createHostViewForLayer:",layer));
+        }
+        if(!view && kind==="keyboard" && kbHostCls &&
+           kbHostCls.instancesRespondToSelector_("initWithKeyboardLayer:owningScene:")){
+          view=safe("mkKBHV",()=>kbHostCls.alloc().call("initWithKeyboardLayer:owningScene:",layer,sess.scene));
+        }else if(!view && kind==="external" && extHostCls &&
+                 extHostCls.instancesRespondToSelector_("initWithSceneLayer:parentScene:")){
+          view=safe("mkExtHV",()=>extHostCls.alloc().call("initWithSceneLayer:parentScene:",layer,sess.scene));
+        }else if(!view && kind==="main" && ctxHostCls &&
+                 ctxHostCls.instancesRespondToSelector_("initWithSceneLayer:")){
+          view=safe("mkCtxHV",()=>ctxHostCls.alloc().call("initWithSceneLayer:",layer));
+        }
+        if(!view)continue;
+        if(!placeManualHost(view,layer,kind,sceneW,sceneH)){
+          // The container factory can attach the view while creating it.
+          view.setUserInteractionEnabled_(false);
+          view.removeFromSuperview();
+          continue;
+        }
+        configureHostViewPresentation(view,sess.presCtx,true);
+        view.setTag_(HOST_LAYER_TAG);
+        sess.container.addSubview_(view);
+        if(kind==="main")mountedCount++;
       }
     }
 
-    const autoCount = normalizeAndCountExistingHostViews(sess.container, sceneW, sceneH, sess.presCtx);
-    let mountedCount = autoCount;
-
-    if (autoCount === 0 && layers.length > 0) {
-      const ctxHostCls = cls("_UIContextLayerHostView");
-      const kbHostCls = cls("_UIKeyboardLayerHostView");
-      const extHostCls = cls("_UIExternalSceneLayerHostView");
-
-      for (const lyr of layers) {
-        const kind = classifySceneLayer(lyr);
-        let hv = null;
-        if (has(sess.container, "_createHostViewForLayer:")) {
-          hv = safe("mkHV", () => sess.container.call("_createHostViewForLayer:", lyr));
-        }
-        if (!hv) {
-          if (kind === "keyboard" && kbHostCls && kbHostCls.instancesRespondToSelector_("initWithKeyboardLayer:owningScene:")) {
-            hv = safe("mkKBHV", () => kbHostCls.alloc().call("initWithKeyboardLayer:owningScene:", lyr, sess.scene));
-          } else if (kind === "external" && extHostCls && extHostCls.instancesRespondToSelector_("initWithSceneLayer:parentScene:")) {
-            hv = safe("mkExtHV", () => extHostCls.alloc().call("initWithSceneLayer:parentScene:", lyr, sess.scene));
-          } else if (ctxHostCls && ctxHostCls.instancesRespondToSelector_("initWithSceneLayer:")) {
-            hv = safe("mkCtxHV", () => ctxHostCls.alloc().call("initWithSceneLayer:", lyr));
-          }
-        }
-        if (!hv) continue;
-
-        configureHostViewPresentation(hv, sess.presCtx);
-        hv.setTag_(HOST_LAYER_TAG);
-        hv.setFrame_([0, 0, sceneW, sceneH]);
-        hv.setAutoresizingMask_(18);
-        sess.container.addSubview_(hv);
-        mountedCount++;
-      }
-    }
-
-    sess.container.setTransform_(savedTransform);
-    if (sess.bodyView) {
-      const bf = sess.bodyView.bounds();
-      layoutSessionHostedContent(sess, bf[2], bf[3]);
-    }
     if (mountedCount > 0 && sess.statusLabel) {
       sess.statusLabel.setHidden_(true);
       sess.retryBtn.setHidden_(true);
@@ -1225,6 +1256,7 @@
     sess.origSettings = null;
     sess.mountedSig = "";
     sess.mountedCount = 0;
+    sess.layerGeometry = "";
 
     if (keyboardFocusBid === oldBid) releaseKeyboardFocusRule();
     releaseSessionAssertion(sess);
@@ -1325,7 +1357,7 @@
     const oldFrame=hostedFrame(sess.origSettings);
     const oldDirection=readDirection(sess.origSettings);
     const needsGeometry=oldDirection!==geometry.direction || !oldFrame ||
-      (oldFrame[2]>oldFrame[3])!==isWide(geometry.direction);
+      (geometry.lockLandscape && oldFrame[2]>=oldFrame[3]);
     const configured=mutateSceneSettings(scene, mut => configureHostedPhoneSettings(
       mut,geometry,true,sess.originalRotationEvents!==null
     ));
@@ -1353,8 +1385,8 @@
           c.setFrame_([0, 0, sceneW, sceneH]);
           c.setClipsToBounds_(true);
           c.setUserInteractionEnabled_(true);
-          if (sess.presCtx && has(c, "_setPresentationContext:")) {
-            c.call("_setPresentationContext:", sess.presCtx);
+          if(sess.presCtx && has(c,"_setPresentationContext:")){
+            safe("container presentation",()=>c.call("_setPresentationContext:",sess.presCtx));
           }
         }
         return c;
@@ -1371,7 +1403,7 @@
           const hv = hm.hostViewForRequester_enableAndOrderFront_(reqId, true);
           if (hv) {
             sess.fallbackHM = hm;
-            configureHostViewPresentation(hv, sess.presCtx);
+            configureHostViewPresentation(hv,sess.presCtx,true);
             return hv;
           }
         }
@@ -2050,7 +2082,7 @@
       landscapeDirection:0,originalRotationEvents:null,landscapeRetries:3,lastLandscapeCorrection:0,
       sceneId:"",scene:null,leaseActive:false,origSettings:null,initialGeometryChanged:false,
       container:null,presCtx:null,fallbackHM:null,nativeSize:fixed.slice(),assertion:null,
-      mountedSig:"",mountedCount:0,probeId:0,targets:[]};
+      mountedSig:"",mountedCount:0,layerGeometry:"",probeId:0,targets:[]};
     sess.nativeSize=hostedGeometry(sess,null).size;
     const [,,w,h]=positionFor(sess);
     const bodyView=cls("UIView").alloc().initWithFrame_([0,0,w,h]);
@@ -2731,7 +2763,8 @@
         if(!windowsStashed && geometry.lockLandscape)keepGameLandscape(sess,st,geometry,!isFG);
         if(!isFG && !geometry.lockLandscape)mutateSceneSettings(sess.scene, mut => configureHostedPhoneSettings(mut,geometry));
         const [w,h]=geometry.size;
-        if (!windowsStashed && (w!==sess.nativeSize[0] || h!==sess.nativeSize[1])){
+        if (!windowsStashed && (geometry.layerGeometry!==sess.layerGeometry ||
+            w!==sess.nativeSize[0] || h!==sess.nativeSize[1])){
           safe("hosted orientation update",()=>rebuildSessionLayers(sess,"geometry",false,geometry));
         }
       }
@@ -2771,7 +2804,7 @@
   loadState();
   after(0.2, () => {
     if (enabled && !covered && !locked() && ensureHandleWindow()) {
-      log("Mado 3.5.1 ready · iOS "+sysMajor);
+      log("Mado 3.5.2 ready · iOS "+sysMajor);
     }
   });
 })();

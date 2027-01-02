@@ -228,7 +228,8 @@ test("an app that only declares landscape initializes its scene with landscape b
     "setFrame:":frame=>{writes.frame=Array.from(frame);}
   });
   overlay.configureHostedPhoneSettings(settings,geometry,true);
-  assert.deepEqual(writes,{orientation:4,device:4,frame:[0,0,852,393]});
+  assert.deepEqual(writes,{orientation:4,device:4});
+  assert.deepEqual(Array.from(geometry.settingsFrame),[0,0,393,852]);
 });
 
 test("an app that only declares portrait stays portrait inside a landscape game",()=>{
@@ -297,7 +298,7 @@ test("Liên Quân requests a landscape canvas when its live scene claims portrai
 test("a cold game launch delivers matching landscape settings to the scene and app client",()=>{
   const writes={};
   const nativeSettings=bridge({
-    interfaceOrientation:()=>1,frame:()=>[0,0,393,852],
+    interfaceOrientation:()=>1,frame:()=>null,
     "setFrame:":frame=>writes.frame=Array.from(frame),
     "setInterfaceOrientation:":direction=>writes.server=direction,
     "setDeviceOrientation:":direction=>writes.device=direction
@@ -319,7 +320,7 @@ test("a cold game launch delivers matching landscape settings to the scene and a
   });
   overlay.open(lienQuan);
   assert.equal(overlay.bootGame(overlay.state().sess),created);
-  assert.deepEqual(writes,{frame:[0,0,852,393],server:3,device:3,client:3});
+  assert.deepEqual(writes,{frame:[0,0,393,852],server:3,device:3,client:3});
 });
 
 test("only explicitly selected IDs and known localized game names receive the override",()=>{
@@ -337,7 +338,8 @@ test("only explicitly selected IDs and known localized game names receive the ov
 test("while a game is floating, portrait corrections are bounded and rotation events restore on handoff",()=>{
   const overlay=simulate();
   const requested=[];
-  const frame=[0,0,393,852];
+  // State left behind by a game opened before the fixed-coordinate repair.
+  const frame=[0,0,852,393];
   const settings=bridge({
     interfaceOrientation:()=>1,frame:()=>frame,deviceOrientationEventsEnabled:()=>true,
     mutableCopy:()=>bridge({
@@ -359,8 +361,97 @@ test("while a game is floating, portrait corrections are bounded and rotation ev
     overlay.keepGameLandscape(sess,settings,geometry);
   }
   assert.equal(requested.filter(([action])=>action==="interface").length,3);
-  assert.deepEqual(requested.slice(0,3),[["events",false],["interface",3],["frame",0,0,852,393]]);
+  assert.deepEqual(requested.slice(0,3),[["events",false],["interface",3],["frame",0,0,393,852]]);
   const beforeHandoff=requested.length;
   overlay.releaseSessionLease(sess,true);
   assert.deepEqual(requested.slice(beforeHandoff),[["events",true]]);
+});
+
+function layerHost(name,frame,options={}) {
+  const writes=[];
+  let tag=0;
+  let bounds=frame;
+  const methods={
+    description:()=>`<${name}: 0x10>`,
+    frame:()=>bounds,
+    tag:()=>tag,
+    "setTag:":value=>{tag=value;},
+    "setFrame:":value=>{bounds=Array.from(value);writes.push(["frame",bounds]);},
+    "setAutoresizingMask:":value=>writes.push(["autoresize",value]),
+    "setUserInteractionEnabled:":value=>writes.push(["input",value]),
+    "setStopsHitTestTransformAccumulation:":value=>writes.push(["stopTransforms",value]),
+    "setResizesHostedContext:":value=>writes.push(["resizeSurface",value]),
+    "setCurrentPresentationContext:":()=>{
+      if(options.rejectPresentation)throw new Error("Context override unavailable");
+    },
+    removeFromSuperview:()=>writes.push(["removed"])
+  };
+  const host=bridge(methods);
+  host.call=(selector,...args)=>methods[selector](...args);
+  return {host,writes};
+}
+
+test("native layer frames survive refresh and remote input inherits the full window transform",()=>{
+  const overlay=simulate();
+  overlay.open(lienQuan);
+  const {sess}=overlay.state();
+  const main=layerHost("_UIContextLayerHostView",[12,8,816,377],{rejectPresentation:true});
+  const keyboard=layerHost("_UIKeyboardLayerHostView",[0,245,852,148]);
+  const wrapper=bridge({tag:()=>0,description:()=>"<UIView: 0x20>",subviews:()=>[main.host,keyboard.host],
+    "setFrame:":()=>assert.fail("UIKit's wrapper frame should be untouched")});
+  sess.presCtx={};
+  sess.container.addSubview_(wrapper);
+  overlay.changeScene(fakeScene(3,3,[0,0,393,852]));
+  assert.equal(sess.mountedCount,1);
+  assert.deepEqual(main.host.frame(),[12,8,816,377]);
+  assert.deepEqual(keyboard.host.frame(),[0,245,852,148]);
+  assert.deepEqual(main.writes,[["input",true],["resizeSurface",false],["stopTransforms",false]]);
+  assert.deepEqual(keyboard.writes,[["resizeSurface",false],["stopTransforms",false]]);
+});
+
+test("a fallback keyboard lacking a usable frame cannot cover the game",()=>{
+  const overlay=simulate();
+  overlay.open(lienQuan);
+  const {sess}=overlay.state();
+  const main=layerHost("_UIContextLayerHostView",[0,0,0,0]);
+  const invalidKeyboard=layerHost("_UIKeyboardLayerHostView",[0,0,852,393]);
+  const appLayer=bridge({contextID:()=>11});
+  const keyboardLayer=bridge({contextID:()=>12,isKeyboardLayer:()=>true});
+  sess.container.respondsToSelector_=selector=>selector==="_createHostViewForLayer:";
+  sess.container.call=(selector,layer)=>layer===appLayer?main.host:invalidKeyboard.host;
+  const scene=bridge({
+    settings:()=>bridge({interfaceOrientation:()=>3,frame:()=>[0,0,393,852]}),
+    layerManager:()=>bridge({layers:()=>[appLayer,keyboardLayer]})
+  });
+  overlay.changeScene(scene);
+  assert.equal(sess.mountedCount,1);
+  assert.deepEqual(main.host.frame(),[0,0,852,393]);
+  assert.ok(main.writes.some(([name,enabled])=>name==="input"&&enabled===true));
+  assert.ok(main.writes.some(([name,value])=>name==="stopTransforms"&&value===false));
+  assert.deepEqual(invalidKeyboard.writes,[["input",false],["removed"]]);
+});
+
+test("a fallback surface refreshes when the game acknowledges landscape with the same context ID",()=>{
+  const overlay=simulate();
+  overlay.open(lienQuan);
+  const {sess}=overlay.state();
+  const appLayer=bridge({contextID:()=>11});
+  let created=0;
+  let activeOrientation=1;
+  sess.container.respondsToSelector_=selector=>selector==="_createHostViewForLayer:";
+  sess.container.call=()=>{
+    created++;
+    return layerHost("_UIContextLayerHostView",[0,0,0,0]).host;
+  };
+  const scene=bridge({
+    settings:()=>bridge({interfaceOrientation:()=>3,frame:()=>[0,0,393,852]}),
+    clientSettings:()=>bridge({interfaceOrientation:()=>activeOrientation}),
+    layerManager:()=>bridge({layers:()=>[appLayer]})
+  });
+  overlay.changeScene(scene);
+  overlay.changeScene(scene);
+  assert.equal(created,1);
+  activeOrientation=3;
+  overlay.changeScene(scene);
+  assert.equal(created,2);
 });
